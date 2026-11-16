@@ -33,6 +33,23 @@ use `[Repository] - YYYY-MM-DD`.
   configuration showed no miss tied to the changed text in the earlier cases;
   in the new case one run in three still wrote a mission that forbade every
   reviewer run.
+- vibe-commit: a change that corrects, replaces, or undoes what an unpublished
+  commit of the same work introduced, including the proper implementation of a
+  request that commit misread, is folded into that commit without asking, and
+  the commit's message is reworded when it no longer fits; a change that
+  serves another request, or adds behavior beyond what the commit set out to
+  deliver, is still a separate commit. New hashes of later unpublished commits,
+  and local notes citing them, are no reason to skip the fold; the old and new
+  hashes are reported. Commit bodies leave out the story of the work — review rounds and
+  findings, who asked or approved, the order of attempts, approaches tried and
+  dropped — and state an alternative only as the reason it does not fit when a
+  later reader would otherwise retry it. No user stop or question is added. In
+  single-run diagnostics with a Codex `gpt-6.1-terra` and a Claude `sonnet`
+  executor, the with-skill results on the two extended cases rose from 16 and
+  15 of 18 expectations (fold) and 23 and 20 of 24 (bodies) on the previous
+  text to 18 and 18 of 18 and 24 and 22 of 24; a full-suite run with a Claude
+  `opus` executor and three runs per configuration showed no miss tied to the
+  changed text.
 
 ### Fixed
 

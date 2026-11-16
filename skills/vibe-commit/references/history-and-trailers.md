@@ -37,12 +37,23 @@ Fold a fix for an earlier commit's own defect into that commit when it is
 eligible; that needs no user authorization. Otherwise, or when the fold fails,
 add a new commit and say why. A commit is eligible only when all hold:
 
-- The fix corrects that commit's own change, not a separate concern.
+- The fix corrects, replaces, or undoes something that commit itself introduced
+  (product code, a test, or a document). That includes the proper
+  implementation of the same request when the commit rested on a reading of it
+  that the user has since corrected. A change that serves another request, or
+  adds behavior beyond what that commit set out to deliver, is a separate
+  concern.
 - `git for-each-ref --contains <sha> --format='%(refname)'` lists only the
   current branch: no remote-tracking ref, tag, or other branch.
 - No other worktree has it checked out (`git worktree list`).
 - The user has not said the work is pushed or shared, and has not asked for
   separate commits.
+
+New SHAs for later unpublished commits, and local notes that cite the old ones,
+are no reason to skip an eligible fold: report the old and new SHAs so the
+notes can follow. Folding a change that supersedes its target is this fold, not
+a squash that needs consent; reword the target's message when it no longer
+states what the commit does.
 
 An ahead count against a base does not prove a commit is unpublished. Record the
 pre-fold HEAD (`git rev-parse HEAD`), stage only the fix, then:
@@ -474,7 +485,8 @@ skill must satisfy these minimums:
 - Write a body whenever subject and diff do not carry why the change exists:
   the trigger or cause; each behavior bundled beyond the subject and why it was
   not split; a contract, migration, or stored-data effect; a constraint,
-  non-goal, accepted risk, or rejected alternative; an external ID such as an
+  non-goal, or accepted risk; an alternative a later reader would otherwise
+  retry, stated as the reason it does not fit; an external ID such as an
   advisory or issue; what remains unverified. The why comes first; an
   unverified note never replaces it. Subject-only fits mechanical changes (lock
   bumps, generated syncs) and changes whose diff itself states the why, such as
@@ -494,6 +506,11 @@ skill must satisfy these minimums:
   bump, never a rerun of the usual suites. A regression shown failing before
   the fix is not body content by default. Credit a reviewer or model only in
   trailers the repository convention uses.
+- The story of the work is not message content either: review rounds and what
+  they found, who asked for, approved, or decided what, the order of attempts,
+  and approaches tried and dropped belong in the workflow's report, a PR, or
+  docs. State what stays true of the committed change instead, such as the
+  constraint or reason itself.
 - Keep durable references (issue IDs, error codes, commands the change affects,
   committed paths, SHAs); drop local-only provenance (private branch names,
   temp paths, session labels). Git-unmanaged local generated artifacts, ignored

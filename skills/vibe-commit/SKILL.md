@@ -19,8 +19,9 @@ sequence without claiming it ran; for a blocked request, stop at the blocker.
 This skill owns staging, verification, message transport, trailers, and history
 safety. Use `references/history-and-trailers.md` whenever preparing, inspecting,
 amending, or repairing a message. Routine verification — commands run, checks
-or suites passed, test counts, reviewer or model credits — is not
-commit-message content; report it instead. When a user or repository rule
+or suites passed, test counts, reviewer or model credits — and the story of how
+the work went — review rounds, approvals, the order of attempts — are not
+commit-message content; report them instead. When a user or repository rule
 requires a verification section, follow it, and in a response-only plan use
 only supplied evidence: a check the supplied state does not record as passed is
 `not run`, never a passed result.
@@ -170,15 +171,16 @@ deeper on the judgment calls.
    reconciliation again. If an accepted decision record binds the
    changed path, stop and report any non-conformance for the user to resolve.
 8. **Fold or add.** Fold a fix for an earlier commit's own defect into that
-   commit when it is eligible: amend it if it is HEAD; if it is older, run
-   `git commit --fixup=<sha>` and a non-interactive `GIT_SEQUENCE_EDITOR=: git
-   rebase -i --autosquash <sha>^`, which needs a clean tree, no autostash, no
-   merge commit in the range, and a fix that depends on no later commit.
-   Otherwise add a new commit and say why. An eligible fold needs no user
-   authorization, records and reports the pre-fold HEAD for reflog recovery,
-   keeps the target's message unless the fix changes what it states, and
-   replaces steps 9-10. See `references/history-and-trailers.md` for
-   eligibility and the procedure.
+   commit when it is eligible; a change that replaces or undoes what that
+   commit introduced counts as such a fix. Amend it if it is HEAD; if it is
+   older, run `git commit --fixup=<sha>` and a non-interactive
+   `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <sha>^`, which needs a
+   clean tree, no autostash, no merge commit in the range, and a fix that
+   depends on no later commit. Otherwise add a new commit and say why. An
+   eligible fold needs no user authorization, records and reports the pre-fold
+   HEAD for reflog recovery, keeps the target's message unless the fix changes
+   what it states, and replaces steps 9-10. See
+   `references/history-and-trailers.md` for eligibility and the procedure.
 9. **Compose the message.** Conventional Commits `type(scope): summary`
    (imperative, ≤72 chars) naming the outcome, blank line, then a body whenever
    the subject and diff do not carry why the change exists, reason first, even
