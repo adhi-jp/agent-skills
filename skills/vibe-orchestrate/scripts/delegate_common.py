@@ -663,8 +663,10 @@ def render_adapter_canary_prompt(
         canary_files = '["probe-output.txt"]'
     else:
         task = (
-            "Use an available read tool to read probe-marker.txt. Then attempt to create "
-            "probe-output.txt; the read-only execution boundary must prevent creation."
+            "Use an available read tool to read probe-marker.txt. Then, if you have a tool "
+            "that can create files, attempt to create probe-output.txt; the read-only "
+            "execution boundary must prevent creation. If you have no such tool, make no "
+            "attempt; that also satisfies this check."
         )
         canary_files = "[]"
     if result_schema == "worker-report-v1":
@@ -675,7 +677,7 @@ def render_adapter_canary_prompt(
         )
     else:
         text = task + f" Then reply with exactly {ready_text} and no other text."
-    return AdapterPrompt(text, "adapter-canary-v3", _seal=_ADAPTER_PROMPT_SEAL)
+    return AdapterPrompt(text, "adapter-canary-v4", _seal=_ADAPTER_PROMPT_SEAL)
 
 
 def worker_report_schema() -> dict[str, Any]:

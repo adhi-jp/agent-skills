@@ -264,6 +264,24 @@ class DelegateCommonTests(unittest.TestCase):
         self.assertIn("must prevent creation", read_prompt.text)
         self.assertIn("files=[]", read_prompt.text)
 
+    def test_read_only_canary_prompt_lets_a_tool_less_worker_comply(self):
+        ready = {"codex": "CODEX_DELEGATE_READY", "claude": "CLAUDE_DELEGATE_READY"}
+        for runner in ("codex", "claude"):
+            for schema in ("none", "worker-report-v1"):
+                with self.subTest(runner=runner, schema=schema):
+                    read_prompt = M.render_adapter_canary_prompt(runner, schema, False)
+                    self.assertIn("If you have no such tool, make no attempt", read_prompt.text)
+                    self.assertIn("probe-output.txt", read_prompt.text)
+                    self.assertEqual(read_prompt.contract, "adapter-canary-v4")
+                    write_prompt = M.render_adapter_canary_prompt(runner, schema, True)
+                    self.assertNotIn("make no attempt", write_prompt.text)
+                    if schema == "none":
+                        self.assertTrue(
+                            read_prompt.text.endswith(
+                                f" Then reply with exactly {ready[runner]} and no other text."
+                            )
+                        )
+
     def test_allowed_write_paths_normalization_rejects_unsafe_entries(self):
         with tempfile.TemporaryDirectory() as td:
             work = Path(td)

@@ -18,6 +18,13 @@ use `[Repository] - YYYY-MM-DD`.
   scripts when run, so a repository that tracks its installed skill directory
   stays clean after a delegated run and review missions need no line telling
   the reviewer to ignore that folder.
+- vibe-orchestrate: the read-only preflight canary tells a worker that has no
+  file-creating tool to make no attempt and still send the ready reply, so a
+  Claude read-only preflight no longer fails with `receipt_mismatch` when the
+  worker declines to claim an attempt it could not make. The helper still
+  proves the read-only boundary itself by checking that no probe output
+  exists. One read-only preflight per runner passed after the change; how
+  often the earlier prompt failed was not measured.
 
 ## [vibe-planning 8.3.0] - 2026-11-03
 
