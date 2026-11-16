@@ -158,7 +158,12 @@ Return anchored findings, evidence labels, and coverage limits; options only if
 requested, separate from findings. For mutable targets, supply an evidence epoch
 (round plus commit/tree state or target digests), require its echo, and make any
 mismatch a blocker. Reviewers may not ask the user, update ledgers, or launch
-implementation.
+implementation. In a review contract, put the checks the coordinator has
+verified on that epoch, with their results, under `Verified facts`, state what
+the reviewer's sandbox is known not to run, and list the findings already
+dispositioned that need no re-report without new evidence. Replace the
+`Run only [verification commands]` clause with the run limits `SKILL.md` sets
+for review missions.
 
 ## Report Review Checklist
 

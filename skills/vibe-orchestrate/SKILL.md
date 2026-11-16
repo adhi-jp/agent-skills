@@ -187,12 +187,18 @@ file set confirmed safe and separable from unrelated working-tree changes.
    effect decision.
 5. Before a long or write-capable worker starts, read
    `references/recovery-and-monitoring.md` for journals, liveness, cancellation,
-   and recovery. A handle-returning forwarder has not completed the work;
-   retain writer ownership until terminal status, report retrieval, and the
-   final tree/descendant audit reconcile. When quiescence cannot be observed,
-   use named cancellation or user recovery, not a fixed quiet wait, and leave
-   recovery that could terminate the coordinator's environment or session to
-   the user, with a warning.
+   and recovery. Wait for any background or externally launched worker, a
+   read-only reviewer included, through the completion signal the host delivers
+   or the exact handle captured at launch, with a deadline and an independent
+   fallback wake; never loop on a process-name match, which can match the
+   waiting command itself. When a `running` status outlasts the worker's longest
+   legitimate quiet phase, check its output before waiting further, and leave no
+   waiter running at a join or close. A handle-returning forwarder has not
+   completed the work; retain writer ownership until terminal status, report
+   retrieval, and the final tree/descendant audit reconcile. When quiescence
+   cannot be observed, use named cancellation or user recovery, not a fixed
+   quiet wait, and leave recovery that could terminate the coordinator's
+   environment or session to the user, with a warning.
 6. Before accepting a result or launching repair, read
    `references/verification-and-review.md`. Verify the kept bytes in the
    authoritative environment; for a changed tool invocation across a permission
@@ -200,10 +206,15 @@ file set confirmed safe and separable from unrelated working-tree changes.
    invocation context, never a proxy harness, so prefer designs that add none.
    Disposition material findings before repair. Substantial rounds receive
    read-only review; a correction round gets a narrow verification pass, not a
-   new adversarial review. A further pass, or a round after same-class findings
-   recur in one component, needs the convergence checkpoint in
-   `references/coordinator-practices.md`. Findings tied to changed bytes
-   require current-state reinspection.
+   new adversarial review. A review mission states the checks the coordinator
+   has verified on the tree state under review, with their results, and tells
+   the reviewer not to repeat one merely to reconfirm its result: within the
+   mission's effect limits, the reviewer runs a test, build, or gate only for a
+   named check the coordinator has not run or to test a concrete hypothesis it
+   states, such as a suspected defect, a flake, or a gap in that evidence. A
+   further pass, or a round after same-class findings recur in one component,
+   needs the convergence checkpoint in `references/coordinator-practices.md`.
+   Findings tied to changed bytes require current-state reinspection.
 7. Close only the integrated, verified round with every contracted item
    accounted for. A change the user will apply is no exception: when verifying
    its load-bearing premise is blocked (tool denial, classifier refusal,
@@ -231,6 +242,12 @@ and route any unresolved decision it reserves to the user or another owner to
 that party.
 
 ## Output Discipline
+
+Write everything the user reads in chat — progress updates between tool calls,
+questions, and reports — in the language the user asked for or, failing that,
+writes in, and keep it there after a delegate's hand-back, a notification-woken
+turn, or compaction; contracts, worker reports, commit messages, and other
+artifacts in another language do not change it.
 
 Report delegated units, the coordinator-observed changed files, verification
 commands and results, material finding dispositions, direct interventions,

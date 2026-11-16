@@ -176,8 +176,13 @@ Bound reviewers' evidence set, output budget, and foreground timeout; expand
 reads only for unresolved questions, not bulk instruction packs/decompilation.
 
 For direct background CLI calls, close stdin/use `/dev/null` unless selected as
-task transport. Prefer a file with an end marker for long interop procedures;
-retain per-command exits so truncation cannot masquerade as success.
+task transport. Start a run that can outlast the host's foreground limit as a
+host-managed background task, or capture its process ID at launch, and wait as
+`SKILL.md` step 5 requires: on the host's completion notice, or on that process
+ID with a deadline, such as `timeout <seconds> tail --pid=<pid> -f /dev/null`;
+a trailing `&` that detaches the run from the host also drops its completion
+notice. Prefer a file with an end marker for long interop procedures; retain
+per-command exits so truncation cannot masquerade as success.
 
 To review uncommitted bytes with clean-baseline transport, use an authorized
 local transport commit in a disposable checkout, never shared refs. Bind review

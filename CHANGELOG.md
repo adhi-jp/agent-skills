@@ -11,6 +11,29 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Changed
+
+- vibe-orchestrate: a review mission now states the checks the coordinator has
+  verified on the tree under review with their results, what the reviewer's
+  sandbox cannot run, and the findings already dispositioned, and the reviewer
+  reruns a test, build, or gate only for a check the coordinator has not run
+  or to test a hypothesis it states, not to reconfirm a held result. The
+  coordinator waits for a background or external worker, a reviewer included,
+  on the host's completion signal or the exact handle captured at launch, with
+  a deadline and a fallback wake, never on a process-name match; checks the
+  output when a `running` status outlasts the longest legitimate quiet phase;
+  and leaves no waiter running at a join or close. Progress updates,
+  questions, and reports stay in the user's language after a delegate's
+  hand-back, a notification-woken turn, or compaction. No user stop or
+  question is added. In single-run diagnostics with a Codex `gpt-6.1-terra`
+  and a Claude `sonnet` executor, the new case's with-skill result rose from
+  10 and 12 of 14 expectations on the previous text to 14 of 14; the
+  chat-language expectation passed on both texts, so that rule's effect is
+  unproven. A full-suite run with a Claude `opus` executor and three runs per
+  configuration showed no miss tied to the changed text in the earlier cases;
+  in the new case one run in three still wrote a mission that forbade every
+  reviewer run.
+
 ### Fixed
 
 - vibe-orchestrate: the delegation helpers `codex_delegate.py` and

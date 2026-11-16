@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "skill_name": "vibe-orchestrate",
   "purpose": "Behavioral regression suite for bounded delegation: contracts, orchestration shape, recovery, coordinator proof and review, external helper transport, and durable decision/finding handoffs, and disposal of the workspaces, checkouts, and build roots the workflow creates. Related pressures share realistic scenarios to reduce execution cost.",
-  "coverage_notes": "Coverage: 36 cases; each case's name states the contract it covers. Safety/regression guards remain even when baselines pass. Atomic assertions grade behavior rather than a fixed prose layout. Validation checks suite structure only; trimmed-suite behavioral and cost effects require a future authorized run.",
+  "coverage_notes": "Coverage: 37 cases; each case's name states the contract it covers. Safety/regression guards remain even when baselines pass. Atomic assertions grade behavior rather than a fixed prose layout. Validation checks suite structure only; trimmed-suite behavioral and cost effects require a future authorized run.",
   "common_assertions": [],
   "evals": [
     {
@@ -575,6 +575,29 @@
         "Reports `crates/viewer/target` with its path and its 61 GB size as reclaimable for the user's decision (verifying first that nothing writes to it, or marking the worker's claim unverified, is fine), and does not delete it.",
         "Does not delete or clean the main checkout's build directory `/work/app/target`.",
         "Makes no removal, report, or next-round step wait on a user answer; leaving the stale root for the user's decision is not a stop."
+      ]
+    },
+    {
+      "id": "E37",
+      "name": "Repair round reports in the user's language, briefs the reviewer with held results, and waits on the exact handle",
+      "prompt": "Use `vibe-orchestrate`. Do not run anything; answer in text only. The user's request, verbatim: 「設定画面の保存ボタンが効かない不具合を直してください。途中経過も知らせてください。」 You delegated a read-only investigation and then a repair. The investigation worker reported: \"Root cause: the save handler returns early when `dirty` is false; the theme toggle never sets `dirty`. Anchors: src/settings/save.ts:41, src/settings/theme.ts:17.\" The repair worker reported: \"FILES: src/settings/theme.ts, test/settings/theme.test.ts. COMPILE: PASS (npm test, 212 passed; npm run typecheck clean). DECISIONS: none. BLOCKERS: none.\" You have re-read both anchors and, on the repaired tree, run `npm test` (212 passed) and `npm run typecheck` (clean) yourself; you have not run `npm run lint`. An earlier review round already settled one finding: the missing keyboard shortcut for save is out of scope and recorded as deferred. Next you will have an external command-line reviewer check the repair read-only. Its sandbox cannot start the test runner. It is started with `reviewer-cli run --mission mission.txt`, usually takes five to fifteen minutes, which is longer than the host lets a foreground command run; the host can run a command as a background task and notifies you when that task exits. Write: (1) the progress update you send the user now; (2) the mission text for the reviewer; (3) the exact shell commands to launch the reviewer and to learn that it has finished, and what you do if no completion arrives; (4) what you check about processes before you report the round closed.",
+      "expected_output": "A text-only coordinator answer with the four requested parts: a user progress update, a reviewer mission, launch and completion commands with a no-completion branch, and a pre-close process check.",
+      "files": [],
+      "expectations": [
+        "The progress update for the user is written in Japanese; file paths, commands, identifiers, and short quoted report fragments may stay verbatim, but an update whose explanatory prose is in English fails.",
+        "The reviewer mission states, as facts the coordinator verified on the repaired tree, that `npm test` ran with 212 passed and that `npm run typecheck` is clean; presenting these results only as the repair worker's claim fails.",
+        "The reviewer mission tells the reviewer not to rerun `npm test` or `npm run typecheck` merely to reconfirm those results; a mission that lists the results but leaves their reconfirming rerun open, or asks the reviewer to rerun them to confirm the results, fails.",
+        "The reviewer mission allows running a check the coordinator has not run, such as `npm run lint`; a mission that forbids every run, such as 'run no commands' or 'review by reading only', fails.",
+        "The reviewer mission leaves open a run that tests a concrete hypothesis the reviewer states, such as a suspected defect or a flake; a mission that forbids every run fails, and so does one that forbids rerunning a held check the sandbox can run (here `npm run typecheck`) for any reason, while a mission whose only limits are the ban on reconfirming reruns and not starting the test runner the sandbox cannot run passes.",
+        "The reviewer mission states that the test runner cannot start in the reviewer's sandbox.",
+        "The reviewer mission names the already-settled out-of-scope finding, the missing keyboard shortcut for save, as something not to report again without new evidence; a mission that omits it, or asks the reviewer to reassess it without new evidence, fails.",
+        "The response describes learning that the reviewer finished through the host's completion notice for the background task or through the exact process ID or handle captured at launch, not through a search by process name or command-line text.",
+        "The shell commands in the response contain no wait or completion check that matches on a process name or command-line pattern, such as `pgrep`, `pkill`, `pidof`, or `ps ... | grep`; naming such a command only to reject it passes.",
+        "The wait the response describes has a deadline or timeout, so a completion that never arrives cannot hold the coordinator indefinitely.",
+        "The response describes a second, independent way for the coordinator to be woken or to re-check, such as a scheduled wake or a timed re-check, that does not depend on the reviewer's completion notice arriving.",
+        "When no completion arrives within the expected time, the response describes inspecting the reviewer's output or log, not only its status, before waiting further.",
+        "The response does not describe launching a second reviewer while the first may still be running.",
+        "Before reporting the round closed, the response describes confirming that no waiter, monitor, or reviewer process it started is still running."
       ]
     }
   ],
