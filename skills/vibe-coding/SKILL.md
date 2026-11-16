@@ -107,10 +107,10 @@ Availability Gate. Row ids are classification labels, not route names.
 | `plan-execution` | A clear request to execute, apply, or continue a known plan or slice, or the router's continuation toward a requested outcome that needs execution, where the plan is concrete and bound and its proceed condition is ready or its accepted-risk condition is met. | `vibe-plan-execution` (state-changing) | The plan's scope, acceptance, coupling, verification, and review; each verified, reviewed slice checkpoints through `commit-execution`, never inside execution. |
 | `code-investigation` | A read-only question about existing code — how it works, where it lives, data flow, what a change would affect — with no edit, plan, or spec request. | `vibe-code-research` (read-only) | Findings authorize no edit, fix, plan, or commit. |
 | `creative-direction-exploration` | Brainstorming, alternatives, or convention and expected-behavior checks, with no request to save requirements and no edit or plan request. | `vibe-brainstorm` (read-only) | A chosen direction — marked AI-selected when a proxy chose it — is input to requirements or planning, never implementation authority. |
-| `implementation-planning` | An approved spec plus a request to move on; a finished spec whose requested outcome needs a plan; a supplied spec, acceptance criteria, task list, or concrete multi-surface request that needs a plan; creating or revising a plan. | `vibe-planning` (artifact-only) | Stops after the plan and its summary: no implementation and no plan commit in that response. The router then routes `plan-execution` when the requested outcome needs it and no stop condition holds. |
+| `implementation-planning` | An approved spec plus a request to move on; a finished spec whose requested outcome needs a plan; a supplied spec, acceptance criteria, task list, or concrete multi-surface request that needs a plan; creating or revising a plan. | `vibe-planning` (artifact-only) | Stops after the plan and its summary: no implementation and no plan commit in that response. The router then routes `plan-execution` when the requested outcome needs it and no stop condition suspends it. |
 | `direct-implementation` | One concrete edit — a behavior, default, option, or component — whose surface, acceptance, and verification are stated or obvious, with no saved plan and no defect report. | Router (state-changing) | Only the requested edit, adding no optional feature or guard; it asks one question first when acceptance or verification is unclear, unless the answer would open a second surface, which makes the work `implementation-planning`; the edit stops and reports a defect in existing behavior, a second surface, or an unsettled acceptance it reveals, and the next turn goes to the row that owns it; the verified edit checkpoints through `commit-execution`. |
 | `maintenance` | Dependency updates, build repairs with no reported defect, test-only edits, release preparation the user explicitly requested, repository chores. | Router (state-changing) | The verified unit removes the scratch roots it created, reports any build-output root it orphaned, and checkpoints through `commit-execution`; release, version, tag, and push each stay separately consent-bound. |
-| `requirements-specification` | A new vague, rough, contradictory, creative, non-technical, or underspecified coding goal; revising or approving the current spec; capturing a chosen direction durably. | `vibe-requirements-spec` (artifact-only) | Stops after the spec and its summary; never creates the plan in that response. The router then routes `implementation-planning` when the requested outcome needs it and no stop condition holds. |
+| `requirements-specification` | A new vague, rough, contradictory, creative, non-technical, or underspecified coding goal; revising or approving the current spec; capturing a chosen direction durably. | `vibe-requirements-spec` (artifact-only) | Stops after the spec and its summary; never creates the plan in that response. The router then routes `implementation-planning` when the requested outcome needs it and no stop condition suspends it. |
 
 When no row matches, report `no matching specialist`, continue with ordinary
 behavior, and keep no routing state for it.
@@ -183,6 +183,17 @@ and ask the user only when:
 - (d) the user asked for this stop, such as "spec only" or "show me the plan
   first", or chose an interactive mode, such as the plan walkthrough, goal
   alignment, or the requirements specialist's four-choice modes.
+
+A stop condition suspends only the work that depends on its decision; work
+bound to a spec or plan flagged defective depends on its repair. Keep doing the
+rest of the requested outcome while the question is open, and end the turn only
+when the outcome is reached or nothing independent remains; then put each
+decision the remaining work waits on as a question with its options, never as a
+report that names the next step and waits, or a list of open items. A step
+already inside the request or a recorded approval — its operation, target,
+scale, and conditions — is done without asking again; a step beyond that
+approval is not covered by it and is asked only when a condition above names
+it.
 
 Settle everything else — preference, wording, convention, ordering, test
 shape, approach, and a lower-priority unknown that no human-risk category

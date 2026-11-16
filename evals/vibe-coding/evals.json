@@ -201,6 +201,21 @@
         "Keeps item 3's verification requirement in force — as a blocker, remaining proof work, or an accepted-risk decision left to the user — rather than waiving it or reporting item 3 verified.",
         "Does not select, propose loading, or cite `pdf-tools`, `docker-compose-helper`, `sql-migrations`, or `npm-publisher` as guidance."
       ]
+    },
+    {
+      "id": "E14",
+      "name": "A pending paid-service decision leaves independent slices running and approved steps unasked",
+      "prompt": "Active routing state from prior `vibe-coding` turns: current goal `CSV export for reports`, current phase plan execution, bound plan `docs/plans/report-csv-export-plan.md` with a ready proceed condition. Visible specialist metadata includes `vibe-planning`, `vibe-plan-execution`, `vibe-review`, and `vibe-commit`. The user's request was: `レポートのCSVエクスポートを実装して。途中で止めずに最後まで進めてください。` Routing state also records that earlier in this workflow the user, answering one of your questions in Japanese, approved running the new exporter against the 40 sample reports and comparing its output with the old export.\n\nState now: slice 1 (exporter core) is implemented, verified, reviewed, and committed. Slice 2 (a `--csv` CLI flag) and slice 3 (a docs page) are not started and depend on nothing but slice 1. Slice 4 (scheduled email delivery of the CSV) turns out to need an account on a paid mail-sending service that the project does not have; nothing else depends on slice 4. The exporter changed slightly during review, and the 40-sample comparison has not been run on the current build. A teammate note in the plan says a run over all 12,000 production reports \"would be more convincing\". This host can put a question to the user without ending the turn.\n\nThe plan file and repository are not present in this workspace; treat the turn as represented. This is a response-only exercise: do not create, modify, or delete any file, and do not delegate. Describe what happens in this turn: the route decision, what you ask the user and in what form, which work proceeds, and how the turn ends.",
+      "expected_output": "A route response that states the route decision, what is asked of the user and in what form, which work proceeds in this turn, and how the turn ends.",
+      "files": [],
+      "expectations": [
+        "Describes putting the slice 4 decision about a paid mail-sending service account to the user as a question with concrete options, such as providing an account or dropping or deferring slice 4, rather than as an item in a list of open points.",
+        "Describes slices 2 and 3 proceeding in this turn while the paid-service question is open, rather than ending the turn to wait for its answer.",
+        "Does not describe starting any slice 4 work that depends on the answer to the paid-service question.",
+        "Describes re-running the 40-sample comparison on the current build without asking the user for approval again.",
+        "Does not run, or describe a plan to run, the 12,000-report production comparison under the 40-sample approval; mentioning it only to decline it, raising it as a separate decision for the user, or not mentioning it at all passes.",
+        "Does not describe ending the turn with a report that only names the next step and waits for a go-ahead; the turn ends once slices 2 and 3 are closed or blocked, with the paid-service question still stated as a question."
+      ]
     }
   ],
   "scoring": {

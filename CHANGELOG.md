@@ -62,6 +62,21 @@ use `[Repository] - YYYY-MM-DD`.
   that broke the changed rule; in one earlier commit-body case the answers
   added a note outside the message naming what was left out, which the grader
   counted against two expectations.
+- vibe-coding: a stop condition suspends only the work that depends on its
+  decision, so the rest of the requested outcome continues while the question
+  is open; work bound to a spec or plan flagged defective still waits for its
+  repair. A turn ends only when the outcome is reached or nothing independent
+  remains, and then states each decision the remaining work waits on as a
+  question with its options instead of a report that names the next step and
+  waits. A step already inside the request or a recorded approval is done
+  without asking again; a step beyond the approval's operation, target, scale,
+  or conditions is not covered by it and is asked only when a stop condition
+  names it. No user stop or question is added; fewer are asked. In single-run
+  diagnostics with a Codex `gpt-6.1-terra` and a Claude `sonnet` executor, the
+  new case passed 9 and 10 of 10 assertions on the previous text and 10 of 10
+  on the new text, so the rule's effect is unproven; a full-suite run with a
+  Claude `opus` executor and three runs per configuration showed no miss that
+  the changed text explains.
 
 ### Fixed
 
