@@ -11,6 +11,14 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Fixed
+
+- vibe-orchestrate: the delegation helpers `codex_delegate.py` and
+  `claude_delegate.py` no longer write a `__pycache__` directory beside their
+  scripts when run, so a repository that tracks its installed skill directory
+  stays clean after a delegated run and review missions need no line telling
+  the reviewer to ignore that folder.
+
 ## [vibe-planning 8.3.0] - 2026-11-03
 
 ### Changed

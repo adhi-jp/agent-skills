@@ -23,9 +23,13 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from typing import Any
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
 
 from delegate_common import (
     AdapterPrompt,

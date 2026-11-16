@@ -806,5 +806,19 @@ class CodexDelegateTests(unittest.TestCase):
         self.assertIn("worker-report-v1", completed.stderr)
 
 
+    def test_running_as_script_writes_no_bytecode_beside_it(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            for script in ("codex_delegate.py", "claude_delegate.py", "delegate_common.py"):
+                shutil.copy2(SCRIPT_DIR / script, tmp / script)
+            env = {k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"}
+            completed = subprocess.run(
+                [sys.executable, str(tmp / "codex_delegate.py"), "preflight", "--help"],
+                capture_output=True, text=True, env=env,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertFalse((tmp / "__pycache__").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
