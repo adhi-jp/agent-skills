@@ -24,12 +24,16 @@ include malformed bytes and local-only proof.
 
 Write a body whenever subject and diff do not carry why the change exists: the
 trigger or cause; each behavior bundled beyond the subject and why it was not
-split; a contract, migration, or stored-data effect; a constraint, non-goal,
-accepted risk, or rejected alternative; an external ID such as an advisory or
-issue; what remains unverified. The why comes first; an unverified note never
-replaces it. Preserve source modality. Cut file-by-file inventories, helper and
-test lists, generic benefits, and private implementation names unless they are
-the only useful durable anchor.
+split; a contract, migration, or stored-data effect; a constraint, non-goal, or
+accepted risk; an alternative a later reader would otherwise retry, stated as
+the reason it does not fit; an external ID such as an advisory or issue; what
+remains unverified. The why comes first; an unverified note never replaces it.
+Preserve source modality. Cut file-by-file inventories, helper and test lists,
+generic benefits, and private implementation names unless they are the only
+useful durable anchor. Leave out the story of the work as well: review rounds
+and what they found, who asked for, approved, or decided what, the order of
+attempts, and approaches tried and dropped. State what stays true of the
+committed change instead, such as the constraint or reason itself.
 
 Size follows content: usually one to three short paragraphs or a few grouped
 bullets. Use a subject-only message for a mechanical change (lock bumps,

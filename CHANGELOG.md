@@ -50,6 +50,18 @@ use `[Repository] - YYYY-MM-DD`.
   text to 18 and 18 of 18 and 24 and 22 of 24; a full-suite run with a Claude
   `opus` executor and three runs per configuration showed no miss tied to the
   changed text.
+- vibe-writing: commit bodies it writes leave out the story of the work —
+  review rounds and findings, who asked or approved, the order of attempts,
+  approaches tried and dropped — and state an alternative only as the reason
+  it does not fit when a later reader would otherwise retry it; the reason a
+  change exists and what remains unverified stay. No user stop or question is
+  added. In single-run diagnostics with a Codex `gpt-6.1-terra` and a Claude
+  `sonnet` executor, the extended case's with-skill result rose from 12 and 11
+  of 14 expectations on the previous text to 14 of 14. A full-suite run with a
+  Claude `opus` executor and three runs per configuration showed no message
+  that broke the changed rule; in one earlier commit-body case the answers
+  added a note outside the message naming what was left out, which the grader
+  counted against two expectations.
 
 ### Fixed
 
