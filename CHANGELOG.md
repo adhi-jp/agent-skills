@@ -88,6 +88,14 @@ use `[Repository] - YYYY-MM-DD`.
   the previous and the new text, so the rule's effect is unproven; a
   full-suite run with a Claude `opus` executor and three runs per
   configuration showed no miss tied to the changed text.
+- vibe-requirements-spec: a question whose option would drop or change an
+  existing requirement says in words what would be lost, instead of citing the
+  requirement's id alone. No user stop or question is added. In single-run
+  diagnostics with a Codex `gpt-6.1-terra` and a Claude `sonnet` executor, the
+  new case passed with and without the skill on both the previous and the new
+  text, so the sentence's effect is unproven; a full-suite run with a Claude
+  `opus` executor and three runs per configuration showed no miss tied to the
+  changed text.
 
 ### Fixed
 

@@ -63,8 +63,10 @@ write in the other modes.
 4. **Ask per the active mode** (`Requirement Mode`; explicit modes below). For a
    broad request, put a grouped checklist in `Decisions needed` — `Blocking
    decisions`, `Can default`, `Later decisions` — instead of a list of questions.
-   In artifact mode, a requirements question does not end the turn: still write
-   the spec (step 7) and summarize (step 8).
+   A question whose option would drop or change an existing requirement says in
+   words what would be lost, not only the requirement's id. In artifact mode, a
+   requirements question does not end the turn: still write the spec (step 7)
+   and summarize (step 8).
 5. **Check `High-Impact Requirements`.**
 6. **Gather evidence** read-only when correctness or feasibility depends on it,
    from the repository and from material the user supplied or named: record
