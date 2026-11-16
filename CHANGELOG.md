@@ -77,6 +77,17 @@ use `[Repository] - YYYY-MM-DD`.
   on the new text, so the rule's effect is unproven; a full-suite run with a
   Claude `opus` executor and three runs per configuration showed no miss that
   the changed text explains.
+- vibe-plan-execution: before asking the user to run a check only they can
+  run, execution traces the whole check from source — every stage, its fixture
+  and environment assumptions, and what sibling checks already work around —
+  and after a failed or skipped run it traces past the failing stage, fixes
+  every cause it finds in the slice's own work before asking again, and says
+  what only the run can show. No user stop or question is added. In single-run
+  diagnostics with a Codex `gpt-6.1-terra` and a Claude `sonnet` executor, the
+  new case passed 8 and 9 of 9 expectations with and without the skill on both
+  the previous and the new text, so the rule's effect is unproven; a
+  full-suite run with a Claude `opus` executor and three runs per
+  configuration showed no miss tied to the changed text.
 
 ### Fixed
 

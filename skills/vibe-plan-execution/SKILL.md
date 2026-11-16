@@ -145,8 +145,13 @@ load-bearing claims even in responses that edit nothing.
    check, prefer a form already verified to test the same criterion without
    taking focus, injecting input, or capturing beyond the app under test, such
    as a headless run. Otherwise run it as planned, without asking or deferring
-   solely because of those effects; existing consent and scope boundaries
-   still apply.
+   solely because of those effects; existing consent and scope boundaries still
+   apply. A check only the user can run costs them a run each time. Before
+   asking for one, trace the whole check from source: every stage it will
+   reach, its fixture and environment assumptions, and what sibling checks
+   already work around. After a failed or skipped run, trace past the failing
+   stage and fix every cause the trace finds in the slice's own work before
+   asking again, and say what only the run itself can show.
 
    - Preserve every gate's exit status independently; never let a truncating
      filter carry the gate status or a later successful gate mask a failure.
