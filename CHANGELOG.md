@@ -11,6 +11,11 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Changed
+
+- The README offers a shorter guide to choosing and using skills and states
+  that this repository does not accept external contributions.
+
 ## [vibe-coding 6.2.0] - 2026-11-21
 
 ### Changed
