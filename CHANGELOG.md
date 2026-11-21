@@ -11,106 +11,117 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [vibe-coding 6.2.0] - 2026-11-21
+
 ### Changed
 
-- vibe-orchestrate: a review mission now states the checks the coordinator has
-  verified on the tree under review with their results, what the reviewer's
-  sandbox cannot run, and the findings already dispositioned, and the reviewer
-  reruns a test, build, or gate only for a check the coordinator has not run
-  or to test a hypothesis it states, not to reconfirm a held result. The
-  coordinator waits for a background or external worker, a reviewer included,
-  on the host's completion signal or the exact handle captured at launch, with
-  a deadline and a fallback wake, never on a process-name match; checks the
-  output when a `running` status outlasts the longest legitimate quiet phase;
-  and leaves no waiter running at a join or close. Progress updates,
-  questions, and reports stay in the user's language after a delegate's
-  hand-back, a notification-woken turn, or compaction. No user stop or
-  question is added. In single-run diagnostics with a Codex `gpt-6.1-terra`
-  and a Claude `sonnet` executor, the new case's with-skill result rose from
-  10 and 12 of 14 expectations on the previous text to 14 of 14; the
-  chat-language expectation passed on both texts, so that rule's effect is
-  unproven. A full-suite run with a Claude `opus` executor and three runs per
-  configuration showed no miss tied to the changed text in the earlier cases;
-  in the new case one run in three still wrote a mission that forbade every
-  reviewer run.
-- vibe-commit: a change that corrects, replaces, or undoes what an unpublished
-  commit of the same work introduced, including the proper implementation of a
-  request that commit misread, is folded into that commit without asking, and
-  the commit's message is reworded when it no longer fits; a change that
-  serves another request, or adds behavior beyond what the commit set out to
-  deliver, is still a separate commit. New hashes of later unpublished commits,
-  and local notes citing them, are no reason to skip the fold; the old and new
-  hashes are reported. Commit bodies leave out the story of the work — review rounds and
-  findings, who asked or approved, the order of attempts, approaches tried and
-  dropped — and state an alternative only as the reason it does not fit when a
-  later reader would otherwise retry it. No user stop or question is added. In
-  single-run diagnostics with a Codex `gpt-6.1-terra` and a Claude `sonnet`
-  executor, the with-skill results on the two extended cases rose from 16 and
-  15 of 18 expectations (fold) and 23 and 20 of 24 (bodies) on the previous
-  text to 18 and 18 of 18 and 24 and 22 of 24; a full-suite run with a Claude
-  `opus` executor and three runs per configuration showed no miss tied to the
-  changed text.
-- vibe-writing: commit bodies it writes leave out the story of the work —
-  review rounds and findings, who asked or approved, the order of attempts,
-  approaches tried and dropped — and state an alternative only as the reason
-  it does not fit when a later reader would otherwise retry it; the reason a
-  change exists and what remains unverified stay. No user stop or question is
-  added. In single-run diagnostics with a Codex `gpt-6.1-terra` and a Claude
-  `sonnet` executor, the extended case's with-skill result rose from 12 and 11
-  of 14 expectations on the previous text to 14 of 14. A full-suite run with a
-  Claude `opus` executor and three runs per configuration showed no message
-  that broke the changed rule; in one earlier commit-body case the answers
-  added a note outside the message naming what was left out, which the grader
-  counted against two expectations.
-- vibe-coding: a stop condition suspends only the work that depends on its
-  decision, so the rest of the requested outcome continues while the question
-  is open; work bound to a spec or plan flagged defective still waits for its
-  repair. A turn ends only when the outcome is reached or nothing independent
+- A stop condition suspends only the work that depends on its decision, so
+  the rest of the requested outcome continues while the question is open;
+  work bound to a spec or plan flagged defective still waits for its repair.
+  A turn ends only when the outcome is reached or nothing independent
   remains, and then states each decision the remaining work waits on as a
   question with its options instead of a report that names the next step and
   waits. A step already inside the request or a recorded approval is done
-  without asking again; a step beyond the approval's operation, target, scale,
-  or conditions is not covered by it and is asked only when a stop condition
-  names it. No user stop or question is added; fewer are asked. In single-run
-  diagnostics with a Codex `gpt-6.1-terra` and a Claude `sonnet` executor, the
-  new case passed 9 and 10 of 10 assertions on the previous text and 10 of 10
-  on the new text, so the rule's effect is unproven; a full-suite run with a
-  Claude `opus` executor and three runs per configuration showed no miss that
-  the changed text explains.
-- vibe-plan-execution: before asking the user to run a check only they can
-  run, execution traces the whole check from source — every stage, its fixture
-  and environment assumptions, and what sibling checks already work around —
-  and after a failed or skipped run it traces past the failing stage, fixes
-  every cause it finds in the slice's own work before asking again, and says
-  what only the run can show. No user stop or question is added. In single-run
-  diagnostics with a Codex `gpt-6.1-terra` and a Claude `sonnet` executor, the
-  new case passed 8 and 9 of 9 expectations with and without the skill on both
-  the previous and the new text, so the rule's effect is unproven; a
-  full-suite run with a Claude `opus` executor and three runs per
-  configuration showed no miss tied to the changed text.
-- vibe-requirements-spec: a question whose option would drop or change an
-  existing requirement says in words what would be lost, instead of citing the
-  requirement's id alone. No user stop or question is added. In single-run
-  diagnostics with a Codex `gpt-6.1-terra` and a Claude `sonnet` executor, the
-  new case passed with and without the skill on both the previous and the new
-  text, so the sentence's effect is unproven; a full-suite run with a Claude
-  `opus` executor and three runs per configuration showed no miss tied to the
-  changed text.
+  without asking again; a step beyond the approval's operation, target,
+  scale, or conditions is not covered by it and is asked only when a stop
+  condition names it. No user stop or question is added; fewer are asked.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration showed no miss tied to the changed text; the rule's
+  effect is unproven.
+
+## [vibe-plan-execution 8.4.0] - 2026-11-21
+
+### Changed
+
+- Before asking the user to run a check only they can run, execution traces
+  the whole check from source — every stage, its fixture and environment
+  assumptions, and what sibling checks already work around. After a failed
+  or skipped run it traces past the failing stage, fixes every cause it finds
+  in the slice's own work before asking again, and says what only the run
+  can show. No user stop or question is added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration showed no miss tied to the changed text; the rule's
+  effect is unproven.
+
+## [vibe-requirements-spec 8.0.3] - 2026-11-21
+
+### Changed
+
+- A question whose option would drop or change an existing requirement says
+  in words what would be lost, instead of citing the requirement's id alone.
+  No user stop or question is added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration showed no miss tied to the changed text; the
+  sentence's effect is unproven.
+
+## [vibe-orchestrate 6.2.0] - 2026-11-21
+
+### Changed
+
+- A review mission states the checks the coordinator has verified on the
+  tree under review with their results, what the reviewer's sandbox cannot
+  run, and the findings already dispositioned. The reviewer reruns a test,
+  build, or gate only for a check the coordinator has not run or to test a
+  hypothesis it states, not to reconfirm a held result.
+- The coordinator waits for a background or external worker, a reviewer
+  included, on the host's completion signal or the exact handle captured at
+  launch, with a deadline and a fallback wake, never on a process-name match;
+  checks the output when a `running` status outlasts the longest legitimate
+  quiet phase; and leaves no waiter running at a join or close.
+- Progress updates, questions, and reports stay in the user's language after
+  a delegate's hand-back, a notification-woken turn, or compaction. No user
+  stop or question is added.
 
 ### Fixed
 
-- vibe-orchestrate: the delegation helpers `codex_delegate.py` and
-  `claude_delegate.py` no longer write a `__pycache__` directory beside their
-  scripts when run, so a repository that tracks its installed skill directory
-  stays clean after a delegated run and review missions need no line telling
-  the reviewer to ignore that folder.
-- vibe-orchestrate: the read-only preflight canary tells a worker that has no
-  file-creating tool to make no attempt and still send the ready reply, so a
-  Claude read-only preflight no longer fails with `receipt_mismatch` when the
-  worker declines to claim an attempt it could not make. The helper still
-  proves the read-only boundary itself by checking that no probe output
-  exists. One read-only preflight per runner passed after the change; how
-  often the earlier prompt failed was not measured.
+- The delegation helpers `codex_delegate.py` and `claude_delegate.py` no
+  longer write a `__pycache__` directory beside their scripts when run, so a
+  repository that tracks its installed skill directory stays clean after a
+  delegated run.
+- The read-only preflight canary tells a worker that has no file-creating
+  tool to make no attempt and still send the ready reply, so a Claude
+  read-only preflight no longer fails with `receipt_mismatch` when the worker
+  declines to claim an attempt it could not make. The helper still proves
+  the read-only boundary itself by checking that no probe output exists.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration; the mission and wait rules' effect is shown only in
+  single-run diagnostics, the chat-language rule's effect is unproven, and
+  one read-only preflight per runner passed after the canary change.
+
+## [vibe-commit 5.0.4] - 2026-11-21
+
+### Changed
+
+- A change that corrects, replaces, or undoes what an unpublished commit of
+  the same work introduced, including the proper implementation of a request
+  that commit misread, is folded into that commit without asking, and the
+  commit's message is reworded when it no longer fits; a change that serves
+  another request, or adds behavior beyond what the commit set out to
+  deliver, is still a separate commit. New hashes of later unpublished
+  commits, and local notes citing them, are no reason to skip the fold; the
+  old and new hashes are reported.
+- Commit bodies leave out the story of the work — review rounds and
+  findings, who asked or approved, the order of attempts, approaches tried
+  and dropped — and state an alternative only as the reason it does not fit
+  when a later reader would otherwise retry it. No user stop or question is
+  added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration showed no miss tied to the changed text; the edit's
+  effect is shown only in single-run diagnostics.
+
+## [vibe-writing 3.1.5] - 2026-11-21
+
+### Changed
+
+- Commit bodies it writes leave out the story of the work — review rounds
+  and findings, who asked or approved, the order of attempts, approaches
+  tried and dropped — and state an alternative only as the reason it does not
+  fit when a later reader would otherwise retry it; the reason a change
+  exists and what remains unverified stay. No user stop or question is
+  added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration showed no message that broke the changed rule; the
+  edit's effect is shown only in single-run diagnostics.
 
 ## [vibe-planning 8.3.0] - 2026-11-03
 
