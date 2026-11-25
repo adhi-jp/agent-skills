@@ -9,9 +9,19 @@ description: >
   source lookup, GameTest wiring, client screens, HUD rendering, or runtime
   logs. Also use as a side reference when another planning, execution, or
   review skill is active and the work depends on Minecraft API facts.
+  Superseded: when the minecraft-modding MCP server itself provides the
+  minecraft-mod-development or minecraft-nbt-editing skills, use those
+  instead; this copy is for hosts without MCP-served skills.
 ---
 
 # Minecraft Modding Workbench
+
+> **Frozen and superseded.** This skill receives no further updates. Versions
+> of the `minecraft-modding` MCP server that serve their own skills (they
+> declare the `io.modelcontextprotocol/skills` extension) provide
+> `minecraft-mod-development` and `minecraft-nbt-editing`. If the host lists
+> those skills, prefer them. Otherwise this copy still matches the server's
+> catalog tools.
 
 Support fast, version-aware Minecraft modding. Treat the `minecraft-modding`
 MCP server as the primary source of truth, then turn verified findings into

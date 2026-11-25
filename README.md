@@ -43,7 +43,7 @@ how an existing feature works.
 | [`vibe-commit`](skills/vibe-commit/SKILL.md) | Select changes, stage them, and create or repair scoped commits. |
 | [`skill-eval`](skills/skill-eval/SKILL.md) | Validate, run, grade, and report skill evaluations, including comparisons with and without a skill. |
 | [`skill-quality`](skills/skill-quality/SKILL.md) | Decide what to improve in a skill or eval suite using benchmark results and review feedback. |
-| [`minecraft-modding-workbench`](skills/minecraft-modding-workbench/SKILL.md) | Build, debug, port, or inspect Minecraft Java Edition mods for Fabric, NeoForge, or Architectury using the `minecraft-modding` MCP server. |
+| [`minecraft-modding-workbench`](skills/minecraft-modding-workbench/SKILL.md) | Build, debug, port, or inspect Minecraft Java Edition mods for Fabric, NeoForge, or Architectury using the `minecraft-modding` MCP server. Superseded by the skills that server now serves itself, and frozen; keep it for hosts without MCP-served skills. |
 
 Browse the [evaluation suites](evals/) for examples. The `skill-eval` guide
 covers the runner commands and how to interpret results.

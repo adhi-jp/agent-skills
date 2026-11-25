@@ -38,6 +38,16 @@ use `[Repository] - YYYY-MM-DD`.
   against `without_skill` 69.3%, with no runner anomalies; no recipe was run
   against a live catalog server.
 
+### Deprecated
+
+- `minecraft-modding-workbench` is superseded by the skills that the
+  `minecraft-modding` MCP server serves itself, and is frozen: it receives no
+  further updates. When the host lists the server's skills
+  (`minecraft-mod-development` and `minecraft-nbt-editing`, from versions of
+  the server that declare the `io.modelcontextprotocol/skills` extension), use
+  those instead. Keep `minecraft-modding-workbench` only for hosts without
+  MCP-served skills.
+
 ## [vibe-coding 6.2.0] - 2026-11-21
 
 ### Changed
