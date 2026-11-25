@@ -335,7 +335,7 @@ public-f net.minecraft.world.level.block.state.BlockBehaviour$Properties
 Key rules:
 
 - Modern NeoForge projects on current MC versions expect **mojmap** entries. Older Forge ports may still use **SRG** names. Always match the file to one namespace.
-- Validate every edit with `validate-project` (task `access-transformer`) or `validate-access-transformer` with a matching `atNamespace`. Mismatched namespace is the top source of silent AT failures.
+- Validate every edit with `project-validate` (`discover: ["access-transformers"]`) or `access-validate` with `format: "access-transformer"` and a matching `mapping`. Mismatched namespace is the top source of silent AT failures.
 - Keep ATs minimal. Every widened symbol is a potential incompatibility the next time the target field or method is renamed upstream.
 - Prefer a capability, event, or Mixin accessor when one already covers the case. Use ATs when the loader cannot reach the target any other way.
 

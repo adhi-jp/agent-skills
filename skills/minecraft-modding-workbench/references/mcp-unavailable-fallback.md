@@ -1,27 +1,35 @@
 # MCP Unavailable Fallback
 
 Use this file when the `minecraft-modding` MCP server is missing, older than the
-skill recipes expect, stale, timing out, or repeatedly restarting.
+skill recipes expect or filtered by its host (`SKILL.md` MCP Preflight), stale,
+timing out, or repeatedly restarting.
 
 ## Decision Rules
 
-- If neither `inspect-minecraft` nor `analyze-symbol` is exposed by the host,
-  report `minecraft-modding MCP unavailable` once and do not keep searching for
-  unrelated tool names.
+- If the host exposes no `minecraft-modding` tools, report
+  `minecraft-modding MCP unavailable` once and do not keep searching for
+  unrelated tool names. A host that exposes the catalog tools is not
+  unavailable, even when it lists no earlier tool name.
 - If every `minecraft-modding` tool is missing right after an MCP upgrade, have
   the user check the host Node.js version against the MCP package's
   `engines.node` requirement: the server refuses to start on an older runtime
   instead of degrading. Report MCP as unavailable until the runtime is fixed.
-- If a tool, argument, or response-shaping field that `SKILL.md` names is
-  rejected as unknown, classify the installed MCP as older than the MCP surface
-  the recipes target or version-skewed, then use an older-compatible tool or
-  local fallback; for a missing `verify-mixin-target` or `batch-*` tool, that
-  path is `validate-project` / `validate-mixin` or single-entry lookups.
-- If a high-level call restarts or times out, retry once with a narrower
-  high-level payload. If that fails, stop using that tool for the current task.
-- If `validate-project` returns `ERR_TOOL_TIMEOUT`, read `meta.timeout` for
-  phase and retry guidance, then split/narrow or switch to validator fallback;
-  do not claim validation success from a timeout. If the supervisor answers
+- If `SKILL.md` MCP Preflight finds a host that exposes `minecraft-modding`
+  tools but not the catalog tools the recipes name, confirmed when the host
+  rejects a needed catalog tool as unknown or unavailable, say once that the
+  host is older than these recipes or filters its tool list, and recommend
+  updating the server. For this task, call only tools the
+  host lists, through their own published schemas, or use the local fallback
+  below; never guess tool names.
+- A validator that restarts once is not retried, even when the restart reply
+  offers the same call in `meta.nextActions`: switch to validator fallback.
+  Otherwise, if a catalog call restarts or times out, retry once with a
+  narrower payload of the same tool. If that fails, stop using that tool for
+  the current task.
+- If `project-validate`, or `mixin-validate` with `discover: true`, returns
+  `ERR_TOOL_TIMEOUT`, read `meta.timeout` for phase and retry guidance, then
+  split/narrow or switch to validator fallback; do not claim validation
+  success from a timeout. If the supervisor answers
   `ERR_LIMIT_EXCEEDED` because its request queue is full, wait or narrow
   instead of queuing more validator work.
 - `ERR_LIMIT_EXCEEDED` whose `error.hints` name `MCP_MAX_DOWNLOAD_BYTES` is
@@ -47,9 +55,12 @@ skill recipes expect, stale, timing out, or repeatedly restarting.
   in-process for about five minutes (a restart clears them), so an immediate
   identical retry fails the same way.
 - If a validator restarts once, switch to `validator-fallbacks.md` for that
-  validator. Do not loop validators.
-- If `ERR_INVALID_INPUT` occurs, fix the payload once using `mcp-recipes.md`.
-  Invalid input is not the same as MCP unavailability.
+  validator, even when the restart reply offers the same call in
+  `meta.nextActions`. Do not loop validators.
+- If a catalog tool answers `ERR_INVALID_INPUT`, correct the payload once from
+  `error.fieldErrors[]` (`path`, `suggestions`), using `mcp-recipes.md` when
+  needed, and retry the same tool. Invalid input is neither MCP unavailability
+  nor an older host.
 - If an error envelope has `retryClass: "server"`, do not retry the identical
   payload as a transient failure. Record that MCP could not verify the fact and
   continue with the narrowest reliable fallback.
@@ -118,7 +129,7 @@ Use this shape in plans, reviews, and final summaries when MCP fallback was used
 
 ```text
 Verification source:
-  MCP: unavailable/older/stale/validator failed (<short reason>)
+  MCP: unavailable/older or filtered/stale/validator failed (<short reason>)
   Minecraft version:
   Loader(s):
   Mapping/source:

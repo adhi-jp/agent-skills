@@ -15,9 +15,12 @@ Run verification as part of the default workflow, not as an optional extra.
    - For worldgen, loot tables, item model definitions, biome modifiers, recipe
      serializers, registry resources, access wideners, and access transformers,
      do not mark the work as working from `build` alone.
-   - Use MCP resource or project validation when available. If unavailable,
-     compare against at least one vanilla resource from the same Minecraft
-     version, then use the lightest resource-load path available: focused
+   - Use MCP `project-validate` for access wideners and access transformers
+     when available; it does not validate resources. For resources, compare
+     against at least one vanilla resource from the same Minecraft version
+     (MCP `file-read` and `registry-read` supply it when available), then
+     prove resource and codec behavior with the lightest resource-load path
+     available: focused
      GameTest, configured datagen/resource validation, platform run task, or
      `runClient`.
 4. Run a client launch when the change touches rendering, menus, screens, entity models, HUD overlays, or runtime-only behavior and the environment allows it.
@@ -36,22 +39,22 @@ At minimum, aim to leave the project in a state that passes `build` or has a con
 
 ## Fast Debugging Order
 
-- Mixin crash: start with `validate-project`, then `verify-mixin-target` for one owner/member probe or `validate-mixin` when source/config validation is needed. Use `reportMode: "full"` or `explain: true` before deciding validator detail is unavailable. Confirm the owner, method name, descriptor, and mapping namespace before patching code.
-- Access widener failure (Fabric): start with `validate-project`, then `validate-access-widener` with an explicit `version`. Confirm that the header namespace matches the entry names. If Fabric GameTests fail before discovery because a common access widener is not found, treat it as test runtime wiring first: record the loader runtime, GameTest source set, `fabric-gametest` entrypoint/discovery path, Loom `mods` sourceSet grouping, and common resource visibility before changing feature code.
-- Access transformer failure (NeoForge): start with `validate-project` (task `access-transformer`), then `validate-access-transformer` with an explicit `version` and `atNamespace`. Confirm the file's entry namespace matches what the workspace expects (usually `mojang` on modern NeoForge, `srg` on legacy projects).
-- Registry or missing-content issue: inspect the existing registration flow, confirm registry IDs, then check required resource files. `get-registry-data` returns the vanilla-version entry list only; absence from its output is not evidence of a missing modded, dependency, or datapack entry, so fall back to workspace registration code, dependency metadata, and datagen output for those cases. For exact `assets/**`, `data/**`, root-level, or `META-INF/**` files inside vanilla or mod artifacts, use `get-artifact-file`; `list-artifact-files` only indexes Java source paths, and `deliveryMode: "jar-read-through"` means the file came directly from the backing jar.
+- Mixin crash: start with `project-validate`, then `mixin-verify-target` for one owner/member probe or `mixin-validate` when source/config validation is needed. Raise `detail` to `"standard"` or `"full"` before deciding validator detail is unavailable. Confirm the owner, method name, descriptor, and mapping namespace before patching code.
+- Access widener failure (Fabric): start with `project-validate`, then `access-validate` with `format: "access-widener"`, an explicit `version`, and `mapping`. Confirm that the header namespace matches the entry names, and pass the namespace the entries are written in as `mapping` (for a `named` header, the project's mapping, such as `mojang` or `yarn`). If Fabric GameTests fail before discovery because a common access widener is not found, treat it as test runtime wiring first: record the loader runtime, GameTest source set, `fabric-gametest` entrypoint/discovery path, Loom `mods` sourceSet grouping, and common resource visibility before changing feature code.
+- Access transformer failure (NeoForge): start with `project-validate` (`discover: ["access-transformers"]`), then `access-validate` with `format: "access-transformer"`, an explicit `version`, and `mapping`. Confirm the file's entry namespace matches what the workspace expects (usually `mojang` on modern NeoForge, `srg` on legacy projects).
+- Registry or missing-content issue: inspect the existing registration flow, confirm registry IDs, then check required resource files. `registry-read` with `withData: true` returns the vanilla-version entry list only; absence from its output is not evidence of a missing modded, dependency, or datapack entry, so fall back to workspace registration code, dependency metadata, and datagen output for those cases. For exact `assets/**`, `data/**`, root-level, or `META-INF/**` files inside vanilla or mod artifacts, use `file-read`; `file-list` only indexes Java source paths, and `deliveryMode: "jar-read-through"` means the file came directly from the backing jar.
 - Registry loading error: treat `Failed to parse either`, `No key ...`, and
   `Unknown registry key ...` as resource codec or schema mismatch until proven
   otherwise. For worldgen JSON, compare against one same-version vanilla
   configured feature and one same-version vanilla placed feature even when the
   log names only `configured_feature`, then record which fields were
   intentionally changed before broad edits or replacement JSON examples.
-- Dependency API uncertainty: first try dependency targets on `get-class-source` / `get-class-members`, or `find-class` with top-level `projectPath` when you only know a simple or qualified class name in a workspace-resolved dependency. Read `references/dependency-jars.md` before manual cache scanning. Treat Fabric API umbrella jars and other Jar-in-Jar shells through `qualityFlags: ["shell-jar"]`, `provenance.nestedJars`, nested `find-class` search, and unique nested-jar redirects; if MCP returns `ERR_NESTED_JAR_AMBIGUOUS`, resolve the intended nested jar from `error.exampleCalls[]` as `references/dependency-jars.md` describes instead of guessing.
+- Dependency API uncertainty: first try dependency targets on `source-read` / `member-list`, or `class-find` with a `dependency` target carrying `projectPath` when you only know a simple or qualified class name in a workspace-resolved dependency. Read `references/dependency-jars.md` before manual cache scanning. Treat Fabric API umbrella jars and other Jar-in-Jar shells through `qualityFlags: ["shell-jar"]`, `provenance.nestedJars`, nested `class-find` search, and unique nested-jar redirects; if an item comes back `ambiguous`, resolve the intended nested jar from the `artifact-resolve` entries in `meta.nextActions` as `references/dependency-jars.md` describes instead of guessing.
 - HUD, screen, or projection bug: read `references/rendering-hud.md` before changing math or render registration.
-- NBT payload corruption or schema drift: decode with `nbt-to-json`, edit in typed JSON (or `nbt-apply-json-patch`), preserve `DataVersion`, then re-encode with `json-to-nbt` using matching compression.
-- Cache or index anomalies: read `get-runtime-metrics` before mutating anything, then run `manage-cache` with `action: "verify"` in preview mode before `prune` or `delete`.
+- NBT payload corruption or schema drift: decode with `nbt-decode`, edit in typed JSON (or `nbt-patch`), preserve `DataVersion`, then re-encode with `nbt-encode` using matching compression.
+- Cache or index anomalies: read `server-metrics` before mutating anything, then run `cache-manage` with `action: "verify"`, then a `delete` preview (a non-empty `selector`, no `apply`) before any `delete` with `apply: true`.
 - Texture or model issue: verify resource location casing, JSON paths, generated assets, and item-block model linkage.
 - Side-only crash: inspect client init, renderer registration, and `level.isClientSide()` or equivalent boundaries.
-- Porting failure: start with `compare-minecraft`, then diff the affected class signatures, then update mappings and loader-specific APIs.
+- Porting failure: start with `version-compare`, then `class-diff` for the affected classes, then update mappings and loader-specific APIs.
 
 When one of these categories matches, read the corresponding section in `references/task-checklists.md` and the loader-specific `Common Pitfalls` section before broad rewrites.
