@@ -81,7 +81,9 @@ non-goals; the review running is not a pass.
   dismisses a data-loss, security, permission, or core-path consequence the
   slice's own code causes: correct it in the slice when the fix is
   plan-preserving. Record any other such finding in the findings report with
-  its traced consequence, or `Unproven` and its fastest proof path.
+  its traced consequence, or `Unproven` and its fastest proof path. When you
+  ask the user about or report a rare case, state its concrete trigger and
+  estimated likelihood.
 - A correction that changes control flow, ordering, lifecycle, concurrency,
   priority, timeout, fallback, or first-winner behavior is a new change: re-run
   at least the perspective that found the issue and check the inverse or

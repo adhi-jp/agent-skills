@@ -147,7 +147,12 @@ load-bearing claims even in responses that edit nothing.
    as a headless run. Otherwise run it as planned, without asking or deferring
    solely because of those effects; existing consent and scope boundaries still
    apply. A check only the user can run costs them a run each time. Before
-   asking for one, trace the whole check from source: every stage it will
+   asking for one, or telling the user something is ready to run, start what
+   you can of it through the user's own launcher in the non-interfering form
+   above, without asking or waiting, and observe that it started; when reading
+   the launcher shows effects beyond starting it, or starting it would disturb
+   an instance the user is running, say what you could not confirm instead. And
+   trace the whole check from source: every stage it will
    reach, its fixture and environment assumptions, and what sibling checks
    already work around. After a failed or skipped run, trace past the failing
    stage and fix every cause the trace finds in the slice's own work before

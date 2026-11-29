@@ -78,6 +78,21 @@ use `[Repository] - YYYY-MM-DD`.
   reads, and stash failed on the previous text and passed on the new text; a
   full-suite run with a Claude `opus` executor and three runs per
   configuration had no anomaly.
+- vibe-plan-execution: before asking the user to run a check only they can
+  run, or telling them something is ready to run, execution starts what it can
+  of it through the user's own launcher in the non-interfering form, without
+  asking or waiting, and observes that it started, alongside tracing the check
+  from source; when reading the launcher shows effects beyond starting the app,
+  or starting it would disturb an instance the user is running, it says what it
+  could not confirm instead. When it asks the user about or reports a rare
+  case, it states the case's concrete trigger and estimated likelihood. No user
+  stop or question is added.
+  In single-run diagnostics with a Claude `sonnet` executor, the launcher item
+  failed on the previous text and passed on the new text, while the rare-case
+  items passed on both, so that sentence's effect is unproven; a full-suite
+  run with a Claude `opus` executor and three runs per configuration had two
+  single-run misses below the baseline in unchanged cases and no anomaly tied
+  to the changed text.
 
 ### Fixed
 
