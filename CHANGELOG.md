@@ -39,6 +39,29 @@ use `[Repository] - YYYY-MM-DD`.
   distinction in two of two runs and the new text kept it in two of two; a
   full-suite run with a Claude `opus` executor and three runs per
   configuration had no anomaly and kept it in all three `with_skill` runs.
+- vibe-coding: every message that ends a turn, including one that only waits on
+  delegated work, states each decision the remaining work waits on as a full
+  question with its options, what the user must open or run to answer, and
+  whether that is running now, never as a next-step report that waits, a list
+  of open items, a title, or a pointer to an earlier message. A safety item
+  that needs the user's action, such as an exposed credential or a changed
+  install, comes first with that action in the next message the user reads, and
+  first again after compaction or in a later session that inherits it
+  unanswered; a record, handoff note, or delegate report saying the user was
+  told is not proof they saw it. Asked why a failure in the workflow's own
+  output or conduct happened, or how to prevent it, the workflow names the
+  rule, instruction, or memory that should have covered it and why it did not
+  reach the decision, or says this cannot be established, and addresses that
+  reach instead of restating the rule; an explanation or a proposal edits
+  nothing. A skill text that ends in a truncation marker or was cut by a tool
+  output is read in full from its file before the next action. Parts of
+  the always-loaded text are condensed and its activation rules move to the
+  end, so more of it stays visible after compaction. No user stop or question
+  is added. In single-run diagnostics with a Claude `sonnet` executor, the
+  extended cases' restatement, safety-first, and rule-reach items failed on
+  the previous text and passed on the new text; a full-suite run with a
+  Claude `opus` executor and three runs per configuration had no anomaly. The
+  re-read clause's effect is unproven.
 
 ### Fixed
 

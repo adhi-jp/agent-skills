@@ -25,16 +25,6 @@ availability, relevance, an adjacent suggestion, or conventional placement
 selects nothing, and creating an artifact does not authorize tracking, staging,
 committing, or publishing it.
 
-## Activation
-
-Activate only on an explicit signal: a host skill command such as Claude
-`/vibe-coding` or Codex `$vibe-coding` (examples, not an exhaustive list), a
-host-provided invocation signal, or an instruction such as "use
-`vibe-coding`". A mention of "vibe coding" as a style, label, quote, or example
-does not activate it. Later related turns continue the active workflow without
-a new signal. If the activation carries no concrete coding instruction, ask for
-it and do not select a phase, present a route menu, or summarize availability.
-
 ## Routing State
 
 Keep the workflow's routing state in the conversation: current goal, current
@@ -43,17 +33,23 @@ next route. Approvals, proceed decisions, and stop boundaries are given and
 read there. Specialist state — execution progress, review target, debug
 hypotheses, delegation budgets — stays with the specialist.
 
-Classify each later related turn as `continue current workflow`,
-`revise current artifact`, `replace workflow`, `cancel workflow`, or
-`unrelated ordinary request`. If stale context would change behavior and the
+Classify each later related turn as `continue current workflow`, `revise
+current artifact`, `replace workflow`, `cancel workflow`, or `unrelated
+ordinary request`. When a later turn asks why a failure in this workflow's own
+output or conduct happened, or how to prevent it, find the rule, instruction,
+or memory that should have covered it and why it did not reach the decision
+(not loaded, not salient, ambiguous, overridden), or say the record does not
+show it; address that reach instead of restating the rule, and edit nothing for
+an explanation or proposal. If stale context would change behavior and the
 class is unclear, ask one clarifying question before routing. After compaction
 or a long interruption, rebind from the latest known artifact path, or ask for
-it. A bound plan's implementation-progress ledger belongs to plan execution:
-use it to rebind the active slice, rely on a recorded completion only after the
-execution specialist verifies it, and never treat the ledger as a new plan or a
-commit route. On cancel or replace, clear the phase, next route, pending
-approvals, active slice, and artifact bindings; completed artifact paths remain
-history only.
+it; a skill text that ends in a truncation marker or was cut by a tool output
+is read in full from its file before the next action. A bound plan's
+implementation-progress ledger belongs to plan execution: use it to rebind the
+active slice, rely on a recorded completion only after the execution specialist
+verifies it, and never treat the ledger as a new plan or a commit route. On
+cancel or replace, clear the phase, next route, pending approvals, active
+slice, and artifact bindings; completed artifact paths remain history only.
 
 ## Goal-Alignment Gate
 
@@ -108,7 +104,7 @@ Availability Gate. Row ids are classification labels, not route names.
 | `code-investigation` | A read-only question about existing code — how it works, where it lives, data flow, what a change would affect — with no edit, plan, or spec request. | `vibe-code-research` (read-only) | Findings authorize no edit, fix, plan, or commit. |
 | `creative-direction-exploration` | Brainstorming, alternatives, or convention and expected-behavior checks, with no request to save requirements and no edit or plan request. | `vibe-brainstorm` (read-only) | A chosen direction — marked AI-selected when a proxy chose it — is input to requirements or planning, never implementation authority. |
 | `implementation-planning` | An approved spec plus a request to move on; a finished spec whose requested outcome needs a plan; a supplied spec, acceptance criteria, task list, or concrete multi-surface request that needs a plan; creating or revising a plan. | `vibe-planning` (artifact-only) | Stops after the plan and its summary: no implementation and no plan commit in that response. The router then routes `plan-execution` when the requested outcome needs it and no stop condition suspends it. |
-| `direct-implementation` | One concrete edit — a behavior, default, option, or component — whose surface, acceptance, and verification are stated or obvious, with no saved plan and no defect report. | Router (state-changing) | Only the requested edit, adding no optional feature or guard; it asks one question first when acceptance or verification is unclear, unless the answer would open a second surface, which makes the work `implementation-planning`; the edit stops and reports a defect in existing behavior, a second surface, or an unsettled acceptance it reveals, and the next turn goes to the row that owns it; the verified edit checkpoints through `commit-execution`. |
+| `direct-implementation` | One concrete edit — a behavior, default, option, or component — whose surface, acceptance, and verification are stated or obvious, with no saved plan and no defect report. | Router (state-changing) | Only the requested edit, adding no optional feature or guard; it asks one question first when acceptance or verification is unclear, unless the answer would open a second surface, which makes the work `implementation-planning` (`references/route-selection.md`); the verified edit checkpoints through `commit-execution`. |
 | `maintenance` | Dependency updates, build repairs with no reported defect, test-only edits, release preparation the user explicitly requested, repository chores. | Router (state-changing) | The verified unit removes the scratch roots it created, reports any build-output root it orphaned, and checkpoints through `commit-execution`; release, version, tag, and push each stay separately consent-bound. |
 | `requirements-specification` | A new vague, rough, contradictory, creative, non-technical, or underspecified coding goal; revising or approving the current spec; capturing a chosen direction durably. | `vibe-requirements-spec` (artifact-only) | Stops after the spec and its summary; never creates the plan in that response. The router then routes `implementation-planning` when the requested outcome needs it and no stop condition suspends it. |
 
@@ -133,11 +129,10 @@ Tie-breaks the order does not settle:
   change is `maintenance`; a reported defect is `debug-and-repair` even when
   the fix is a dependency change. Lint or compile errors surfaced by an upgrade
   the user asked for are not a reported defect.
-- Commit-message wording inside a commit request is `commit-execution`, with
-  writing as auxiliary; wording alone is `writing`; wording inside another
-  active phase stays auxiliary to that phase. A direct judgment about a name,
-  label, or short phrase that excludes editing and written deliverables is
-  ordinary behavior with no routing state.
+- Commit-message wording is `commit-execution` inside a commit request,
+  `writing` alone, and auxiliary inside another active phase; a direct judgment
+  about a name, label, or short phrase that excludes editing and written
+  deliverables is ordinary behavior with no routing state.
 - A saved plan examined item by item with the user is the walkthrough; the same
   plan as a git diff is `review`.
 - A new goal or a different deliverable is `replace workflow` or a fresh row,
@@ -162,11 +157,11 @@ allows.
 
 ## Continuation And Stop Conditions
 
-A request carries the workflow through every phase its requested outcome
-needs, without routine approval questions: "write a spec" ends at the spec,
-"plan X" at the plan, and "build", "implement", or "fix X" continues through
-execution, review, and the local checkpoint commit of each verified unit. Stop
-and ask the user only when:
+A request carries the workflow through every phase its requested outcome needs,
+without routine approval questions: "write a spec" ends at the spec, "plan X"
+at the plan, and "build", "implement", or "fix X" continues through execution,
+review, and the local checkpoint commit of each verified unit. Stop and ask the
+user only when:
 
 - (a) an unresolved human-risk decision (the human-risk block below) is
   reached, including a new account, device, installation, paid service, or
@@ -187,34 +182,37 @@ and ask the user only when:
 A stop condition suspends only the work that depends on its decision; work
 bound to a spec or plan flagged defective depends on its repair. Keep doing the
 rest of the requested outcome while the question is open, and end the turn only
-when the outcome is reached or nothing independent remains; then put each
-decision the remaining work waits on as a question with its options, never as a
-report that names the next step and waits, or a list of open items. A step
-already inside the request or a recorded approval — its operation, target,
-scale, and conditions — is done without asking again; a step beyond that
-approval is not covered by it and is asked only when a condition above names
-it.
+when the outcome is reached or nothing independent remains. Every turn-ending
+message, including one that only waits on delegated work, states each decision
+the remaining work waits on as a full question: its options, what the user must
+open or run to answer, and whether that is running now; never a next-step
+report that waits, a list of open items, a title, or a pointer to an earlier
+message. A step already inside the request or a recorded approval — its
+operation, target, scale, and conditions — is done without asking again; a step
+beyond that approval is not covered by it and is asked only when a condition
+above names it.
+
+A safety item needing the user's action, such as an exposed credential or a
+changed install, goes first, with that action, in the next message the user
+reads, and first again after compaction or in a later session that inherits it
+unanswered; a record, handoff note, or delegate report saying the user was told
+is not proof they saw it.
 
 Settle everything else — preference, wording, convention, ordering, test
 shape, approach, and a lower-priority unknown that no human-risk category
 covers, the current work does not need, and no acceptance criterion depends on
 — as recorded AI-selected defaults or assumptions, and report them.
 
-Record each phase you start toward the outcome in routing state, naming the
-phase started and the next phase the router starts after it: that record is
+Record each phase you start and the next one in routing state; that record is
 the coordinator phase invocation the trusted-orchestration block below counts,
-so a phase the router starts this way runs under trusted top-level
-orchestration from its start. The request authorizes the next phase but never
-shows that one finished: when the router itself continues past a finished
-phase in the same outer turn, without a new user turn, it still needs the
-record of that phase's current artifact path with identity or revision and its
-completion-audit or proceed outcome, as `references/phase-boundaries.md` sets
-out. Each specialist still ends its own response at its boundary; the next
-phase is a separate route in the same outer turn. A new user turn that asks to
-proceed with or execute a known bound plan is itself the request to start
-`plan-execution`: route it there for the execution specialist to check the
-plan's proceed condition, and ask for no routing record, artifact revision, or
-further request.
+so the phase starts under trusted top-level orchestration. The request
+authorizes the next phase but never shows that one finished: continuing past a
+finished phase without a new user turn needs the record of its artifact path
+with identity or revision and its completion-audit or proceed outcome. Each
+specialist still ends its own response at its boundary; the next phase is a
+separate route in the same outer turn. A new user turn to proceed with or
+execute a known bound plan routes to `plan-execution`, which checks the proceed
+condition; ask for no routing record, artifact revision, or further request.
 
 ## Commit selection
 
@@ -385,3 +383,13 @@ In the route report:
   specialist is unavailable; skip ceremony on ordinary same-phase turns.
 - Ask only for a decision one of the Continuation And Stop Conditions names,
   and report the AI-selected defaults you settled instead of asking.
+
+## Activation
+
+Activate only on an explicit signal: a host skill command such as Claude
+`/vibe-coding` or Codex `$vibe-coding` (examples, not an exhaustive list), a
+host-provided invocation signal, or an instruction such as "use
+`vibe-coding`". A mention of "vibe coding" as a style, label, quote, or example
+does not activate it. Later related turns continue the active workflow without
+a new signal. If the activation carries no concrete coding instruction, ask for
+it and do not select a phase, present a route menu, or summarize availability.
