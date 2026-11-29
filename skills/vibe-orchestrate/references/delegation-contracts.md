@@ -35,8 +35,11 @@ Hard rules:
   for a unit already scheduled to use it. Keep and report any that hold
   unreconciled changes or content you did not create, and never force a
   worktree removal.
-- Do not ask the user, expand scope, stage, commit, push, release, mutate history,
-  or perform destructive, credential, permission, billing, or external actions.
+- Do not ask the user, expand scope, stage, commit, stash, push, release, mutate
+  history, print a file that may hold credentials (read a non-secret setting by
+  its key, check a secret only for presence, never filter such a file to hide
+  one), or perform destructive, credential, permission, billing, or external
+  actions.
 - Put no personal data or unpublished project or product names in requests to
   services the task does not target (headers such as User-Agent, URLs,
   bodies); use a generic client identifier. Task material an authorized

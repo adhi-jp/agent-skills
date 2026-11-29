@@ -62,6 +62,22 @@ use `[Repository] - YYYY-MM-DD`.
   the previous text and passed on the new text; a full-suite run with a
   Claude `opus` executor and three runs per configuration had no anomaly. The
   re-read clause's effect is unproven.
+- vibe-orchestrate: before changing the user's runtime environment for the
+  work's own checks (an installed build or plugin, a setting, a running server
+  or watcher), the coordinator notes its prior state, and before closing, or
+  stopping on a blocker, it stops what the work started and puts back what it
+  changed, even when the user allowed the change. A change is left in place
+  when the user asked to keep it, someone else may now use or has changed it,
+  or putting it back needs consent the work does not hold, and each one left is
+  named in the report's first lines with its effect on normal use and how to
+  undo it. Worker contracts also forbid stashing and printing a file that may
+  hold credentials: a non-secret setting is read by its key and a secret is
+  checked only for presence. No user stop or question is added.
+  In single-run diagnostics with a Claude `sonnet` executor, the extended
+  cases' items for naming a kept change first, credential reads, key-based
+  reads, and stash failed on the previous text and passed on the new text; a
+  full-suite run with a Claude `opus` executor and three runs per
+  configuration had no anomaly.
 
 ### Fixed
 

@@ -84,10 +84,12 @@ relaying a worker's prose as instructions.
 Subagents must not ask the user, expand scope, stage, commit, push, release,
 decide credentials or permissions, accept destructive risk, mutate history, or
 make human-risk choices for the coordinator. Every worker contract states that
-it forbids staging, committing, pushing, releasing, history mutation, and
-adding optional features, options, or guards beyond what its work items
-require; needed work outside its paths is a blocker; history stays with the
-coordinator.
+it forbids staging, committing, stashing, pushing, releasing, history
+mutation, printing a file that may hold credentials, such as `.npmrc` or
+`.env` (read a non-secret setting by its key, check a secret only for
+presence, and never filter such a file to hide one), and adding optional
+features, options, or guards beyond what its work items require; needed work
+outside its paths is a blocker; history stays with the coordinator.
 
 Requests the coordinator or a worker sends to services the task does not
 itself target, such as package-registry, API, or web lookups, carry no
@@ -139,9 +141,12 @@ file set confirmed safe and separable from unrelated working-tree changes.
 ## Delegation Workflow
 
 1. Capture a baseline before material delegation: tree state, relevant gate
-   results, protected tests/artifacts, and raw evidence locations. Refresh an
-   attributable tree snapshot before each write round, including relevant
-   untracked and non-text outputs.
+   results, protected tests/artifacts, and raw evidence locations. Also note
+   the prior state of the user's runtime environment the work will change for
+   its own checks (an installed build or plugin, a setting, a running server
+   or watcher), keeping what is needed to restore it. Refresh an attributable
+   tree snapshot before each write round, including relevant untracked and
+   non-text outputs.
 2. For substantial work, read `references/coordinator-practices.md` to choose
    the work graph, capability fit, effort envelope, writer isolation, and the
    disk footprint of isolated workspaces and build roots. Before creating a
@@ -231,7 +236,13 @@ file set confirmed safe and separable from unrelated working-tree changes.
    Never delete the main checkout's build directory, a build-output root a
    change orphaned, or any other path the workflow did not create without the
    user's consent: report each one found reclaimable with its size and removal
-   command, and continue without waiting for an answer.
+   command, and continue without waiting for an answer. Before closing, or
+   stopping on a blocker, stop what the work started and put back what it
+   changed in the user's runtime environment, even when the user allowed the
+   change. Leave one in place when the user asked to keep it, someone else may
+   now use or has changed it, or putting it back needs consent the work does
+   not hold, and name each one left in the report's first lines with its
+   effect on normal use and how to undo it.
 
 Read only the references needed for the current step. For direct coordinator
 edits, consult `references/coordinator-practices.md` under Direct Coordinator
