@@ -24,6 +24,10 @@ moment of the decision, what it should have done instead, and the evidence
 owns it: one package, one phase, one file. A failure without evidence, or one
 a capable agent would not repeat, is not a failure to fix.
 
+Give each count its population and each frequency claim its denominator. Keep
+apart that a message was written, that it was delivered, and that the user saw
+or acknowledged it, and claim only what the log shows.
+
 ## Proposals
 
 Rank them by the failure they prevent. Each proposal names:

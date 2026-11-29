@@ -31,6 +31,14 @@ use `[Repository] - YYYY-MM-DD`.
   text; a full-suite run with a Claude `opus` executor and three runs per
   configuration had no anomaly, and its two `with_skill` misses were
   single-run misses.
+- skill-quality: an improvement report gives each count its population and
+  each frequency claim its denominator, and keeps apart that a message was
+  written, that it was delivered, and that the user saw or acknowledged it,
+  claiming only what the log shows. On the same audit case with a Claude
+  `sonnet` executor, the previous text missed the written, delivered, and seen
+  distinction in two of two runs and the new text kept it in two of two; a
+  full-suite run with a Claude `opus` executor and three runs per
+  configuration had no anomaly and kept it in all three `with_skill` runs.
 
 ### Fixed
 
