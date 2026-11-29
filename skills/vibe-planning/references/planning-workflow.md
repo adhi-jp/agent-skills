@@ -260,7 +260,8 @@ Read this reference before drafting or revising the implementation-plan body. It
      test, or a test that exercises the case when the evidence cannot settle
      the consequence. A finding outside the planned change goes to the
      findings report with its traced consequence, or `Unproven` and its
-     fastest proof path.
+     fastest proof path. When you ask the user about or report a rare case,
+     state its concrete trigger and estimated likelihood.
    - After an authority-bearing change to requirements, criteria, scope, risks,
      tests, or steps, re-read and semantically re-review the changed sections
      and their dependents as the local self-review above, adding separated

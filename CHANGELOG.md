@@ -93,6 +93,13 @@ use `[Repository] - YYYY-MM-DD`.
   run with a Claude `opus` executor and three runs per configuration had two
   single-run misses below the baseline in unchanged cases and no anomaly tied
   to the changed text.
+- vibe-planning: when a plan asks the user about or reports a rare case, it
+  states the case's concrete trigger and estimated likelihood, and a rejected or
+  deferred finding's row keeps them when rarity is the reason. No user stop or
+  question is added. In single-run diagnostics with a Claude `sonnet` executor,
+  the extended case passed on both the previous and the new text, so the
+  sentence's effect is unproven; a full-suite run with a Claude `opus` executor
+  and three runs per configuration showed no miss tied to the changed text.
 
 ### Fixed
 
