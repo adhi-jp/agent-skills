@@ -15,6 +15,30 @@ use `[Repository] - YYYY-MM-DD`.
 
 - The README offers a shorter guide to choosing and using skills and states
   that this repository does not accept external contributions.
+- skill-eval: a closing run starts only when no diagnostic or review that
+  could still change the measured text is running or unread and every
+  `validate` warning on the suite has been reviewed. Writing or changing eval
+  cases, prompts, or assertions goes through the eval-quality workflow's
+  eval-design reference, which is also passed to a delegate that writes them.
+  The runner records the run-preflight `validate` warnings in
+  `iteration_manifest.json`, `benchmark.json`, and `benchmark.md` without
+  blocking the run, and records Claude's cached input counts
+  (`cache_creation_input_tokens`, `cache_read_input_tokens`) with an
+  `input_inclusive_total_tokens` sum; `total_tokens` keeps its meaning.
+  In single-run diagnostics with a Claude `sonnet` executor on the same
+  suite, the case covering the freeze and the eval-design reference failed
+  its three new expectations on the previous text and passed them on the new
+  text; a full-suite run with a Claude `opus` executor and three runs per
+  configuration had no anomaly, and its two `with_skill` misses were
+  single-run misses.
+
+### Fixed
+
+- skill-eval: the runner records its own elapsed time for each Claude
+  executor (`runner_elapsed_ms`) and lists a cell whose envelope covers less
+  than half of it, by at least 60 seconds, as suspected incomplete output,
+  making the iteration `REVIEW REQUIRED`. Such a cell could hold only a
+  re-woken last turn, and it was graded with no sanity signal.
 
 ## [vibe-coding 6.2.0] - 2026-11-21
 

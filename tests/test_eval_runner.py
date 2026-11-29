@@ -9,6 +9,7 @@ unit checks of the provider parsers and the grading/aggregation helpers.
 
 import dataclasses
 import errno
+import io
 import json
 import os
 import signal
@@ -3167,6 +3168,47 @@ class ProviderParserTests(unittest.TestCase):
         self.assertEqual(metrics["total_tokens"], 15)
         self.assertEqual(metrics["duration_ms"], 2250)
         self.assertEqual(metrics["source"], "claude -p --output-format json")
+        # An envelope without cache counts records none and no inclusive total.
+        for key in ("cache_creation_input_tokens", "cache_read_input_tokens", "input_inclusive_total_tokens"):
+            self.assertNotIn(key, metrics)
+
+    def test_claude_parse_records_cache_counts_and_inclusive_total(self):
+        sample = json.dumps({
+            "result": "the answer",
+            "usage": {
+                "input_tokens": 10, "output_tokens": 5,
+                "cache_creation_input_tokens": 200, "cache_read_input_tokens": 3000,
+            },
+        })
+        _output, metrics = eval_runner.ClaudeProvider().parse(
+            run_dir=Path("."), stdout=sample, stderr="", exit_code=0, role="executor"
+        )
+        self.assertEqual(metrics["cache_creation_input_tokens"], 200)
+        self.assertEqual(metrics["cache_read_input_tokens"], 3000)
+        self.assertEqual(metrics["input_inclusive_total_tokens"], 3215)
+        self.assertEqual(metrics["total_tokens"], 15)
+
+    def test_claude_parse_records_partial_cache_counts_without_inclusive_total(self):
+        cases = {
+            "one cache count": {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 3000},
+            "non-integer cache count": {
+                "input_tokens": 10, "output_tokens": 5,
+                "cache_creation_input_tokens": "200", "cache_read_input_tokens": 3000,
+            },
+            "no output count": {
+                "input_tokens": 10, "cache_creation_input_tokens": 200, "cache_read_input_tokens": 3000,
+            },
+        }
+        for label, usage in cases.items():
+            with self.subTest(label):
+                _output, metrics = eval_runner.ClaudeProvider().parse(
+                    run_dir=Path("."), stdout=json.dumps({"result": "x", "usage": usage}),
+                    stderr="", exit_code=0, role="executor",
+                )
+                self.assertEqual(metrics["cache_read_input_tokens"], 3000)
+                self.assertNotIn("input_inclusive_total_tokens", metrics)
+                if label == "non-integer cache count":
+                    self.assertNotIn("cache_creation_input_tokens", metrics)
 
     def test_claude_parse_absent_metrics_when_not_json(self):
         output, metrics = eval_runner.ClaudeProvider().parse(
@@ -3748,6 +3790,72 @@ class ProviderParserTests(unittest.TestCase):
         self.assertTrue(s["ok"])
         self.assertEqual(s["infrastructure_failures"], [])
 
+    @staticmethod
+    def _timed_run(run_number, duration_ms, elapsed_ms=None, provider="claude", config="without_skill"):
+        metrics = {"captured": True, "provider": provider, "duration_ms": duration_ms}
+        if elapsed_ms is not None:
+            metrics["runner_elapsed_ms"] = elapsed_ms
+        return {
+            "eval_id": "E1", "configuration": config, "run_number": run_number,
+            "scored": True, "status": "ok", "metrics": metrics,
+        }
+
+    def _timed_sanity(self, runs):
+        return eval_runner.compute_sanity_checks(
+            ["with_skill", "without_skill"],
+            runs,
+            [{"eval_id": "E1", "eval_name": "n", "configs": {
+                "with_skill": {"pass_rate": 1.0, "scored_runs": 1},
+                "without_skill": {"pass_rate": 0.5, "scored_runs": 1},
+            }}],
+        )
+
+    def test_compute_sanity_checks_flags_envelope_covering_part_of_elapsed(self):
+        # A re-woken last turn: the envelope covers 4.7 s of a 6 min execution.
+        s = self._timed_sanity([self._timed_run(3, 4_700, 360_000)])
+        self.assertFalse(s["ok"])
+        self.assertEqual(s["suspected_incomplete_output"], [{
+            "eval_id": "E1", "configuration": "without_skill", "run_number": 3,
+            "duration_ms": 4_700, "runner_elapsed_ms": 360_000,
+        }])
+        markdown = "\n".join(eval_runner.render_sanity_checks_markdown(s))
+        self.assertIn("- Status: REVIEW REQUIRED — 1 anomaly signal(s)", markdown)
+        self.assertIn("E1/without_skill run 3 (4.7s envelope of 360.0s elapsed)", markdown)
+
+    def test_compute_sanity_checks_incomplete_output_thresholds_are_exact(self):
+        # The documented bounds: under half of the elapsed time, by at least 60 s.
+        cases = {
+            "ratio just under half, long gap": (self._timed_run(1, 99_000, 200_000), True),
+            "ratio exactly half, long gap": (self._timed_run(1, 100_000, 200_000), False),
+            "low ratio, gap exactly 60 s": (self._timed_run(1, 10_000, 70_000), True),
+            "low ratio, gap just under 60 s": (self._timed_run(1, 10_000, 69_999), False),
+        }
+        for label, (run, flagged) in cases.items():
+            with self.subTest(label):
+                s = self._timed_sanity([run])
+                self.assertEqual(bool(s["suspected_incomplete_output"]), flagged)
+                self.assertEqual(s["ok"], not flagged)
+
+    def test_compute_sanity_checks_leaves_complete_and_unevaluated_cells_unflagged(self):
+        cases = {
+            # Ratio under the bound but a gap under 60 s: a complete pause cell.
+            "short gap": self._timed_run(1, 15_400, 39_300),
+            # A gap over 60 s but a ratio of 0.99: a long, complete cell.
+            "ratio 0.99": self._timed_run(1, 9_900_000, 10_000_000),
+            # Codex records its duration from the runner clock and no elapsed key.
+            "codex": self._timed_run(1, 4_700, provider="codex"),
+            # Older Claude records predate the elapsed key.
+            "older claude record": self._timed_run(1, 4_700),
+        }
+        for label, run in cases.items():
+            with self.subTest(label):
+                s = self._timed_sanity([run])
+                self.assertTrue(s["ok"])
+                self.assertEqual(s["suspected_incomplete_output"], [])
+                self.assertIn(
+                    "- Status: OK — no anomalies detected", eval_runner.render_sanity_checks_markdown(s)
+                )
+
     def test_compute_sanity_checks_flags_source_fixture_dirty(self):
         s = eval_runner.compute_sanity_checks(
             ["with_skill", "without_skill"],
@@ -4189,9 +4297,11 @@ class RunPathDisposalTests(BaseRunnerTest):
         for kept in (other, *other_dirs):
             self.assertTrue((kept / "kept-or-removed.txt").is_file(), kept)
 
-    def fake_claude(self, *, executor_timeout=False):
+    def fake_claude(self, *, executor_timeout=False, envelope=None, executor_delay=0.0):
         """run_invocation stand-in: a Claude executor that leaves a transcript
-        and retained file, then a grader that checks disposal and capture."""
+        and retained file, then a grader that checks disposal and capture.
+        ``envelope`` adds fields to the executor's JSON envelope and
+        ``executor_delay`` holds the executor open that many seconds."""
         executor_paths = ()
         retained_text = "RETAINED_BEFORE_DISPOSAL_SENTINEL\n"
 
@@ -4217,10 +4327,19 @@ class RunPathDisposalTests(BaseRunnerTest):
             transcript.write_text(json.dumps({"message": {"content": [
                 {"type": "tool_use", "id": "toolu_1", "name": "Bash"}]}}) + "\n", encoding="utf-8")
             self.populate(self.temp_base / name / session_id / "tasks")
+            if executor_delay:
+                time.sleep(executor_delay)
             if executor_timeout:
                 return "", "", None, True
-            return json.dumps({"result": "answer", "session_id": session_id}), "", 0, False
+            return json.dumps({"result": "answer", "session_id": session_id, **(envelope or {})}), "", 0, False
         return run
+
+    def fixture_case_suite(self):
+        return self.write_suite({
+            "skill_name": "demo",
+            "evals": [{"id": "E01", "name": "First eval", "prompt": "Do the thing.",
+                       "files": ["evals/demo/fixtures/input.txt"], "expectations": ["a"]}],
+        })
 
     def one_case_suite(self):
         return self.write_suite({
@@ -4273,6 +4392,83 @@ class RunPathDisposalTests(BaseRunnerTest):
         self.assertEqual(manifest["measurement_context"]["executor_confinement"], recorded)
         self.assertEqual(benchmark["measurement_identity"]["executor_confinement"], recorded)
         self.assertIn("- Executor confinement: `bwrap-hide-mnt`", (iteration / "benchmark.md").read_text())
+
+    def test_claude_executor_records_runner_elapsed_beside_envelope_duration(self):
+        suite = eval_runner.load_eval_suite(self.fixture_case_suite())
+        task = eval_runner.RunTask(suite.evals[0], "without_skill", 1, self.root / "run-elapsed")
+        fake = self.fake_claude(envelope={"duration_ms": 2250}, executor_delay=0.2)
+        with mock.patch.object(eval_runner, "run_invocation", side_effect=fake):
+            record = eval_runner.execute_run(suite, eval_runner.ClaudeProvider(), task, None, timeout=5)
+        self.assertEqual(record["status"], "ok", record.get("grader_error"))
+        metrics = record["metrics"]
+        # The envelope's duration stays the recorded execution time; the
+        # runner's own clock sits beside it under its own key.
+        self.assertEqual(metrics["duration_ms"], 2250)
+        self.assertIsInstance(metrics["runner_elapsed_ms"], float)
+        self.assertGreaterEqual(metrics["runner_elapsed_ms"], 200)
+        persisted = json.loads((self.root / "run-elapsed" / "metrics.json").read_text())
+        self.assertEqual(persisted, metrics)
+        self.assertEqual(
+            [field for field, _label, _fmt in eval_runner.METRIC_DISPLAY],
+            ["duration_ms", "total_tokens", "total_cost_usd"],
+        )
+
+    def test_new_claude_metric_keys_leave_grader_prompt_and_evidence_unchanged(self):
+        suite = eval_runner.load_eval_suite(self.fixture_case_suite())
+        envelopes = {
+            "plain": {},
+            "extended": {
+                "duration_ms": 4700,
+                "usage": {
+                    "input_tokens": 10, "output_tokens": 5,
+                    "cache_creation_input_tokens": 100, "cache_read_input_tokens": 1000,
+                },
+            },
+        }
+        records, prompts = {}, {}
+        for label, envelope in envelopes.items():
+            root = self.root / label
+            task = eval_runner.RunTask(suite.evals[0], "without_skill", 1, root / "run-1")
+            with mock.patch.object(eval_runner, "run_invocation", side_effect=self.fake_claude(envelope=envelope)):
+                records[label] = eval_runner.execute_run(suite, eval_runner.ClaudeProvider(), task, None, timeout=5)
+            prompts[label] = (root / "run-1" / "grader_prompt.md").read_bytes()
+        self.assertIn("runner_elapsed_ms", records["extended"]["metrics"])
+        self.assertEqual(records["extended"]["metrics"]["input_inclusive_total_tokens"], 1115)
+        self.assertEqual(prompts["plain"], prompts["extended"])
+        for key in ("runner_elapsed_ms", "cache_read_input_tokens", "input_inclusive_total_tokens"):
+            self.assertNotIn(key.encode(), prompts["extended"])
+        self.assertEqual(
+            records["plain"]["executor_evidence"]["entries"],
+            records["extended"]["executor_evidence"]["entries"],
+        )
+
+    def test_run_flags_claude_cell_whose_envelope_covers_part_of_elapsed(self):
+        path = self.fixture_case_suite()
+        # A short gap threshold stands in for the 60 s one so the stand-in
+        # executor need only stay open a fraction of a second.
+        fake = self.fake_claude(envelope={"duration_ms": 1}, executor_delay=0.2)
+        with mock.patch.object(eval_runner.ClaudeProvider, "available", return_value=True), \
+                mock.patch.object(eval_runner, "probe_executor_confinement",
+                                  return_value=dict(ExecutorConfinementTests.BWRAP)), \
+                mock.patch.object(eval_runner, "INCOMPLETE_OUTPUT_MIN_GAP_MS", 100), \
+                mock.patch.object(eval_runner, "run_invocation", side_effect=fake), \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
+            code = eval_runner.main(["run", str(path), "--agent", "claude", "--concurrency", "1"])
+        self.assertEqual(code, 0)
+        iteration = self.iteration_dir("claude")
+        benchmark = json.loads((iteration / "benchmark.json").read_text())
+        flagged = benchmark["sanity_checks"]["suspected_incomplete_output"]
+        self.assertEqual(
+            sorted((item["eval_id"], item["configuration"], item["run_number"]) for item in flagged),
+            [("E01", "with_skill", 1), ("E01", "without_skill", 1)],
+        )
+        self.assertFalse(benchmark["sanity_checks"]["ok"])
+        self.assertEqual(benchmark["error_run_count"], 0)
+        self.assertIn("2 suspected-incomplete-output run(s)", stdout.getvalue())
+        markdown = (iteration / "benchmark.md").read_text()
+        self.assertIn("- Status: REVIEW REQUIRED — 2 anomaly signal(s)", markdown)
+        self.assertIn("Suspected incomplete output", markdown)
+        self.assertIn("E01/without_skill run 1 (0.0s envelope of", markdown)
 
     def test_timed_out_claude_executor_still_disposes_its_paths(self):
         suite = eval_runner.load_eval_suite(self.one_case_suite())
@@ -6321,6 +6517,36 @@ class DeliveryModeAndReportTests(BaseRunnerTest):
         self.assertIn("validate warnings", result.stderr)
         self.assertIn("'Adds'", result.stderr)
         self.assertTrue((self.iteration_dir() / "benchmark.json").is_file())
+        # The warning is recorded once in the manifest and copied into the
+        # benchmark, while every cell still ran.
+        iteration = self.iteration_dir()
+        manifest = json.loads((iteration / "iteration_manifest.json").read_text())
+        benchmark = json.loads((iteration / "benchmark.json").read_text())
+        self.assertEqual(len(manifest["validate_warnings"]), 1)
+        self.assertIn("evals[0].expectations[0]", manifest["validate_warnings"][0])
+        self.assertIn("'Adds'", manifest["validate_warnings"][0])
+        self.assertEqual(benchmark["validate_warnings"], manifest["validate_warnings"])
+        self.assertEqual(benchmark["run_count"], 2)
+        self.assertEqual(benchmark["error_run_count"], 0)
+        markdown = (iteration / "benchmark.md").read_text()
+        self.assertIn("## Validate warnings", markdown)
+        self.assertIn(f"  - {manifest['validate_warnings'][0]}", markdown)
+        # `report` re-renders the section from the recorded benchmark.
+        (iteration / "benchmark.md").unlink()
+        rendered = self.run_cli("report", iteration, check=True)
+        self.assertIn("## Validate warnings", rendered.stdout)
+        self.assertIn(f"  - {manifest['validate_warnings'][0]}", rendered.stdout)
+
+    def test_run_records_empty_validate_warnings_for_ordinary_suite(self):
+        path = self.write_suite()
+        spec = self.write_stub_spec()
+        self.run_cli("run", path, "--agent", "stub", "--runs", "1", env=self.stub_env(spec), check=True)
+        iteration = self.iteration_dir()
+        manifest = json.loads((iteration / "iteration_manifest.json").read_text())
+        benchmark = json.loads((iteration / "benchmark.json").read_text())
+        self.assertEqual(manifest["validate_warnings"], [])
+        self.assertEqual(benchmark["validate_warnings"], [])
+        self.assertIn("- None: `validate` reported no warning", (iteration / "benchmark.md").read_text())
 
     def test_change_manifest_marks_ignored_additions(self):
         (self.root / ".gitignore").write_text("docs/reports/\n", encoding="utf-8")

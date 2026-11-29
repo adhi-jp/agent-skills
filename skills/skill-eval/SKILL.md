@@ -14,8 +14,11 @@ aggregating, and reporting suites under `evals/<skill-name>/`, and verifying a
 result before it is reported. The runner keeps executor and grader separate
 and records artifacts and metrics. Never hand-run prompts, hand-record
 results, let one agent execute and grade the same answer, or estimate metrics.
-Deciding which skill or eval contract to change from a result belongs to the
-eval-quality workflow, not to this skill.
+Deciding which skill or eval contract to change from a result, and writing or
+changing eval cases, prompts, or assertions, belong to the eval-quality
+workflow, not to this skill; read its eval-design reference
+(`skills/skill-quality/references/eval-quality-and-proof.md`) before authoring
+them, and pass it to any delegate that writes them.
 
 ## Eval Run Authorization
 
@@ -65,8 +68,9 @@ A partial diagnostic stays visibly non-closing: unknown or empty ids fail
 before iteration creation or provider launch; manifests and benchmarks record
 the selected ids and full-suite size; and `benchmark.md` says `REVIEW
 REQUIRED`. Before a later unfiltered closing run starts, the skill, prompt,
-assertions, fixtures, and proof path must be frozen: no diagnostic that could
-still change them is running or unread.
+assertions, fixtures, and proof path must be frozen: no diagnostic or review
+that could still change them is running or unread, and no `validate` warning on
+the suite is left unreviewed.
 
 ## Executor, Grader, And Workspace Invariants
 

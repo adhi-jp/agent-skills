@@ -3874,6 +3874,22 @@ class ClaudeProvider(Provider):
             metrics["output_tokens"] = output_tokens
         if isinstance(input_tokens, int) and isinstance(output_tokens, int):
             metrics["total_tokens"] = input_tokens + output_tokens
+        # Claude reports cached input apart from ``input_tokens``. Record each
+        # cache count the envelope carries, and an input-inclusive total only
+        # when all four counts are present; ``total_tokens`` keeps its meaning.
+        cache_counts = {
+            key: usage.get(key)
+            for key in ("cache_creation_input_tokens", "cache_read_input_tokens")
+        }
+        for key, value in cache_counts.items():
+            if isinstance(value, int):
+                metrics[key] = value
+        if isinstance(input_tokens, int) and isinstance(output_tokens, int) and all(
+            isinstance(value, int) for value in cache_counts.values()
+        ):
+            metrics["input_inclusive_total_tokens"] = (
+                input_tokens + output_tokens + sum(cache_counts.values())
+            )
         if isinstance(data.get("duration_ms"), (int, float)):
             metrics["duration_ms"] = data["duration_ms"]
         if isinstance(data.get("total_cost_usd"), (int, float)):
@@ -4604,6 +4620,11 @@ def execute_run(
             else "runner wall clock"
         )
         metrics["duration_ms"] = executor_duration_ms
+    elif isinstance(provider, ClaudeProvider):
+        # The envelope's ``duration_ms`` stays the recorded execution time. The
+        # runner's own clock sits beside it so a capture that covers only a
+        # later turn of the executor shows as a gap between the two.
+        metrics["runner_elapsed_ms"] = executor_duration_ms
     write_text(outputs_dir / "output.txt", executor_output)
     artifact_text, artifact_info, artifact_bytes = capture_written_artifact(
         artifact_capture_file, sandbox.repo_root
@@ -4774,6 +4795,7 @@ def aggregate_runs(
     suite_coverage: dict[str, Any] | None = None,
     measurement: dict[str, Any] | None = None,
     grader_agent: str | None = None,
+    validate_warnings: list[str] | None = None,
 ) -> dict[str, Any]:
     rates_by_eval_config: dict[tuple[str, str], list[float]] = {}
     runs_by_eval_config: dict[tuple[str, str], list[dict[str, Any]]] = {}
@@ -4846,7 +4868,7 @@ def aggregate_runs(
         suite_coverage=coverage,
         skill_name=suite.skill_name,
     )
-    return {
+    benchmark: dict[str, Any] = {
         "skill_name": suite.skill_name,
         "measurement_identity": measurement_identity(measurement, runs) if measurement else None,
         "agent": agent,
@@ -4870,6 +4892,11 @@ def aggregate_runs(
         "evals": per_eval,
         "runs": runs,
     }
+    # Run-preflight `validate` warnings are review items, never blockers; a
+    # benchmark built without them (older records) carries no key.
+    if validate_warnings is not None:
+        benchmark["validate_warnings"] = list(validate_warnings)
+    return benchmark
 
 
 def skill_read_evidence_is_eligible(evidence: Any) -> bool:
@@ -4935,6 +4962,37 @@ def classify_skill_read(evidence: Any, skill_file: str) -> str:
         ):
             return "observed"
     return "uncertain" if uncertain else "unobserved"
+
+
+# A Claude cell whose envelope ``duration_ms`` covers less than this share of
+# the runner's elapsed time, by at least this gap, may hold only a later turn
+# of the executor (a follow-up or a post-wake reply), not its whole answer.
+INCOMPLETE_OUTPUT_MAX_RATIO = 0.5
+INCOMPLETE_OUTPUT_MIN_GAP_MS = 60_000
+
+
+def suspected_incomplete_output(run: dict[str, Any]) -> dict[str, Any] | None:
+    """Return the flag entry for a Claude executor cell whose envelope covers
+    only part of the runner's elapsed time, else None. Cells without
+    ``runner_elapsed_ms`` (Codex, older records) are not evaluated."""
+    metrics = run.get("metrics")
+    if not isinstance(metrics, dict) or metrics.get("provider") != "claude":
+        return None
+    elapsed = metrics.get("runner_elapsed_ms")
+    duration = metrics.get("duration_ms")
+    if not all(
+        isinstance(value, (int, float)) and not isinstance(value, bool) for value in (elapsed, duration)
+    ) or elapsed <= 0:
+        return None
+    if duration / elapsed < INCOMPLETE_OUTPUT_MAX_RATIO and elapsed - duration >= INCOMPLETE_OUTPUT_MIN_GAP_MS:
+        return {
+            "eval_id": run.get("eval_id"),
+            "configuration": run.get("configuration"),
+            "run_number": run.get("run_number"),
+            "duration_ms": duration,
+            "runner_elapsed_ms": elapsed,
+        }
+    return None
 
 
 def compute_sanity_checks(
@@ -5058,10 +5116,12 @@ def compute_sanity_checks(
                 }
             )
 
+    incomplete_output = [entry for run in runs if (entry := suspected_incomplete_output(run)) is not None]
+
     return {
         "ok": not (
             infra or zero_cells or inversions or source_dirty or partial_selection or skill_read_unobserved
-            or external_path_access
+            or external_path_access or incomplete_output
         ),
         "infrastructure_failures": infra,
         "zero_scored_cells": zero_cells,
@@ -5072,6 +5132,7 @@ def compute_sanity_checks(
         "skill_read_observation": skill_read,
         "external_path_access": external_path_access,
         "external_path_observation": external_paths,
+        "suspected_incomplete_output": incomplete_output,
     }
 
 
@@ -5093,9 +5154,10 @@ def render_sanity_checks_markdown(sanity: Any) -> list[str]:
     skill_read = sanity.get("skill_read_observation")
     external_access = sanity.get("external_path_access") or []
     external_observation = sanity.get("external_path_observation")
+    incomplete_output = sanity.get("suspected_incomplete_output") or []
     total = (
         len(infra) + len(zero) + len(inversions) + len(source_dirty) + len(partial_selection)
-        + len(skill_read_unobserved) + len(external_access)
+        + len(skill_read_unobserved) + len(external_access) + len(incomplete_output)
     )
     skill_read_lines: list[str] = []
     if isinstance(skill_read, dict) and (skill_read.get("evaluated") or skill_read.get("not_evaluated")):
@@ -5177,6 +5239,19 @@ def render_sanity_checks_markdown(sanity: Any) -> list[str]:
             "- Host path access (the executor named a path in the user's home, the shared temp "
             "directory, or elsewhere outside the sandbox; inspect for contamination, not proof "
             f"of a read): {runs_text}"
+        )
+    if incomplete_output:
+        runs_text = ", ".join(
+            f"{item.get('eval_id')}/{item.get('configuration')} run {item.get('run_number')} "
+            f"({_format_duration(item.get('duration_ms', 0))} envelope of "
+            f"{_format_duration(item.get('runner_elapsed_ms', 0))} elapsed)"
+            for item in incomplete_output
+        )
+        lines.append(
+            "- Suspected incomplete output (the Claude envelope's `duration_ms` covers less than "
+            f"{INCOMPLETE_OUTPUT_MAX_RATIO:.0%} of the runner's elapsed time, by at least "
+            f"{INCOMPLETE_OUTPUT_MIN_GAP_MS // 1000} s; the recorded output may be only a later turn "
+            f"of the executor, so read it before using the cell as evidence): {runs_text}"
         )
     lines.extend(skill_read_lines)
     return lines
@@ -5473,6 +5548,22 @@ def render_comparison_markdown(
     return lines
 
 
+def render_validate_warnings_markdown(warnings: Any) -> list[str]:
+    """List the suite's run-preflight `validate` warnings. They never fail a
+    run; older records without the key render no section."""
+    if not isinstance(warnings, list):
+        return []
+    lines = ["", "## Validate warnings", ""]
+    if not warnings:
+        lines.append("- None: `validate` reported no warning for this suite at run preflight")
+        return lines
+    lines.append(
+        f"- {len(warnings)} warning(s) at run preflight (eval-design signals, not run blockers):"
+    )
+    lines.extend(f"  - {warning}" for warning in warnings)
+    return lines
+
+
 def render_benchmark_markdown(
     benchmark: dict[str, Any],
     compare: dict[str, Any] | None = None,
@@ -5522,6 +5613,7 @@ def render_benchmark_markdown(
         )
         lines.append(f"- Infrastructure failure breakdown: {breakdown}")
     lines.extend(render_sanity_checks_markdown(benchmark.get("sanity_checks")))
+    lines.extend(render_validate_warnings_markdown(benchmark.get("validate_warnings")))
     lines.extend(["", "## Overall raw pass rate", ""])
     overall = benchmark.get("overall_pass_rate", {})
     for config in sorted_configs:
@@ -5867,6 +5959,7 @@ def command_run(args: argparse.Namespace) -> int:
     if report.warnings:
         print("validate warnings (eval-design signals, not run blockers):", file=sys.stderr)
         print_validation_warnings(report, stream=sys.stderr)
+    validate_warnings = list(report.warnings)
 
     agent = validate_agent_label(args.agent)
     grader_agent = (args.grader_agent or "").strip() or agent
@@ -5930,6 +6023,7 @@ def command_run(args: argparse.Namespace) -> int:
             source_fixtures=source_fixtures,
             suite_coverage=suite_coverage,
             grader_agent=grader_agent,
+            validate_warnings=validate_warnings,
         )
         write_json(iteration_dir / "benchmark.json", benchmark)
         write_text(iteration_dir / "benchmark.md", render_benchmark_markdown(benchmark))
@@ -6003,6 +6097,7 @@ def command_run(args: argparse.Namespace) -> int:
             "created_at": utc_now(),
             "measurement_context": measurement,
             "dependency_setup": [value["receipt"] for value in npm_templates.values()],
+            "validate_warnings": validate_warnings,
         },
     )
 
@@ -6070,6 +6165,7 @@ def command_run(args: argparse.Namespace) -> int:
         suite_coverage=suite_coverage,
         measurement=measurement,
         grader_agent=grader_agent,
+        validate_warnings=validate_warnings,
     )
     manifest_path = iteration_dir / "iteration_manifest.json"
     manifest = read_json(manifest_path)
@@ -6097,12 +6193,14 @@ def command_run(args: argparse.Namespace) -> int:
             len(sanity.get("partial_suite_selection") or []),
             len(sanity.get("skill_read_unobserved") or []),
             len(sanity.get("external_path_access") or []),
+            len(sanity.get("suspected_incomplete_output") or []),
         )
         print(
             f"Sanity checks: REVIEW REQUIRED — {counts[0]} infra failure(s), "
             f"{counts[1]} zero-scored cell(s), {counts[2]} candidate-below-baseline cell(s), "
             f"{counts[3]} source-fixture dirty signal(s), {counts[4]} partial-suite selection(s), "
-            f"{counts[5]} skill-read-unobserved run(s), {counts[6]} host-path-access run(s); "
+            f"{counts[5]} skill-read-unobserved run(s), {counts[6]} host-path-access run(s), "
+            f"{counts[7]} suspected-incomplete-output run(s); "
             f"see Sanity checks in {iteration_dir / 'benchmark.md'}"
         )
     for line in render_metrics_stdout(sorted(configs, key=config_sort_key), runs_records):
@@ -6430,6 +6528,7 @@ def command_regrade(args: argparse.Namespace) -> int:
         suite_coverage=source.get("suite_coverage"),
         measurement=measurement,
         grader_agent=grader_agent,
+        validate_warnings=source.get("validate_warnings") if isinstance(source.get("validate_warnings"), list) else None,
     )
     benchmark["regrade"] = {
         "source_iteration": str(iteration_dir.resolve()),

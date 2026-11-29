@@ -319,7 +319,10 @@ python3 skills/skill-eval/scripts/eval_runner.py report evals/vibe-planning/work
   comparison, executor metrics, suite coverage, a `sanity_checks` section
   (infrastructure failures, scored-0% cells, candidate-below-baseline cells,
   dirty declared fixture roots, partial selections, `skill_read_unobserved`
-  runs, `external_path_access` runs), and a `Failed assertions` section
+  runs, `external_path_access` runs, `suspected_incomplete_output` runs), the
+  suite's run-preflight `validate` warnings (also recorded as
+  `validate_warnings` in `iteration_manifest.json`; never a run blocker), and
+  a `Failed assertions` section
   listing each scored cell's failed assertions with the grader's evidence and
   each unscored cell's status.
 - `skill_read_unobserved` lists `with_skill` runs whose executor evidence
@@ -380,9 +383,21 @@ python3 skills/skill-eval/scripts/eval_runner.py report evals/vibe-planning/work
   different measurement series. `report`
   starts no server or browser, binds no port, writes no PID file, and leaves
   no background process.
+- `suspected_incomplete_output` lists Claude executor runs whose envelope
+  `duration_ms` covers less than half of the runner's own elapsed time for
+  the executor (`runner_elapsed_ms`), by at least 60 s, as when only a
+  re-woken last turn returned; the recorded output may then be only that
+  turn, so read it before using the cell as evidence. Any listed run makes
+  the status `REVIEW REQUIRED`; Codex runs and records without
+  `runner_elapsed_ms` are not evaluated.
 - Metrics are never hand-typed or estimated, and no flag injects them. Claude
   usage comes from its JSON envelope, Codex usage from the `turn.completed`
-  event, and Codex executor duration from the runner's own timer. Displayed
+  event, and Codex executor duration from the runner's own timer. Claude
+  reports cached input apart from `input_tokens`, in
+  `cache_creation_input_tokens` and `cache_read_input_tokens`; the runner
+  records both beside input and output and, when all four are present, their
+  sum as `input_inclusive_total_tokens`, while `total_tokens` stays input plus
+  output. Compare token counts only within one provider and model. Displayed
   time and tokens are executor-only (grader cost excluded); `± stddev` appears
   only when more than one run captured the value. A missing value is shown as
   absent with a reason, never as `0`.
