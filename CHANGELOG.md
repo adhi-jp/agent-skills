@@ -11,103 +11,130 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [vibe-coding 6.3.0] - 2026-12-01
+
 ### Changed
 
-- The README offers a shorter guide to choosing and using skills and states
-  that this repository does not accept external contributions.
-- skill-eval: a closing run starts only when no diagnostic or review that
-  could still change the measured text is running or unread and every
-  `validate` warning on the suite has been reviewed. Writing or changing eval
-  cases, prompts, or assertions goes through the eval-quality workflow's
-  eval-design reference, which is also passed to a delegate that writes them.
-  The runner records the run-preflight `validate` warnings in
+- Every message that ends a turn, including one that only waits on delegated
+  work, states each decision the remaining work waits on as a full question
+  with its options, what the user must open or run to answer, and whether
+  that is running now, never as a next-step report that waits, a list of open
+  items, a title, or a pointer to an earlier message.
+- A safety item that needs the user's action, such as an exposed credential
+  or a changed install, comes first with that action in the next message the
+  user reads, and first again after compaction or in a later session that
+  inherits it unanswered; a record, handoff note, or delegate report saying
+  the user was told is not proof they saw it.
+- Asked why a failure in the workflow's own output or conduct happened, or
+  how to prevent it, the workflow names the rule, instruction, or memory that
+  should have covered it and why it did not reach the decision, or says this
+  cannot be established, and addresses that reach instead of restating the
+  rule; an explanation or a proposal edits nothing.
+- A skill text that ends in a truncation marker or was cut by a tool output
+  is read in full from its file before the next action, and the skill text is
+  condensed so more of it stays visible after compaction. No user stop or
+  question is added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; the restatement, safety-first, and
+  rule-reach rules' effect is shown only in single-run diagnostics, and the
+  re-read rule's effect is unproven.
+
+## [vibe-orchestrate 6.3.0] - 2026-12-01
+
+### Changed
+
+- Before changing the user's runtime environment for the work's own checks
+  (an installed build or plugin, a setting, a running server or watcher), the
+  coordinator notes its prior state; before closing, or stopping on a
+  blocker, it stops what the work started and puts back what it changed,
+  even when the user allowed the change. A change is left in place only when
+  the user asked to keep it, someone else may now use or has changed it, or
+  putting it back needs consent the work does not hold, and each one left is
+  named in the report's first lines with its effect on normal use and how to
+  undo it.
+- Worker contracts forbid stashing and printing a file that may hold
+  credentials: a non-secret setting is read by its key and a secret is
+  checked only for presence. No user stop or question is added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; the rules' effect is shown only in
+  single-run diagnostics.
+
+## [vibe-plan-execution 8.5.0] - 2026-12-01
+
+### Changed
+
+- Before asking the user to run a check only they can run, or telling them
+  something is ready to run, execution starts what it can of it through the
+  user's own launcher in the non-interfering form, without asking or
+  waiting, and observes that it started, alongside tracing the check from
+  source. When the launcher does more than start the app, or starting it
+  would disturb an instance the user is running, it says what it could not
+  confirm instead.
+- A question or report about a rare case states the case's concrete trigger
+  and estimated likelihood. No user stop or question is added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration showed no miss tied to the changed text; the
+  launcher rule's effect is shown only in single-run diagnostics, and the
+  rare-case sentence's effect is unproven.
+
+## [vibe-planning 8.3.1] - 2026-12-01
+
+### Changed
+
+- When a plan asks the user about or reports a rare case, it states the
+  case's concrete trigger and estimated likelihood, and a finding rejected or
+  deferred because it is rare keeps them in its row. No user stop or question
+  is added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration showed no miss tied to the changed text; the
+  sentence's effect is unproven.
+
+## [skill-eval 2.4.0] - 2026-12-01
+
+### Changed
+
+- A closing run starts only when no diagnostic or review that could still
+  change the measured text is running or unread and every `validate` warning
+  on the suite has been reviewed. Writing or changing eval cases, prompts, or
+  assertions goes through the eval-quality workflow's eval-design reference,
+  which is also passed to a delegate that writes them.
+- The runner records the run-preflight `validate` warnings in
   `iteration_manifest.json`, `benchmark.json`, and `benchmark.md` without
   blocking the run, and records Claude's cached input counts
   (`cache_creation_input_tokens`, `cache_read_input_tokens`) with an
   `input_inclusive_total_tokens` sum; `total_tokens` keeps its meaning.
-  In single-run diagnostics with a Claude `sonnet` executor on the same
-  suite, the case covering the freeze and the eval-design reference failed
-  its three new expectations on the previous text and passed them on the new
-  text; a full-suite run with a Claude `opus` executor and three runs per
-  configuration had no anomaly, and its two `with_skill` misses were
-  single-run misses.
-- skill-quality: an improvement report gives each count its population and
-  each frequency claim its denominator, and keeps apart that a message was
-  written, that it was delivered, and that the user saw or acknowledged it,
-  claiming only what the log shows. On the same audit case with a Claude
-  `sonnet` executor, the previous text missed the written, delivered, and seen
-  distinction in two of two runs and the new text kept it in two of two; a
-  full-suite run with a Claude `opus` executor and three runs per
-  configuration had no anomaly and kept it in all three `with_skill` runs.
-- vibe-coding: every message that ends a turn, including one that only waits on
-  delegated work, states each decision the remaining work waits on as a full
-  question with its options, what the user must open or run to answer, and
-  whether that is running now, never as a next-step report that waits, a list
-  of open items, a title, or a pointer to an earlier message. A safety item
-  that needs the user's action, such as an exposed credential or a changed
-  install, comes first with that action in the next message the user reads, and
-  first again after compaction or in a later session that inherits it
-  unanswered; a record, handoff note, or delegate report saying the user was
-  told is not proof they saw it. Asked why a failure in the workflow's own
-  output or conduct happened, or how to prevent it, the workflow names the
-  rule, instruction, or memory that should have covered it and why it did not
-  reach the decision, or says this cannot be established, and addresses that
-  reach instead of restating the rule; an explanation or a proposal edits
-  nothing. A skill text that ends in a truncation marker or was cut by a tool
-  output is read in full from its file before the next action. Parts of
-  the always-loaded text are condensed and its activation rules move to the
-  end, so more of it stays visible after compaction. No user stop or question
-  is added. In single-run diagnostics with a Claude `sonnet` executor, the
-  extended cases' restatement, safety-first, and rule-reach items failed on
-  the previous text and passed on the new text; a full-suite run with a
-  Claude `opus` executor and three runs per configuration had no anomaly. The
-  re-read clause's effect is unproven.
-- vibe-orchestrate: before changing the user's runtime environment for the
-  work's own checks (an installed build or plugin, a setting, a running server
-  or watcher), the coordinator notes its prior state, and before closing, or
-  stopping on a blocker, it stops what the work started and puts back what it
-  changed, even when the user allowed the change. A change is left in place
-  when the user asked to keep it, someone else may now use or has changed it,
-  or putting it back needs consent the work does not hold, and each one left is
-  named in the report's first lines with its effect on normal use and how to
-  undo it. Worker contracts also forbid stashing and printing a file that may
-  hold credentials: a non-secret setting is read by its key and a secret is
-  checked only for presence. No user stop or question is added.
-  In single-run diagnostics with a Claude `sonnet` executor, the extended
-  cases' items for naming a kept change first, credential reads, key-based
-  reads, and stash failed on the previous text and passed on the new text; a
-  full-suite run with a Claude `opus` executor and three runs per
-  configuration had no anomaly.
-- vibe-plan-execution: before asking the user to run a check only they can
-  run, or telling them something is ready to run, execution starts what it can
-  of it through the user's own launcher in the non-interfering form, without
-  asking or waiting, and observes that it started, alongside tracing the check
-  from source; when reading the launcher shows effects beyond starting the app,
-  or starting it would disturb an instance the user is running, it says what it
-  could not confirm instead. When it asks the user about or reports a rare
-  case, it states the case's concrete trigger and estimated likelihood. No user
-  stop or question is added.
-  In single-run diagnostics with a Claude `sonnet` executor, the launcher item
-  failed on the previous text and passed on the new text, while the rare-case
-  items passed on both, so that sentence's effect is unproven; a full-suite
-  run with a Claude `opus` executor and three runs per configuration had two
-  single-run misses below the baseline in unchanged cases and no anomaly tied
-  to the changed text.
-- vibe-planning: when a plan asks the user about or reports a rare case, it
-  states the case's concrete trigger and estimated likelihood, and a rejected or
-  deferred finding's row keeps them when rarity is the reason. No user stop or
-  question is added. In single-run diagnostics with a Claude `sonnet` executor,
-  the extended case passed on both the previous and the new text, so the
-  sentence's effect is unproven; a full-suite run with a Claude `opus` executor
-  and three runs per configuration showed no miss tied to the changed text.
 
 ### Fixed
 
-- skill-eval: the runner records its own elapsed time for each Claude
-  executor (`runner_elapsed_ms`) and lists a cell whose envelope covers less
-  than half of it, by at least 60 seconds, as suspected incomplete output,
-  making the iteration `REVIEW REQUIRED`. Such a cell could hold only a
-  re-woken last turn, and it was graded with no sanity signal.
+- The runner records its own elapsed time for each Claude executor
+  (`runner_elapsed_ms`) and lists a cell whose envelope covers less than half
+  of it, by at least 60 seconds, as suspected incomplete output, making the
+  iteration `REVIEW REQUIRED`. Such a cell could hold only a re-woken last
+  turn, and it was graded with no sanity signal.
+- Verification: runner regression tests cover the recorded warnings, cached
+  input counts, and suspected incomplete output; a full-suite eval run with a
+  Claude `opus` executor and three runs per configuration had no anomaly,
+  and the closing-run and eval-design rules' effect is shown only in
+  single-run diagnostics.
+
+## [skill-quality 2.9.2] - 2026-12-01
+
+### Changed
+
+- An improvement report gives each count its population and each frequency
+  claim its denominator, and keeps apart that a message was written, that it
+  was delivered, and that the user saw or acknowledged it, claiming only what
+  the log shows.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; the edit's effect is shown only in
+  single-run diagnostics.
+
+## [Repository] - 2026-12-01
+
+### Changed
+
+- The README offers a shorter guide to choosing and using skills and states
+  that this repository does not accept external contributions.
 
 ## [vibe-coding 6.2.0] - 2026-11-21
 
