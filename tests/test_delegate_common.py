@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
+import json
 import os
 from pathlib import Path
 import re
@@ -255,6 +258,73 @@ class DelegateCommonTests(unittest.TestCase):
         self.assertIn("do not create, modify, or delete any file", read_only.text)
         with self.assertRaises(ValueError):
             M.render_freeform_mission_prompt("bad\x00mission", None)
+
+    def test_freeform_mission_prompt_adapter_note_precedes_the_mission(self):
+        mission = "Review the checkout."
+        prompt = M.render_freeform_mission_prompt(
+            mission, None, 'these paths show their HEAD state: ["a.txt"]'
+        )
+        lines = prompt.text.splitlines()
+        note_index = next(i for i, line in enumerate(lines) if line.startswith("Adapter note: "))
+        self.assertTrue(lines[note_index + 1].startswith("<<<mission "))
+        self.assertIn('["a.txt"]', lines[note_index])
+        pattern = re.compile(r"<<<mission ([0-9a-f]{32})>>>\n(.*)\n<<<end-mission \1>>>\Z", re.S)
+        self.assertEqual(pattern.search(prompt.text).group(2), mission)
+        self.assertNotIn("Adapter note:", M.render_freeform_mission_prompt(mission, None).text)
+        for bad in ("two\nlines", "", "bell\x07"):
+            with self.assertRaises(ValueError):
+                M.render_freeform_mission_prompt(mission, None, bad)
+
+    def test_last_message_body_is_bounded_and_only_for_successful_runs(self):
+        with tempfile.TemporaryDirectory() as td:
+            last = Path(td) / "last_message.txt"
+            receipt = Path(td) / "receipt.json"
+
+            def run_report(ok=True, kind="codex_delegate_run", present=True):
+                return {
+                    "kind": kind,
+                    "ok": ok,
+                    "failure_kind": None if ok else "provider_failed",
+                    "invocation": {"last_message": {"path": str(last), "present": present}},
+                }
+
+            last.write_text("short review", encoding="utf-8")
+            self.assertEqual(
+                M.last_message_body(run_report()),
+                {"last_message_text": "short review", "last_message_truncated": False},
+            )
+            self.assertIsNone(M.last_message_body(run_report(ok=False)))
+            self.assertIsNone(M.last_message_body(run_report(present=False)))
+            self.assertIsNone(M.last_message_body(run_report(kind="claude_delegate_preflight")))
+            canary = {"kind": "codex_delegate_preflight", "ok": True, "canary": run_report()["invocation"]}
+            self.assertIsNone(M.last_message_body(canary))
+            last.write_text("é" * 20000, encoding="utf-8")
+            body = M.last_message_body(run_report(kind="claude_delegate_run"))
+            self.assertTrue(body["last_message_truncated"])
+            self.assertLessEqual(len(body["last_message_text"].encode("utf-8")), M.MAX_PRINTED_LAST_MESSAGE_BYTES)
+            self.assertNotIn("�", body["last_message_text"])
+
+            last.write_text("short review", encoding="utf-8")
+            report = run_report()
+            for flag, full, expect_body in (
+                (False, False, False), (True, False, True), (False, True, False), (True, True, True),
+            ):
+                with self.subTest(flag=flag, full=full):
+                    namespace = argparse.Namespace(print_full_receipt=full, print_last_message=flag)
+                    out = io.StringIO()
+                    with contextlib.redirect_stdout(out):
+                        M.print_receipt(namespace, receipt, report)
+                    printed = json.loads(out.getvalue())
+                    self.assertEqual("last_message_text" in printed, expect_body)
+                    if full:
+                        trimmed = {k: v for k, v in printed.items() if not k.startswith("last_message_")}
+                        self.assertEqual(trimmed, report)
+                    else:
+                        self.assertEqual(printed["last_message"], str(last))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                M.print_receipt(argparse.Namespace(print_full_receipt=False), receipt, report)
+            self.assertNotIn("last_message_text", json.loads(out.getvalue()))
 
     def test_write_canary_prompt_variant(self):
         write_prompt = M.render_adapter_canary_prompt("codex", "worker-report-v1", True)

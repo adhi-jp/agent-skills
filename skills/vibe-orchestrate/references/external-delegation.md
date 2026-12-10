@@ -7,11 +7,12 @@ inside an already-selected phase and grant no additional workflow authority.
 ## Invocation Contract
 
 Both helpers have `preflight` and `run` subcommands. Both require `--model` and
-`--artifact-dir`; `run` additionally requires `--cwd`, a valid
+`--artifact-dir`; `run` additionally requires `--cwd` (or, for a Codex
+read-only review of uncommitted changes, `--review-source` below), a valid
 `--preflight-receipt`, and exactly one task input below. Use absolute cwd/artifact
 paths, separate preflight/run artifact directories outside the delegated cwd,
-and a clean isolated Git checkout with a `HEAD` commit and no credentials or
-unrelated sensitive data. Create artifacts with mode 0700. Task inputs come
+and, for `--cwd`, a clean isolated Git checkout with a `HEAD` commit and no
+credentials or unrelated sensitive data. Create artifacts with mode 0700. Task inputs come
 only from local sources: the helpers accept no URL or remote reference,
 targets resolve inside that checkout, a mission is a file you wrote outside it
 or explicit stdin, and neither runner is given web search.
@@ -36,6 +37,36 @@ prompt channel and is always read-only. Targets must be existing regular files
 inside cwd, conservative non-hidden ASCII relative paths without symlink
 traversal. Limits: 32 targets, 240 bytes per path, 4,096 bytes total.
 The target list bounds the prompt, not OS reads; minimize checkout contents.
+
+### Reviewing Uncommitted Changes
+
+`codex_delegate.py run --review-source <repo>` reviews a repository's
+uncommitted working-tree changes without a commit: it accepts only
+`--sandbox read-only` with a free-text mission, and `--artifact-dir` must not
+exist yet (the helper creates it; its parent must exist) and, like the mission
+file and `CODEX_HOME`, must lie outside the repository and its Git
+directories. The helper clones `HEAD` into `<artifact-dir>/checkout` without
+sharing objects, overlays the working-tree bytes of tracked changes and
+non-ignored untracked files (a path removed from the index stays deleted),
+checks the overlay against the source, records the pinned `HEAD`, the overlaid
+and excluded paths, and a reproducible target digest under `review_source` in
+the receipt, runs the reviewer there, and deletes the checkout, or keeps it as
+`checkout.quarantine` with the reason when it could not be verified or the
+runner's exit was not confirmed. It runs no write against the source; on a
+split-index repository Git may still refresh a shared index file's mtime
+(unverified).
+
+It refuses conflicted indexes, submodule or filter-attribute (such as Git
+LFS) paths, symlinks or symlinked parents that leave the tree, and untracked
+files with credential-like names or private-key headers, naming the paths in
+`failure_kind` `review_source_*`. Tracked files are not scanned: before the
+run, confirm the change set holds no secret and nothing unrelated, and leave
+an unrelated change out with `--overlay-exclude <path>` (it then shows its
+`HEAD` state and the mission gets an adapter note saying so). The read-only
+sandbox still lets the worker read files outside the checkout; the envelope's
+rules, not the sandbox, keep it inside, so put no instruction in the mission
+to read elsewhere. Before dispositioning findings, compare the receipt's
+target digest and paths with the tree you keep.
 
 ### Free-Text Mission Input
 
@@ -168,7 +199,10 @@ environment guarantee.
 ## Product Delivery And Recovery
 
 Contract the product through the runner's result interface; any worker-written
-file is an optional copy. A previous writable invocation or preflight cannot
+file is an optional copy. With `--print-last-message`, a successful `run` also
+returns the final message on stdout (at most 16 KiB); a Codex `run` refuses an
+artifact directory still holding an earlier `run/last_message.txt`
+(`stale_result_file`). A previous writable invocation or preflight cannot
 guarantee final file delivery: terminal success can still lose the product.
 For oversized output request chunked/summarized final messages. Bound recovery
 by re-emission from the original session before considering a full rerun.
@@ -184,9 +218,10 @@ a trailing `&` that detaches the run from the host also drops its completion
 notice. Prefer a file with an end marker for long interop procedures; retain
 per-command exits so truncation cannot masquerade as success.
 
-To review uncommitted bytes with clean-baseline transport, use an authorized
-local transport commit in a disposable checkout, never shared refs. Bind review
-to it and prove byte identity with the kept tree before disposition.
+To review uncommitted bytes with Codex, use `--review-source` above. With the
+Claude helper, use an authorized local transport commit in a disposable
+checkout, never shared refs, bind review to it, and prove byte identity with
+the kept tree before disposition.
 
 Classify failures at their boundary: binary/version/auth/state-home preflight;
 stale/mismatched receipt, cwd/baseline/task/manifest setup; timeout/provider/CLI/

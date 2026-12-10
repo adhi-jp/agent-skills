@@ -481,6 +481,62 @@ class ClaudeDelegateTests(unittest.TestCase):
             self.assertEqual(failed_receipt["failure_kind"], "provider_failed")
             self.assertTrue(failed_receipt["change_manifest"]["scope_ok"])
 
+    def test_print_last_message_only_for_a_successful_run(self):
+        actions = M.build_parser()._subparsers._group_actions[0].choices["run"]._actions
+        destinations = {action.dest for action in actions}
+        self.assertIn("print_last_message", destinations)
+        self.assertNotIn("review_source", destinations)
+        self.assertNotIn("overlay_exclude", destinations)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            env = fake_env(root)
+            script = Path(M.__file__).resolve()
+            preflight = root / "preflight"
+            pre = subprocess.run(
+                command(script, "preflight", preflight, "read-only", "none") + ["--print-last-message"],
+                env=env, capture_output=True, text=True,
+            )
+            self.assertEqual(pre.returncode, 0, pre.stderr)
+            self.assertNotIn("last_message_text", json.loads(pre.stdout))
+            work = root / "work"
+            work.mkdir()
+            (work / "input.txt").write_text("input\n", encoding="utf-8")
+
+            def run(name: str, extra_env: dict[str, str] | None = None, flags: list[str] | None = None):
+                artifact = root / name
+                completed = subprocess.run(
+                    command(script, "run", artifact, "read-only", "none") + [
+                        "--cwd", str(work), "--preflight-receipt", str(preflight / "receipt.json"),
+                        "--task-profile", "review", "--target", "input.txt",
+                    ] + (flags or []),
+                    env={**env, **(extra_env or {})}, capture_output=True, text=True,
+                )
+                return completed, json.loads(completed.stdout), artifact
+
+            completed, summary, artifact = run("with-flag", flags=["--print-last-message"])
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertEqual(summary["last_message_text"], "done")
+            self.assertFalse(summary["last_message_truncated"])
+            self.assertEqual(summary["last_message"], str((artifact / "run" / "last_message.txt").resolve()))
+            completed, summary, _ = run("without-flag")
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertNotIn("last_message_text", summary)
+            completed, summary, _ = run(
+                "failed", extra_env={"FAKE_CLAUDE_FAIL": "1"}, flags=["--print-last-message"]
+            )
+            self.assertEqual(completed.returncode, 5)
+            self.assertNotIn("last_message_text", summary)
+            completed, full, artifact = run(
+                "full", flags=["--print-last-message", "--print-full-receipt"]
+            )
+            self.assertEqual(full["last_message_text"], "done")
+            stored = json.loads((artifact / "receipt.json").read_text())
+            self.assertNotIn("last_message_text", stored)
+            self.assertEqual(
+                {key: value for key, value in full.items() if not key.startswith("last_message_")},
+                stored,
+            )
+
     def test_read_only_run_rejects_write_attempt(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

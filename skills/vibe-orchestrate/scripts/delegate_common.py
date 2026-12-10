@@ -16,6 +16,7 @@ import time
 from typing import Any
 
 MAX_STDERR_BYTES = 64 * 1024
+MAX_PRINTED_LAST_MESSAGE_BYTES = 16 * 1024
 EXTERNAL_TASK_CONTRACT = "bounded-read-task-v1"
 EXTERNAL_TASK_PROFILES = ("inspect", "review")
 MISSION_CONTRACT = "freeform-mission-task-v1"
@@ -142,9 +143,37 @@ def write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def last_message_body(report: dict[str, Any]) -> dict[str, Any] | None:
+    """Return the bounded final-message fields for a successful run report.
+
+    Only a run report with ok true qualifies, and only the last_message.txt
+    path its own invocation recorded is read; preflight canaries and failed
+    runs return None.
+    """
+    kind = report.get("kind")
+    if report.get("ok") is not True or not isinstance(kind, str) or not kind.endswith("_run"):
+        return None
+    invocation = report.get("invocation")
+    if not isinstance(invocation, dict):
+        return None
+    last_message = invocation.get("last_message")
+    if not isinstance(last_message, dict) or not last_message.get("present"):
+        return None
+    path = last_message.get("path")
+    if not isinstance(path, str):
+        return None
+    try:
+        raw = Path(path).read_bytes()
+    except OSError:
+        return None
+    text, truncated = bounded(raw.decode("utf-8", "replace"), MAX_PRINTED_LAST_MESSAGE_BYTES)
+    return {"last_message_text": text, "last_message_truncated": truncated}
+
+
 def print_receipt(args: argparse.Namespace, receipt_path: Path, report: dict[str, Any]) -> None:
+    body = last_message_body(report) if getattr(args, "print_last_message", False) else None
     if args.print_full_receipt:
-        print(json.dumps(report, ensure_ascii=False))
+        print(json.dumps({**report, **body} if body else report, ensure_ascii=False))
         return
     invocation = report.get("canary") or report.get("invocation")
     summary: dict[str, Any] = {
@@ -164,6 +193,8 @@ def print_receipt(args: argparse.Namespace, receipt_path: Path, report: dict[str
     change_manifest = report.get("change_manifest")
     if isinstance(change_manifest, dict) and change_manifest.get("scope_ok") is False:
         summary["scope_ok"] = False
+    if body:
+        summary.update(body)
     print(json.dumps(summary, ensure_ascii=False))
 
 
@@ -187,12 +218,22 @@ def probe_writable_directory(path: Path) -> tuple[bool, str | None]:
         return False, f"{type(exc).__name__}: {exc}"
 
 
-def run_git(cwd: Path, *arguments: str) -> subprocess.CompletedProcess[bytes]:
-    return subprocess.run(["git", *arguments], cwd=cwd, capture_output=True, check=False)
+def run_git(
+    cwd: Path, *arguments: str, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(["git", *arguments], cwd=cwd, env=env, capture_output=True, check=False)
 
 
-def git_head(cwd: Path) -> str | None:
-    result = run_git(cwd, "rev-parse", "--verify", "HEAD")
+def _run_git_with(
+    cwd: Path, env: dict[str, str] | None, *arguments: str
+) -> subprocess.CompletedProcess[bytes]:
+    if env is None:
+        return run_git(cwd, *arguments)
+    return run_git(cwd, *arguments, env=env)
+
+
+def git_head(cwd: Path, env: dict[str, str] | None = None) -> str | None:
+    result = _run_git_with(cwd, env, "rev-parse", "--verify", "HEAD")
     if result.returncode != 0:
         return None
     return result.stdout.decode("utf-8", "replace").strip()
@@ -211,14 +252,16 @@ def git_changed_paths(cwd: Path) -> list[str] | None:
     return sorted(paths)
 
 
-def git_metadata_snapshot(cwd: Path) -> dict[str, str | None] | None:
-    head = git_head(cwd)
-    head_ref = run_git(cwd, "symbolic-ref", "--quiet", "HEAD")
+def git_metadata_snapshot(
+    cwd: Path, env: dict[str, str] | None = None
+) -> dict[str, str | None] | None:
+    head = git_head(cwd, env=env)
+    head_ref = _run_git_with(cwd, env, "symbolic-ref", "--quiet", "HEAD")
     if head_ref.returncode not in (0, 1):
         return None
-    refs = run_git(cwd, "for-each-ref", "--format=%(refname)%00%(objectname)")
-    index_entries = run_git(cwd, "ls-files", "--stage", "-z")
-    index_flags = run_git(cwd, "ls-files", "-v", "-z")
+    refs = _run_git_with(cwd, env, "for-each-ref", "--format=%(refname)%00%(objectname)")
+    index_entries = _run_git_with(cwd, env, "ls-files", "--stage", "-z")
+    index_flags = _run_git_with(cwd, env, "ls-files", "-v", "-z")
     if head is None or refs.returncode != 0 or index_entries.returncode != 0 or index_flags.returncode != 0:
         return None
     return {
@@ -467,11 +510,17 @@ def validate_mission_text(text: str) -> str | None:
 
 
 def render_freeform_mission_prompt(
-    mission: str, allowed_writes: list[str] | None
+    mission: str, allowed_writes: list[str] | None, adapter_note: str | None = None
 ) -> AdapterPrompt:
     mission_error = validate_mission_text(mission)
     if mission_error:
         raise ValueError(mission_error)
+    note_line = ""
+    if adapter_note is not None:
+        note_error = validate_mission_text(adapter_note)
+        if note_error or "\n" in adapter_note or "\r" in adapter_note:
+            raise ValueError("adapter note must be one line of printable text")
+        note_line = f"Adapter note: {adapter_note}\n"
     boundary = secrets.token_hex(16)
     while boundary in mission:
         boundary = secrets.token_hex(16)
@@ -501,6 +550,7 @@ def render_freeform_mission_prompt(
         "write secrets into workspace files.\n"
         "If the mission requires anything outside these limits, stop and report the "
         "conflict as a blocker instead of proceeding.\n"
+        f"{note_line}"
         f"<<<mission {boundary}>>>\n"
         f"{mission}\n"
         f"<<<end-mission {boundary}>>>"
@@ -539,6 +589,7 @@ def resolve_run_task(
     *,
     write_capable: bool,
     allowed: list[str],
+    adapter_note: str | None = None,
 ) -> tuple[AdapterPrompt | None, dict[str, Any] | None, str | None]:
     closed_mode = bool(args.task_profile or args.target)
     mission_mode = bool(args.mission_file or args.mission_stdin)
@@ -572,7 +623,9 @@ def resolve_run_task(
     if mission_error:
         return None, None, mission_error
     try:
-        prompt = render_freeform_mission_prompt(mission, allowed if write_capable else None)
+        prompt = render_freeform_mission_prompt(
+            mission, allowed if write_capable else None, adapter_note
+        )
     except ValueError as exc:
         return None, None, str(exc)
     mission_path = artifact_dir / "mission.txt"

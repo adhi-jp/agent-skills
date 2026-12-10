@@ -35,6 +35,19 @@ use `[Repository] - YYYY-MM-DD`.
   failure kind a subcommand can report, and where results and diagnostics
   are written. The helpers' tests pass; existing preflight receipts must be
   renewed because the helper files changed.
+- vibe-orchestrate: the Codex delegation helper reviews a repository's
+  uncommitted changes read-only with `run --review-source <repo>`: it builds a
+  disposable checkout of `HEAD` with those changes overlaid and never writes to
+  the source repository, refuses conflicted, submodule, filtered,
+  outward-symlink, or credential-like inputs, lets unrelated changes be left
+  out with `--overlay-exclude`, records a target digest for matching findings
+  to the kept tree, stops the reviewer's whole process group on timeout or
+  interrupt, and deletes or quarantines the checkout. `--print-last-message`
+  returns a successful run's final message on stdout, and a Codex run refuses
+  an artifact directory that still holds an earlier result. Verified by the
+  helpers' tests on real Git and by real Codex review runs on this
+  repository, whose `.git` and working tree stayed identical in bytes and
+  modification times.
 
 ## [vibe-coding 6.3.0] - 2026-12-01
 

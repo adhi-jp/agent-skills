@@ -13,19 +13,29 @@ must resolve inside the delegated checkout, and a mission is read only from a
 regular file outside it or explicit stdin, which the coordinator writes; the
 worker runs with web search disabled and, under workspace-write, network
 access off.
+
+A read-only review of a repository's uncommitted changes (--review-source)
+runs in a disposable checkout the adapter builds from HEAD plus the
+working-tree changes; the source repository itself is only read.
 """
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
+import errno
 import hashlib
 import importlib.util
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+import re
 import shutil
+import signal
+import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from typing import Any
 
@@ -95,6 +105,38 @@ READY_TEXT = "CODEX_DELEGATE_READY"
 ADAPTER_SCHEMA = 12
 ENV_RUNNER_PREFIXES = ("CODEX_", "OPENAI_")
 DEFAULT_MANIFEST_MAX_TOTAL_BYTES = 536870912
+TARGET_DIGEST_VERSION = 1
+PROCESS_GROUP_GRACE_SECONDS = 5.0
+PROCESS_POLL_SECONDS = 0.05
+SENSITIVE_SCAN_BYTES = 4096
+PRIVATE_KEY_HEADER = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
+MAX_REASON_PATHS = 20
+# Repository-location variables (`git rev-parse --local-env-vars`): an
+# inherited GIT_DIR or GIT_INDEX_FILE would point source and checkout Git
+# commands at a different repository, so review-source Git calls drop them.
+GIT_REPOSITORY_ENV_VARS = frozenset(
+    {
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_CONFIG",
+        "GIT_CONFIG_PARAMETERS",
+        "GIT_CONFIG_COUNT",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_IMPLICIT_WORK_TREE",
+        "GIT_GRAFT_FILE",
+        "GIT_INDEX_FILE",
+        "GIT_NO_REPLACE_OBJECTS",
+        "GIT_REPLACE_REF_BASE",
+        "GIT_PREFIX",
+        "GIT_SHALLOW_FILE",
+        "GIT_COMMON_DIR",
+    }
+)
+# Read-only source probes: no fsmonitor daemon writes, and `git diff` must not
+# auto-refresh the index (GIT_OPTIONAL_LOCKS=0 alone does not stop that).
+SOURCE_GIT_CONFIG = ("-c", "core.fsmonitor=false")
+SOURCE_DIFF_CONFIG = ("-c", "diff.autoRefreshIndex=false")
 MINIMAL_FEATURES = (
     "apps",
     "plugins",
@@ -286,6 +328,193 @@ def validate_structured_last(args: argparse.Namespace, last: str) -> tuple[bool,
     return validate_worker_report(value), value
 
 
+def _drain_stream(stream: Any, chunks: list[bytes]) -> None:
+    try:
+        for chunk in iter(lambda: stream.read1(65536), b""):
+            chunks.append(chunk)
+    except (OSError, ValueError):
+        pass
+
+
+def _feed_stream(stream: Any, payload: bytes) -> None:
+    try:
+        stream.write(payload)
+    except (BrokenPipeError, OSError, ValueError):
+        pass
+    finally:
+        try:
+            stream.close()
+        except (BrokenPipeError, OSError, ValueError):
+            pass
+
+
+def _signal_group(pgid: int, signum: int) -> bool:
+    try:
+        os.killpg(pgid, signum)
+    except (ProcessLookupError, PermissionError):
+        return False
+    return True
+
+
+def _group_gone(pgid: int) -> bool:
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return True
+    except PermissionError:
+        return False
+    return False
+
+
+def _wait_group_gone(proc: subprocess.Popen[bytes], pgid: int, timeout: float) -> bool:
+    deadline = time.monotonic() + timeout
+    while True:
+        proc.poll()
+        if proc.returncode is not None and _group_gone(pgid):
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.02)
+
+
+def _terminate_group(
+    proc: subprocess.Popen[bytes], pgid: int, grace_seconds: float
+) -> tuple[bool, bool, bool]:
+    """SIGTERM the group, wait, then SIGKILL; return (term_sent, kill_sent, gone)."""
+    term_sent = _signal_group(pgid, signal.SIGTERM)
+    if _wait_group_gone(proc, pgid, grace_seconds):
+        return term_sent, False, True
+    kill_sent = _signal_group(pgid, signal.SIGKILL)
+    return term_sent, kill_sent, _wait_group_gone(proc, pgid, grace_seconds)
+
+
+def run_in_process_group(
+    argv: list[str],
+    *,
+    cwd: Path,
+    env: dict[str, str],
+    input_text: str,
+    timeout: float,
+    grace_seconds: float | None = None,
+) -> dict[str, Any]:
+    """Run the worker in its own process group and confirm the whole group exits.
+
+    SIGTERM and SIGINT sent to the helper while the worker runs are recorded
+    and end the worker instead of the helper; the previous handlers are
+    restored once the group is gone or given up on.
+    """
+    if grace_seconds is None:
+        grace_seconds = PROCESS_GROUP_GRACE_SECONDS
+    received: list[int] = []
+
+    def on_signal(signum: int, _frame: Any) -> None:
+        received.append(signum)
+
+    previous: dict[int, Any] = {}
+    handlers_installed = True
+    try:
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            previous[signum] = signal.signal(signum, on_signal)
+    except ValueError:
+        handlers_installed = False
+    unsettled_pgid: int | None = None
+    try:
+        try:
+            proc = subprocess.Popen(
+                argv,
+                cwd=cwd,
+                env=env,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                start_new_session=True,
+            )
+        except OSError as exc:
+            return {
+                "exit_code": None,
+                "stdout": "",
+                "stderr": f"{type(exc).__name__}: {exc}",
+                "timed_out": False,
+                "process": {
+                    "process_group": True,
+                    "started": False,
+                    "end_reason": "not_started",
+                    "signal_received": (
+                        signal.Signals(received[0]).name if received else None
+                    ),
+                    "exit_confirmed": True,
+                    "signal_handlers_installed": handlers_installed,
+                },
+            }
+        pgid = proc.pid
+        unsettled_pgid = pgid
+        stdout_chunks: list[bytes] = []
+        stderr_chunks: list[bytes] = []
+        threads = [
+            threading.Thread(target=_drain_stream, args=(proc.stdout, stdout_chunks), daemon=True),
+            threading.Thread(target=_drain_stream, args=(proc.stderr, stderr_chunks), daemon=True),
+        ]
+        feeder = threading.Thread(
+            target=_feed_stream, args=(proc.stdin, input_text.encode("utf-8")), daemon=True
+        )
+        for thread in (*threads, feeder):
+            thread.start()
+        deadline = time.monotonic() + timeout
+        end_reason = "exited"
+        while proc.poll() is None:
+            if received:
+                end_reason = "signal"
+                break
+            if time.monotonic() >= deadline:
+                end_reason = "timeout"
+                break
+            time.sleep(PROCESS_POLL_SECONDS)
+        lingering = False
+        term_sent = kill_sent = False
+        if end_reason != "exited":
+            term_sent, kill_sent, gone = _terminate_group(proc, pgid, grace_seconds)
+        else:
+            gone = _group_gone(pgid)
+            if not gone:
+                lingering = True
+                term_sent, kill_sent, gone = _terminate_group(proc, pgid, grace_seconds)
+        unsettled_pgid = None
+        join_deadline = time.monotonic() + grace_seconds
+        for thread in (*threads, feeder):
+            thread.join(timeout=max(0.0, join_deadline - time.monotonic()))
+        streams_closed = not any(thread.is_alive() for thread in threads)
+        leader_reaped = proc.poll() is not None
+        if received and end_reason == "exited":
+            end_reason = "signal"
+        return {
+            "exit_code": proc.returncode if end_reason == "exited" else None,
+            "stdout": b"".join(stdout_chunks).decode("utf-8", "replace"),
+            "stderr": b"".join(stderr_chunks).decode("utf-8", "replace"),
+            "timed_out": end_reason == "timeout",
+            "process": {
+                "process_group": True,
+                "started": True,
+                "pgid": pgid,
+                "end_reason": end_reason,
+                "signal_received": signal.Signals(received[0]).name if received else None,
+                "signals_received": len(received),
+                "returncode": proc.returncode,
+                "lingering_group_terminated": lingering,
+                "sigterm_sent": term_sent,
+                "sigkill_sent": kill_sent,
+                "grace_seconds": grace_seconds,
+                "streams_closed": streams_closed,
+                "exit_confirmed": bool(leader_reaped and gone and streams_closed),
+                "signal_handlers_installed": handlers_installed,
+            },
+        }
+    finally:
+        if unsettled_pgid is not None:
+            _signal_group(unsettled_pgid, signal.SIGKILL)
+        for signum, handler in previous.items():
+            signal.signal(signum, handler if handler is not None else signal.SIG_DFL)
+
+
 def _invoke_adapter_prompt(
     args: argparse.Namespace,
     *,
@@ -294,6 +523,7 @@ def _invoke_adapter_prompt(
     artifact_dir: Path,
     expected_exact: str | None,
     ephemeral: bool,
+    process_group: bool = False,
 ) -> dict[str, Any]:
     if not isinstance(prompt, AdapterPrompt):
         raise TypeError("runner input must be a renderer-produced AdapterPrompt")
@@ -324,29 +554,41 @@ def _invoke_adapter_prompt(
     exit_code: int | None
     stdout = ""
     stderr = ""
-    try:
-        completed = subprocess.run(
-            argv,
-            cwd=cwd,
-            env=env,
-            input=prompt_text,
-            capture_output=True,
-            text=True,
-            timeout=args.timeout,
-            check=False,
+    process: dict[str, Any] | None = None
+    if process_group:
+        outcome = run_in_process_group(
+            argv, cwd=cwd, env=env, input_text=prompt_text, timeout=args.timeout
         )
-        exit_code = completed.returncode
-        stdout = completed.stdout
-        stderr = completed.stderr
-    except subprocess.TimeoutExpired as exc:
-        timed_out = True
-        exit_code = None
-        stdout = exc.stdout or ""
-        stderr = exc.stderr or ""
-        if isinstance(stdout, bytes):
-            stdout = stdout.decode("utf-8", "replace")
-        if isinstance(stderr, bytes):
-            stderr = stderr.decode("utf-8", "replace")
+        exit_code = outcome["exit_code"]
+        stdout = outcome["stdout"]
+        stderr = outcome["stderr"]
+        timed_out = outcome["timed_out"]
+        process = outcome["process"]
+    else:
+        try:
+            completed = subprocess.run(
+                argv,
+                cwd=cwd,
+                env=env,
+                input=prompt_text,
+                capture_output=True,
+                text=True,
+                timeout=args.timeout,
+                check=False,
+            )
+            exit_code = completed.returncode
+            stdout = completed.stdout
+            stderr = completed.stderr
+        except subprocess.TimeoutExpired as exc:
+            timed_out = True
+            exit_code = None
+            stdout = exc.stdout or ""
+            stderr = exc.stderr or ""
+            if isinstance(stdout, bytes):
+                stdout = stdout.decode("utf-8", "replace")
+            if isinstance(stderr, bytes):
+                stderr = stderr.decode("utf-8", "replace")
+    interrupted = bool(process and process.get("signal_received"))
     duration = time.monotonic() - started
     stdout_path.write_text(stdout, encoding="utf-8")
     rendered_stderr, stderr_truncated = bounded(stderr)
@@ -358,15 +600,22 @@ def _invoke_adapter_prompt(
     receipt_ok = (
         exit_code == 0
         and not timed_out
+        and not interrupted
         and bool(last.strip())
         and events["turn_completed"]
         and not events["turn_failed"]
         and expected_ok
         and structured_ok
     )
-    failure_kind = None if receipt_ok else classify_failure(
-        stderr, timed_out=timed_out, exit_code=exit_code, receipt_ok=receipt_ok
-    )
+    if receipt_ok:
+        failure_kind = None
+    elif interrupted:
+        failure_kind = "interrupted"
+    else:
+        failure_kind = classify_failure(
+            stderr, timed_out=timed_out, exit_code=exit_code, receipt_ok=receipt_ok
+        )
+    extra: dict[str, Any] = {"process": process} if process is not None else {}
     return {
         "ok": receipt_ok,
         "failure_kind": failure_kind,
@@ -400,6 +649,7 @@ def _invoke_adapter_prompt(
             "truncated": stderr_truncated,
         },
         **events,
+        **extra,
     }
 
 
@@ -543,7 +793,1172 @@ def _write_report(args: argparse.Namespace, artifact_dir: Path, report: dict[str
     print_receipt(args, receipt_path, report)
 
 
+def _print_setup_failure(failure_kind: str, reason: str) -> int:
+    """Report a failure found before --artifact-dir may be created (no receipt)."""
+    print(json.dumps({
+        "ok": False,
+        "failure_kind": failure_kind,
+        "receipt": None,
+        "reason": reason,
+    }, ensure_ascii=False))
+    return 2
+
+
+def stale_result_error(artifact_dir: Path) -> str | None:
+    path = artifact_dir / "run" / "last_message.txt"
+    if os.path.lexists(path):
+        return f"{path} already exists from an earlier run; use a fresh --artifact-dir"
+    return None
+
+
+def _reconcile_scope(
+    args: argparse.Namespace,
+    report: dict[str, Any],
+    invocation: dict[str, Any],
+    cwd: Path,
+    *,
+    before_head: str | None,
+    before_git_metadata: dict[str, str | None] | None,
+    before_manifest: dict[str, str],
+    manifest_exclusions: list[str] | None,
+    allowed: list[str] | None,
+    git_env: dict[str, str] | None = None,
+    track_changed_paths: bool = True,
+) -> None:
+    """Record the post-run scope check and set ok and failure_kind on the report.
+
+    An invocation failure stays the primary failure kind; scope_violation is
+    used only when the invocation itself succeeded.
+    """
+    after_head = git_head(cwd, env=git_env)
+    after_changed = git_changed_paths(cwd) if track_changed_paths else None
+    after_git_metadata = git_metadata_snapshot(cwd, env=git_env)
+    after_manifest, final_manifest_error = filesystem_manifest(
+        cwd,
+        args.manifest_max_files,
+        args.manifest_max_total_bytes,
+        manifest_exclusions,
+    )
+    if after_manifest is None:
+        actual_changed: list[str] = []
+        manifest_ok = False
+    else:
+        actual_changed = manifest_changed_paths(before_manifest, after_manifest)
+        manifest_ok = True
+    reported_files = (
+        (invocation.get("structured_result") or {}).get("files")
+        if args.result_schema == "worker-report-v1"
+        else None
+    )
+    head_unchanged = after_head == before_head
+    git_metadata_unchanged = after_git_metadata is not None and after_git_metadata == before_git_metadata
+    if args.sandbox == "workspace-write":
+        reported_files_match = sorted(reported_files or []) == actual_changed
+        if manifest_ok:
+            scope_ok = (
+                head_unchanged
+                and git_metadata_unchanged
+                and set(actual_changed).issubset(set(allowed or []))
+                and reported_files_match
+            )
+            reconciliation_mode = "filesystem_manifest"
+        else:
+            scope_ok = vcs_degraded_scope_ok(
+                write_capable=True,
+                head_unchanged=head_unchanged,
+                git_metadata_unchanged=git_metadata_unchanged,
+                changed_paths=after_changed,
+                allowed_write_paths=allowed or [],
+                reported_files=reported_files,
+            )
+            actual_changed = after_changed or []
+            reported_files_match = sorted(reported_files or []) == actual_changed
+            reconciliation_mode = "vcs_degraded" if scope_ok else "unavailable"
+    else:
+        reported_files_match = reported_files is None or reported_files == []
+        scope_ok = (
+            manifest_ok
+            and head_unchanged
+            and git_metadata_unchanged
+            and actual_changed == []
+            and reported_files_match
+        )
+        reconciliation_mode = "filesystem_manifest" if manifest_ok else "unavailable"
+    report["change_manifest"] = {
+        "baseline_head": before_head,
+        "final_head": after_head,
+        "head_unchanged": head_unchanged,
+        "baseline_git_metadata": before_git_metadata,
+        "final_git_metadata": after_git_metadata,
+        "git_metadata_unchanged": git_metadata_unchanged,
+        "allowed_write_paths": allowed,
+        "manifest_exclusions": manifest_exclusions,
+        "actual_changed_paths": actual_changed,
+        "out_of_scope_paths": sorted(set(actual_changed) - set(allowed or [])),
+        "reported_files": reported_files,
+        "reported_files_match": reported_files_match,
+        "scope_ok": scope_ok,
+        "manifest_ok": manifest_ok,
+        "manifest_error": final_manifest_error,
+        "reconciliation_mode": reconciliation_mode,
+        "degraded_reconciliation": reconciliation_mode == "vcs_degraded",
+        "manifest_max_files": args.manifest_max_files,
+        "manifest_max_total_bytes": args.manifest_max_total_bytes,
+    }
+    report["ok"] = bool(invocation["ok"] and scope_ok)
+    report["failure_kind"] = (
+        invocation.get("failure_kind") if not invocation["ok"] else (None if scope_ok else "scope_violation")
+    )
+
+
+class OverlayError(Exception):
+    """The working-tree overlay could not be applied to the review checkout."""
+
+
+@dataclass(frozen=True)
+class ReviewSourceLocation:
+    toplevel: Path
+    git_dir: Path
+    common_dir: Path
+
+
+@dataclass
+class ReviewSourceInspection:
+    root: Path
+    pinned_head: str
+    tracked: dict[str, str]
+    untracked: list[str]
+    excluded: list[str]
+    states: dict[str, tuple[Any, ...]]
+
+    @property
+    def changed_paths(self) -> list[str]:
+        return sorted(set(self.tracked) | set(self.untracked))
+
+    @property
+    def overlay_paths(self) -> list[str]:
+        excluded = set(self.excluded)
+        return [path for path in self.changed_paths if path not in excluded]
+
+    def status(self, path: str) -> str:
+        return self.tracked.get(path, "untracked")
+
+
+def review_git_env() -> dict[str, str]:
+    env = {
+        name: value for name, value in os.environ.items() if name not in GIT_REPOSITORY_ENV_VARS
+    }
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    return env
+
+
+def checkout_git_env() -> dict[str, str]:
+    """Environment for Git commands that build or probe the review checkout.
+
+    The user's global and system configuration stays out, so no configured
+    hook (core.hooksPath) or smudge/process filter runs user code or reaches
+    the network while the checkout is built or inspected.
+    """
+    env = review_git_env()
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    return env
+
+
+def source_git(
+    source: Path, *arguments: str, input_bytes: bytes | None = None
+) -> subprocess.CompletedProcess[bytes]:
+    """Run one read-only Git command against the review source."""
+    return subprocess.run(
+        ["git", *SOURCE_GIT_CONFIG, *arguments],
+        cwd=source,
+        env=review_git_env(),
+        input=input_bytes,
+        capture_output=True,
+        check=False,
+    )
+
+
+def _checkout_git(checkout: Path, *arguments: str) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(
+        ["git", *arguments], cwd=checkout, env=checkout_git_env(), capture_output=True, check=False
+    )
+
+
+def _git_error(result: subprocess.CompletedProcess[bytes]) -> str:
+    text = result.stderr.decode("utf-8", "replace").strip()
+    return bounded(text, 2048)[0] or f"exit {result.returncode}"
+
+
+def _split_z(payload: bytes) -> list[bytes]:
+    return [item for item in payload.split(b"\0") if item]
+
+
+def _name_paths(paths: list[str]) -> str:
+    shown = json.dumps(paths[:MAX_REASON_PATHS], ensure_ascii=False)
+    extra = len(paths) - MAX_REASON_PATHS
+    return shown + (f" and {extra} more" if extra > 0 else "")
+
+
+def _source_head(root: Path) -> str | None:
+    result = source_git(root, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+    if result.returncode != 0:
+        return None
+    return result.stdout.decode("ascii", "replace").strip() or None
+
+
+def review_source_mode_error(args: argparse.Namespace) -> str | None:
+    if getattr(args, "cwd", None):
+        return "--review-source replaces --cwd; give only one of them"
+    if args.task_profile or args.target:
+        return (
+            "--review-source takes a free-text mission (--mission-file or --mission-stdin), "
+            "not --task-profile or --target"
+        )
+    if args.sandbox != "read-only":
+        return "--review-source requires --sandbox read-only"
+    if args.allowed_write:
+        return "--review-source is read-only and takes no --allowed-write"
+    if not (args.mission_file or args.mission_stdin):
+        return "--review-source requires --mission-file or --mission-stdin"
+    return None
+
+
+def locate_review_source(path: Path) -> tuple[ReviewSourceLocation | None, str | None]:
+    resolved = path.resolve()
+    if not resolved.is_dir():
+        return None, f"--review-source is not a directory: {path}"
+    result = source_git(
+        resolved,
+        "rev-parse",
+        "--is-inside-work-tree",
+        "--show-toplevel",
+        "--absolute-git-dir",
+        "--git-common-dir",
+    )
+    if result.returncode != 0:
+        return None, f"--review-source is not a Git working tree: {_git_error(result)}"
+    lines = [os.fsdecode(line) for line in result.stdout.splitlines()]
+    if len(lines) != 4 or lines[0] != "true":
+        return None, "--review-source is not a Git working tree"
+    toplevel = Path(lines[1]).resolve()
+    if toplevel != resolved:
+        return None, f"--review-source must be the top level of its working tree: {toplevel}"
+    common = Path(lines[3])
+    common_dir = (common if common.is_absolute() else resolved / common).resolve()
+    return ReviewSourceLocation(toplevel, Path(lines[2]).resolve(), common_dir), None
+
+
+def review_source_placement_error(
+    location: ReviewSourceLocation,
+    artifact_dir: Path,
+    mission_file: str | None,
+    runner_home: Path | None = None,
+) -> str | None:
+    roots = (
+        ("working tree", location.toplevel),
+        ("Git directory", location.git_dir),
+        ("common Git directory", location.common_dir),
+    )
+    candidates = [("--artifact-dir", artifact_dir)]
+    if mission_file:
+        candidates.append(("--mission-file", Path(mission_file).resolve()))
+    if runner_home is not None:
+        candidates.append(("CODEX_HOME", runner_home))
+    for label, candidate in candidates:
+        for name, root in roots:
+            if candidate == root or root in candidate.parents:
+                return f"{label} must lie outside the review source {name} ({root})"
+    return None
+
+
+ABSENT_STATE: tuple[Any, ...] = ("absent", False, None)
+
+
+def _is_symlink_at(dir_fd: int, name: str) -> bool:
+    try:
+        return stat.S_ISLNK(os.stat(name, dir_fd=dir_fd, follow_symlinks=False).st_mode)
+    except OSError:
+        return False
+
+
+def _open_parent_dir(root: Path, rel: str) -> tuple[int | None, str, str | None]:
+    """Open the directory holding rel without following a symlink below root.
+
+    Returns (directory fd, final name, problem); problem is None, "absent"
+    (a parent is missing or not a directory), "parent-symlink", or
+    "unreadable". The caller closes the fd.
+    """
+    parts = PurePosixPath(rel).parts
+    if not parts:
+        return None, "", "absent"
+    try:
+        fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+    except OSError:
+        return None, parts[-1], "unreadable"
+    for part in parts[:-1]:
+        try:
+            next_fd = os.open(
+                part, os.O_RDONLY | os.O_DIRECTORY | getattr(os, "O_NOFOLLOW", 0), dir_fd=fd
+            )
+        except OSError as exc:
+            if _is_symlink_at(fd, part):
+                problem = "parent-symlink"
+            elif exc.errno in (errno.ENOENT, errno.ENOTDIR):
+                problem = "absent"
+            else:
+                problem = "unreadable"
+            os.close(fd)
+            return None, parts[-1], problem
+        os.close(fd)
+        fd = next_fd
+    return fd, parts[-1], None
+
+
+def _open_regular_at(dir_fd: int, name: str) -> int | None:
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    try:
+        fd = os.open(name, flags, dir_fd=dir_fd)
+    except OSError:
+        return None
+    try:
+        regular = stat.S_ISREG(os.fstat(fd).st_mode)
+    except OSError:
+        regular = False
+    if not regular:
+        os.close(fd)
+        return None
+    return fd
+
+
+def _hash_regular_at(dir_fd: int, name: str) -> str | None:
+    fd = _open_regular_at(dir_fd, name)
+    if fd is None:
+        return None
+    digest = hashlib.sha256()
+    try:
+        while True:
+            chunk = os.read(fd, 1024 * 1024)
+            if not chunk:
+                break
+            digest.update(chunk)
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+    return digest.hexdigest()
+
+
+def path_state(root: Path, rel: str) -> tuple[Any, ...]:
+    """Return (type, executable bit, SHA-256 of bytes or link target) of one path.
+
+    No path component is followed through a symlink: a symlinked parent gives
+    the "parent-symlink" type, and a final symlink is described by its target
+    text.
+    """
+    fd, name, problem = _open_parent_dir(root, rel)
+    if problem == "absent":
+        return ABSENT_STATE
+    if problem is not None or fd is None:
+        return (problem, False, None)
+    try:
+        info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+        if stat.S_ISLNK(info.st_mode):
+            target = os.fsencode(os.readlink(name, dir_fd=fd))
+            return ("symlink", False, hashlib.sha256(target).hexdigest())
+        if stat.S_ISREG(info.st_mode):
+            return ("file", bool(info.st_mode & stat.S_IXUSR), _hash_regular_at(fd, name))
+        if stat.S_ISDIR(info.st_mode):
+            return ("dir", False, None)
+        return ("other", False, None)
+    except (FileNotFoundError, NotADirectoryError):
+        return ABSENT_STATE
+    except OSError:
+        return ("unreadable", False, None)
+    finally:
+        os.close(fd)
+
+
+def symlinked_parent(root: Path, rel: str) -> str | None:
+    """Return the first parent of rel inside root that is a symlink, if any."""
+    parts = PurePosixPath(rel).parts
+    current = root
+    for index, part in enumerate(parts[:-1], start=1):
+        current = current / part
+        try:
+            info = os.lstat(current)
+        except OSError:
+            return None
+        if stat.S_ISLNK(info.st_mode):
+            return "/".join(parts[:index])
+        if not stat.S_ISDIR(info.st_mode):
+            return None
+    return None
+
+
+def deletion_only(tracked: dict[str, str], untracked: set[str], path: str) -> bool:
+    """A tracked deletion is applied as a deletion whatever is on disk.
+
+    Only a non-ignored untracked file at the same path, which goes through
+    the sensitive scan, puts working-tree bytes back at that path.
+    """
+    return tracked.get(path) == "D" and path not in untracked
+
+
+def credential_like_name(name: str) -> bool:
+    lowered = name.lower()
+    if lowered == ".env" or lowered.startswith(".env."):
+        return not lowered.endswith((".example", ".sample", ".template"))
+    return (
+        lowered in (".npmrc", ".pypirc", ".netrc")
+        or lowered.startswith(("id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "credentials"))
+        or lowered.endswith((".pem", ".key"))
+    )
+
+
+def has_private_key_header(root: Path, rel: str) -> bool:
+    dir_fd, name, problem = _open_parent_dir(root, rel)
+    if problem is not None or dir_fd is None:
+        return False
+    try:
+        fd = _open_regular_at(dir_fd, name)
+    finally:
+        os.close(dir_fd)
+    if fd is None:
+        return False
+    head = b""
+    try:
+        while len(head) < SENSITIVE_SCAN_BYTES:
+            chunk = os.read(fd, SENSITIVE_SCAN_BYTES - len(head))
+            if not chunk:
+                break
+            head += chunk
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+    return PRIVATE_KEY_HEADER.search(head) is not None
+
+
+def _resolves_outside(root_real: str, link: Path) -> bool:
+    target = os.path.realpath(link)
+    return not (target == root_real or target.startswith(root_real.rstrip(os.sep) + os.sep))
+
+
+def enumerate_source_changes(
+    root: Path,
+) -> tuple[dict[str, str] | None, list[str] | None, str | None]:
+    """List tracked changes against HEAD (renames split) and untracked, non-ignored files."""
+    diff = source_git(
+        root, *SOURCE_DIFF_CONFIG, "diff", "--no-renames", "--name-status", "-z", "HEAD"
+    )
+    if diff.returncode != 0:
+        return None, None, f"git diff failed: {_git_error(diff)}"
+    tokens = _split_z(diff.stdout)
+    if len(tokens) % 2:
+        return None, None, "unexpected git diff --name-status output"
+    tracked = {
+        os.fsdecode(tokens[index + 1]): tokens[index].decode("ascii", "replace")
+        for index in range(0, len(tokens), 2)
+    }
+    others = source_git(root, "ls-files", "--others", "--exclude-standard", "-z")
+    if others.returncode != 0:
+        return None, None, f"git ls-files --others failed: {_git_error(others)}"
+    untracked = sorted({os.fsdecode(item) for item in _split_z(others.stdout)})
+    return tracked, untracked, None
+
+
+def _gitlink_paths(root: Path) -> tuple[set[str] | None, str | None]:
+    links: set[str] = set()
+    for arguments in (("ls-files", "--stage", "-z"), ("ls-tree", "-r", "-z", "HEAD")):
+        result = source_git(root, *arguments)
+        if result.returncode != 0:
+            return None, f"git {arguments[0]} failed: {_git_error(result)}"
+        for record in _split_z(result.stdout):
+            meta, separator, path = record.partition(b"\t")
+            if separator and meta.startswith(b"160000 "):
+                links.add(os.fsdecode(path))
+    return links, None
+
+
+def _filter_attributes(root: Path, paths: list[str]) -> tuple[dict[str, str] | None, str | None]:
+    if not paths:
+        return {}, None
+    payload = b"".join(os.fsencode(path) + b"\0" for path in paths)
+    result = source_git(root, "check-attr", "filter", "-z", "--stdin", input_bytes=payload)
+    if result.returncode != 0:
+        return None, f"git check-attr failed: {_git_error(result)}"
+    tokens = result.stdout.split(b"\0")
+    if tokens and tokens[-1] == b"":
+        tokens.pop()
+    if len(tokens) % 3:
+        return None, "unexpected git check-attr output"
+    found: dict[str, str] = {}
+    for index in range(0, len(tokens), 3):
+        value = tokens[index + 2].decode("utf-8", "replace")
+        if value not in ("unspecified", "unset", ""):
+            found[os.fsdecode(tokens[index])] = value
+    return found, None
+
+
+def inspect_review_source(
+    root: Path, excludes: list[str]
+) -> tuple[ReviewSourceInspection | None, str | None, str | None, dict[str, Any]]:
+    """Pin HEAD, enumerate the overlay, and apply the refusal rules.
+
+    Returns (inspection, failure_kind, reason, receipt details); reasons name
+    paths but never file contents.
+    """
+    details: dict[str, Any] = {}
+    pinned = _source_head(root)
+    if pinned is None:
+        return None, "review_source_invalid", "--review-source has no HEAD commit", details
+    details["pinned_head"] = pinned
+    unmerged = source_git(root, "ls-files", "--unmerged", "-z")
+    if unmerged.returncode != 0:
+        return None, "git_baseline_unavailable", f"git ls-files -u failed: {_git_error(unmerged)}", details
+    if unmerged.stdout:
+        paths = sorted(
+            {os.fsdecode(record.partition(b"\t")[2]) for record in _split_z(unmerged.stdout)}
+        )
+        details["unmerged_paths"] = paths
+        return None, "review_source_conflicted", (
+            "the source index has unmerged entries: " + _name_paths(paths)
+        ), details
+    tracked, untracked, error = enumerate_source_changes(root)
+    if tracked is None or untracked is None:
+        return None, "git_baseline_unavailable", error, details
+    changed = sorted(set(tracked) | set(untracked))
+    excluded = sorted(set(excludes))
+    unknown = [path for path in excluded if path not in set(changed)]
+    if unknown:
+        return None, "review_source_invalid", (
+            "--overlay-exclude must name a changed path exactly: " + _name_paths(unknown)
+        ), details
+    gitlinks, error = _gitlink_paths(root)
+    if gitlinks is None:
+        return None, "git_baseline_unavailable", error, details
+    attributes, error = _filter_attributes(root, [path for path in changed if not path.endswith("/")])
+    if attributes is None:
+        return None, "git_baseline_unavailable", error, details
+    root_real = os.path.realpath(root)
+    untracked_set = set(untracked)
+    states: dict[str, tuple[Any, ...]] = {}
+    problems: list[dict[str, str]] = []
+    for path in changed:
+        if path.endswith("/"):
+            problems.append({"path": path, "problem": "nested Git repository"})
+            continue
+        linked = symlinked_parent(root, path)
+        if linked is not None:
+            problems.append({"path": path, "problem": f"parent directory {linked} is a symlink"})
+            continue
+        state = (
+            ABSENT_STATE if deletion_only(tracked, untracked_set, path) else path_state(root, path)
+        )
+        states[path] = state
+        ancestors = [str(parent) for parent in PurePosixPath(path).parents if str(parent) != "."]
+        if path in gitlinks:
+            problem = "submodule (gitlink) change"
+        elif any(ancestor in gitlinks for ancestor in ancestors):
+            problem = "inside a submodule"
+        elif path in attributes:
+            problem = f"filter attribute {attributes[path]!r}"
+        elif state[0] == "symlink" and _resolves_outside(root_real, root / path):
+            problem = "symlink target resolves outside the working tree"
+        elif state[0] == "dir":
+            problem = "directory in the working tree (submodule or nested repository)"
+        elif state[0] == "other":
+            problem = "not a regular file or symlink"
+        elif state[0] == "unreadable" or (state[0] == "file" and state[2] is None):
+            problem = "not readable"
+        elif state[0] == "parent-symlink":
+            problem = "a parent directory is a symlink"
+        else:
+            continue
+        problems.append({"path": path, "problem": problem})
+    if problems:
+        details["unsupported_paths"] = problems
+        return None, "review_source_unsupported", "unsupported changed paths: " + "; ".join(
+            f"{item['path']} ({item['problem']})" for item in problems[:MAX_REASON_PATHS]
+        ), details
+    excluded_set = set(excluded)
+    sensitive: list[dict[str, str]] = []
+    for path in untracked:
+        if path in excluded_set:
+            continue
+        if credential_like_name(PurePosixPath(path).name):
+            sensitive.append({"path": path, "match": "credential-like name"})
+        elif states[path][0] == "file" and has_private_key_header(root, path):
+            sensitive.append({"path": path, "match": "private key header"})
+    if sensitive:
+        details["sensitive_paths"] = sensitive
+        return None, "review_source_sensitive", (
+            "credential-like untracked files would be copied (leave one out with "
+            "--overlay-exclude): " + _name_paths([item["path"] for item in sensitive])
+        ), details
+    return ReviewSourceInspection(
+        root=root,
+        pinned_head=pinned,
+        tracked=tracked,
+        untracked=untracked,
+        excluded=excluded,
+        states=states,
+    ), None, None, details
+
+
+def exclusion_note(excluded: list[str]) -> str | None:
+    if not excluded:
+        return None
+    return (
+        "these changed paths were left out of the review checkout, so they show their "
+        "HEAD state there, or are absent if HEAD lacks them: "
+        + json.dumps(excluded, ensure_ascii=True, separators=(",", ":"))
+    )
+
+
+def build_review_checkout(source: Path, checkout: Path, pinned: str) -> tuple[str | None, str | None]:
+    """Clone the pinned HEAD into checkout without sharing objects with the source.
+
+    Returns (failed stage, reason); the stage is None on success and "verify"
+    when the clone exists but does not match the pinned state.
+    """
+    clone = subprocess.run(
+        [
+            "git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--no-local",
+            "--depth", "1", "--no-tags", "--single-branch", source.as_uri(), str(checkout),
+        ],
+        cwd=checkout.parent,
+        env=checkout_git_env(),
+        capture_output=True,
+        check=False,
+    )
+    if clone.returncode != 0:
+        return "clone", f"git clone failed: {_git_error(clone)}"
+    detach = _checkout_git(
+        checkout, "-c", "advice.detachedHead=false", "checkout", "--quiet", "--detach", pinned
+    )
+    if detach.returncode != 0:
+        return "checkout", f"git checkout of the pinned HEAD failed: {_git_error(detach)}"
+    remote = _checkout_git(checkout, "remote", "remove", "origin")
+    if remote.returncode != 0:
+        return "remote", f"git remote remove origin failed: {_git_error(remote)}"
+    if os.path.lexists(checkout / ".git" / "objects" / "info" / "alternates"):
+        return "verify", "the checkout has objects/info/alternates"
+    head = _checkout_git(checkout, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+    actual = head.stdout.decode("ascii", "replace").strip() if head.returncode == 0 else ""
+    if actual != pinned:
+        return "verify", f"checkout HEAD {actual or 'missing'} differs from the pinned HEAD {pinned}"
+    return None, None
+
+
+def _overlay_parts(rel: str) -> tuple[str, ...]:
+    parts = PurePosixPath(rel).parts
+    if (
+        not parts
+        or rel.startswith("/")
+        or any(part in ("", ".", "..") for part in parts)
+        or parts[0] == ".git"
+    ):
+        raise OverlayError(f"unsafe overlay path: {rel!r}")
+    return parts
+
+
+def _checkout_parent(checkout: Path, rel: str, *, create: bool) -> Path | None:
+    """Return the checkout directory holding rel, never passing through a symlink."""
+    parts = _overlay_parts(rel)
+    current = checkout
+    for part in parts[:-1]:
+        current = current / part
+        try:
+            info = os.lstat(current)
+        except FileNotFoundError:
+            if not create:
+                return None
+            os.mkdir(current, 0o755)
+            continue
+        if not stat.S_ISDIR(info.st_mode):
+            raise OverlayError(f"a parent of {rel!r} is not a directory in the checkout")
+    return current
+
+
+def _remove_checkout_entry(destination: Path, rel: str) -> None:
+    try:
+        info = os.lstat(destination)
+    except FileNotFoundError:
+        return
+    if stat.S_ISDIR(info.st_mode):
+        try:
+            os.rmdir(destination)
+        except OSError as exc:
+            raise OverlayError(f"{rel!r} is a non-empty directory in the checkout") from exc
+    else:
+        os.unlink(destination)
+
+
+def _prune_empty_parents(checkout: Path, rel: str) -> None:
+    parts = _overlay_parts(rel)
+    for depth in range(len(parts) - 1, 0, -1):
+        try:
+            os.rmdir(checkout.joinpath(*parts[:depth]))
+        except OSError:
+            break
+
+
+def _copy_into_checkout(source: Path, checkout: Path, rel: str) -> None:
+    """Copy one working-tree entry, reading the source without following symlinks."""
+    dir_fd, name, problem = _open_parent_dir(source, rel)
+    if problem == "absent":
+        return  # vanished after enumeration; verification reports the mismatch
+    if problem is not None or dir_fd is None:
+        raise OverlayError(f"cannot read {rel!r} without following a symlink ({problem})")
+    try:
+        try:
+            info = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
+        except (FileNotFoundError, NotADirectoryError):
+            return
+        parent = _checkout_parent(checkout, rel, create=True)
+        if parent is None:
+            raise OverlayError(f"cannot create the parent directories of {rel!r}")
+        destination = parent / PurePosixPath(rel).name
+        _remove_checkout_entry(destination, rel)
+        if stat.S_ISLNK(info.st_mode):
+            os.symlink(os.readlink(name, dir_fd=dir_fd), destination)
+            return
+        if not stat.S_ISREG(info.st_mode):
+            raise OverlayError(f"{rel!r} is not a regular file or symlink")
+        mode = 0o755 if info.st_mode & stat.S_IXUSR else 0o644
+        source_fd = _open_regular_at(dir_fd, name)
+        if source_fd is None:
+            raise OverlayError(f"cannot read {rel!r} as a regular file")
+        with os.fdopen(source_fd, "rb") as reader:
+            target_fd = os.open(
+                destination,
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+                mode,
+            )
+            with os.fdopen(target_fd, "wb") as writer:
+                shutil.copyfileobj(reader, writer, 1024 * 1024)
+        os.chmod(destination, mode)
+    finally:
+        os.close(dir_fd)
+
+
+def apply_overlay(source: Path, checkout: Path, inspection: ReviewSourceInspection) -> None:
+    """Delete removed paths, then copy changed and untracked working-tree entries."""
+    paths = inspection.overlay_paths
+    for rel in paths:
+        if inspection.states[rel][0] == "absent":
+            parent = _checkout_parent(checkout, rel, create=False)
+            if parent is not None:
+                _remove_checkout_entry(parent / PurePosixPath(rel).name, rel)
+                _prune_empty_parents(checkout, rel)
+    for rel in paths:
+        if inspection.states[rel][0] != "absent":
+            _copy_into_checkout(source, checkout, rel)
+
+
+def verify_overlay(
+    source: Path, checkout: Path, inspection: ReviewSourceInspection
+) -> list[str]:
+    """Compare the checkout with the source now, and the source now with the enumeration."""
+    problems: list[str] = []
+    head_now = _source_head(source)
+    if head_now != inspection.pinned_head:
+        problems.append(
+            f"source HEAD moved from {inspection.pinned_head} to {head_now or 'nothing'}"
+        )
+    untracked_set = set(inspection.untracked)
+
+    def source_state(rel: str) -> tuple[Any, ...]:
+        if deletion_only(inspection.tracked, untracked_set, rel):
+            return ABSENT_STATE
+        return path_state(source, rel)
+
+    for rel in inspection.overlay_paths:
+        if path_state(checkout, rel) != source_state(rel):
+            problems.append(f"checkout differs from the source working tree: {rel}")
+    tracked, untracked, error = enumerate_source_changes(source)
+    if tracked is None or untracked is None:
+        problems.append(f"could not enumerate the source changes again: {error}")
+        return problems
+    if tracked != inspection.tracked or untracked != inspection.untracked:
+        problems.append("the source's changed paths differ from the first enumeration")
+    for rel in inspection.changed_paths:
+        if source_state(rel) != inspection.states.get(rel):
+            problems.append(f"source changed since enumeration: {rel}")
+    return problems
+
+
+def unsafe_checkout_symlinks(checkout: Path) -> list[dict[str, str]]:
+    """List checkout symlinks, from HEAD or the overlay, that could lead out of it.
+
+    A symlink is unsafe when its target is absolute or when it resolves
+    outside the checkout; the top-level .git is not walked.
+    """
+    checkout_real = os.path.realpath(checkout)
+    problems: list[dict[str, str]] = []
+    pending: list[tuple[str, str]] = [(str(checkout), "")]
+    while pending:
+        directory, prefix = pending.pop()
+        with os.scandir(directory) as iterator:
+            for entry in iterator:
+                if not prefix and entry.name == ".git":
+                    continue
+                rel = prefix + entry.name
+                if entry.is_symlink():
+                    if os.path.isabs(os.readlink(entry.path)):
+                        problem = "symlink in the checkout has an absolute target"
+                    elif _resolves_outside(checkout_real, Path(entry.path)):
+                        problem = "symlink in the checkout resolves outside the checkout"
+                    else:
+                        continue
+                    problems.append({"path": rel, "problem": problem})
+                elif entry.is_dir(follow_symlinks=False):
+                    pending.append((entry.path, rel + "/"))
+    return sorted(problems, key=lambda item: item["path"])
+
+
+def target_digest(root: Path) -> tuple[str, int]:
+    """Return the version-1 target digest of a tree and its entry count.
+
+    Entries are (relative path, type, executable bit, SHA-256 of the file bytes
+    or the symlink target) for every file and symlink outside the top-level
+    .git, sorted by path bytes. Inodes and timestamps are left out, so an
+    identical tree in another directory has the same digest.
+    """
+    entries: list[tuple[bytes, bytes]] = []
+    pending: list[tuple[str, bytes]] = [(str(root), b"")]
+    while pending:
+        directory, prefix = pending.pop()
+        with os.scandir(directory) as iterator:
+            for entry in iterator:
+                name = os.fsencode(entry.name)
+                if not prefix and name == b".git":
+                    continue
+                rel = prefix + name
+                info = entry.stat(follow_symlinks=False)
+                if stat.S_ISDIR(info.st_mode):
+                    pending.append((entry.path, rel + b"/"))
+                elif stat.S_ISLNK(info.st_mode):
+                    link = hashlib.sha256(os.fsencode(os.readlink(entry.path))).hexdigest()
+                    entries.append((rel, b"symlink\0" + b"0\0" + link.encode("ascii")))
+                elif stat.S_ISREG(info.st_mode):
+                    executable = b"1" if info.st_mode & stat.S_IXUSR else b"0"
+                    content = sha256_file(Path(entry.path)).encode("ascii")
+                    entries.append((rel, b"file\0" + executable + b"\0" + content))
+                else:
+                    raise OverlayError(f"unsupported entry in the tree: {os.fsdecode(rel)!r}")
+    digest = hashlib.sha256(b"vibe-orchestrate-target-digest-v1\n")
+    for rel, record in sorted(entries):
+        digest.update(rel + b"\0" + record + b"\n")
+    return digest.hexdigest(), len(entries)
+
+
+def _keep_checkout(checkout: Path, quarantine: Path, reason: str) -> dict[str, Any]:
+    if not os.path.lexists(checkout):
+        return {"path": str(checkout), "disposition": "not_created", "reason": reason}
+    try:
+        os.rename(checkout, quarantine)
+    except OSError as exc:
+        return {
+            "path": str(checkout),
+            "disposition": "quarantine_failed",
+            "reason": reason,
+            "error": f"{type(exc).__name__}: {exc}",
+        }
+    return {
+        "path": str(checkout),
+        "disposition": "quarantined",
+        "quarantine_path": str(quarantine),
+        "reason": reason,
+    }
+
+
+def _finish_review_run(
+    args: argparse.Namespace,
+    artifact_dir: Path,
+    report: dict[str, Any],
+    review: dict[str, Any],
+    checkout: Path,
+    quarantine: Path,
+    keep_reason: str | None,
+    delete_reason: str | None = None,
+) -> None:
+    """Write the receipt, then delete the checkout, or quarantine it when kept."""
+    if keep_reason is not None:
+        review["checkout"] = _keep_checkout(checkout, quarantine, keep_reason)
+    elif not os.path.lexists(checkout):
+        review["checkout"] = {"path": str(checkout), "disposition": "not_created"}
+    else:
+        reason = {"reason": delete_reason} if delete_reason else {}
+        review["checkout"] = {"path": str(checkout), "disposition": "pending_delete", **reason}
+        write_json(artifact_dir / "receipt.json", report)
+        try:
+            shutil.rmtree(checkout)
+        except OSError as exc:
+            review["checkout"] = {
+                "path": str(checkout),
+                "disposition": "delete_failed",
+                **reason,
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+        else:
+            review["checkout"] = {"path": str(checkout), "disposition": "deleted", **reason}
+    _write_report(args, artifact_dir, report)
+
+
+def _review_in_checkout(
+    args: argparse.Namespace,
+    artifact_dir: Path,
+    report: dict[str, Any],
+    review: dict[str, Any],
+    inspection: ReviewSourceInspection,
+    checkout: Path,
+    prompt: AdapterPrompt,
+) -> tuple[int, str | None, str | None]:
+    """Build, overlay, verify, and run.
+
+    Returns (exit status, reason to keep the checkout, reason recorded when it
+    is deleted).
+    """
+    root = inspection.root
+    failed_stage, reason = build_review_checkout(root, checkout, inspection.pinned_head)
+    if failed_stage is not None:
+        moved = _source_head(root) != inspection.pinned_head
+        report.update({
+            "failure_kind": (
+                "review_source_changed"
+                if failed_stage == "verify" or moved
+                else "git_baseline_unavailable"
+            ),
+            "reason": reason,
+        })
+        return 2, f"checkout build failed at the {failed_stage} step", None
+    try:
+        apply_overlay(root, checkout, inspection)
+    except (OverlayError, OSError) as exc:
+        problems = [f"the overlay could not be applied: {exc}"]
+    else:
+        problems = verify_overlay(root, checkout, inspection)
+    review["verification"] = {"ok": not problems, "problems": problems}
+    if problems:
+        report.update({
+            "failure_kind": "review_source_changed",
+            "reason": "; ".join(problems[:MAX_REASON_PATHS]),
+        })
+        return 2, "the overlay did not verify against the source", None
+    unsafe_links = unsafe_checkout_symlinks(checkout)
+    if unsafe_links:
+        review["unsupported_paths"] = unsafe_links
+        report.update({
+            "failure_kind": "review_source_unsupported",
+            "reason": "unsupported symlinks in the review checkout: " + "; ".join(
+                f"{item['path']} ({item['problem']})" for item in unsafe_links[:MAX_REASON_PATHS]
+            ),
+        })
+        return 2, None, "the checkout has unsupported symlinks; the worker never ran"
+    try:
+        digest, entry_count = target_digest(checkout)
+    except (OverlayError, OSError) as exc:
+        report.update({"failure_kind": "manifest_unavailable", "reason": f"target digest: {exc}"})
+        return 2, "the target digest could not be computed", None
+    review["target_digest_version"] = TARGET_DIGEST_VERSION
+    review["target_digest"] = digest
+    review["target_entries"] = entry_count
+    git_env = checkout_git_env()
+    before_head = git_head(checkout, env=git_env)
+    before_git_metadata = git_metadata_snapshot(checkout, env=git_env)
+    if before_head is None or before_git_metadata is None:
+        report.update({
+            "failure_kind": "git_baseline_unavailable",
+            "reason": "a Git probe of the review checkout failed",
+        })
+        return 2, None, None
+    before_manifest, manifest_error = filesystem_manifest(
+        checkout, args.manifest_max_files, args.manifest_max_total_bytes, []
+    )
+    if before_manifest is None:
+        report.update({"failure_kind": "manifest_unavailable", "reason": manifest_error})
+        return 2, None, None
+    invocation = _invoke_adapter_prompt(
+        args,
+        prompt=prompt,
+        cwd=checkout,
+        artifact_dir=artifact_dir / "run",
+        expected_exact=args.expected_exact,
+        ephemeral=True,
+        process_group=True,
+    )
+    report["preflight_receipt"] = str(Path(args.preflight_receipt).resolve())
+    report["invocation"] = invocation
+    _reconcile_scope(
+        args,
+        report,
+        invocation,
+        checkout,
+        before_head=before_head,
+        before_git_metadata=before_git_metadata,
+        before_manifest=before_manifest,
+        manifest_exclusions=[],
+        allowed=[],
+        git_env=git_env,
+        track_changed_paths=False,
+    )
+    process = invocation.get("process") or {}
+    keep_reason = None
+    if not process.get("exit_confirmed", True):
+        keep_reason = "the runner's exit could not be confirmed"
+        report["ok"] = False
+        if invocation["ok"]:
+            report["failure_kind"] = "runner_exit_unconfirmed"
+    signal_name = process.get("signal_received")
+    if signal_name:
+        return 128 + int(signal.Signals[signal_name]), keep_reason, None
+    return (0 if report["ok"] else 5), keep_reason, None
+
+
+def review_artifact_dir(value: str) -> tuple[Path | None, str | None]:
+    """Resolve --artifact-dir's parent but not the directory itself, which must not exist."""
+    raw = Path(os.path.abspath(value))
+    if raw.name in ("", ".", ".."):
+        return None, f"--artifact-dir must name a new directory: {value!r}"
+    try:
+        parent = raw.parent.resolve(strict=True)
+    except OSError:
+        return None, f"the parent of --artifact-dir must exist: {raw.parent}"
+    if not parent.is_dir():
+        return None, f"the parent of --artifact-dir is not a directory: {parent}"
+    return parent / raw.name, None
+
+
+def command_run_review_source(args: argparse.Namespace) -> int:
+    mode_error = review_source_mode_error(args)
+    if mode_error:
+        return _print_setup_failure("review_source_invalid", mode_error)
+    artifact_dir, artifact_error = review_artifact_dir(args.artifact_dir)
+    if artifact_dir is None:
+        return _print_setup_failure("review_source_invalid", artifact_error or "bad --artifact-dir")
+    location, location_error = locate_review_source(Path(args.review_source))
+    if location is None:
+        return _print_setup_failure(
+            "review_source_invalid", location_error or "--review-source is not usable"
+        )
+    placement_error = review_source_placement_error(
+        location, artifact_dir, args.mission_file, codex_home()
+    )
+    if placement_error:
+        return _print_setup_failure("review_source_invalid", placement_error)
+    try:
+        os.mkdir(artifact_dir, 0o700)
+    except FileExistsError:
+        return _print_setup_failure(
+            "review_source_invalid",
+            f"--artifact-dir already exists: {artifact_dir}; a review-source run needs a new directory",
+        )
+    except OSError as exc:
+        return _print_setup_failure(
+            "review_source_invalid", f"cannot create --artifact-dir {artifact_dir}: {exc}"
+        )
+    artifact_dir.chmod(0o700)
+    report: dict[str, Any] = {
+        "schema_version": 1,
+        "kind": "codex_delegate_run",
+        "created_at_epoch": utc_epoch(),
+        "ok": False,
+    }
+    stale_error = stale_result_error(artifact_dir)
+    if stale_error:
+        report.update({"failure_kind": "stale_result_file", "reason": stale_error})
+        _write_report(args, artifact_dir, report)
+        return 2
+    checkout = artifact_dir / "checkout"
+    quarantine = artifact_dir / "checkout.quarantine"
+    static, version = static_preflight(args)
+    report["static"] = static
+    if not static.get("ok") or version is None:
+        report["failure_kind"] = static.get("failure_kind")
+        _write_report(args, artifact_dir, report)
+        return 2
+    preflight_ok, preflight, reason = validate_preflight(args, version)
+    if not preflight_ok:
+        report.update({"failure_kind": "preflight_required", "reason": reason, "preflight": preflight})
+        _write_report(args, artifact_dir, report)
+        return 4
+    effective_fingerprint = fingerprint(args, version)
+    report["fingerprint"] = effective_fingerprint
+    report["fingerprint_sha256"] = fingerprint_digest(effective_fingerprint)
+    report["preflight_fingerprint_sha256"] = preflight.get("fingerprint_sha256")
+    report["preflight_receipt_sha256"] = sha256_file(Path(args.preflight_receipt).resolve())
+    if getattr(args, "manifest_exclude", []):
+        report.update({
+            "failure_kind": "invalid_manifest_exclusion",
+            "reason": "--manifest-exclude is allowed only for workspace-write runs",
+        })
+        _write_report(args, artifact_dir, report)
+        return 2
+    root = location.toplevel
+    review: dict[str, Any] = {
+        "source": str(root),
+        "git_dir": str(location.git_dir),
+        "common_git_dir": str(location.common_dir),
+    }
+    report["review_source"] = review
+    inspection, failure_kind, reason, details = inspect_review_source(
+        root, list(getattr(args, "overlay_exclude", []) or [])
+    )
+    review.update(details)
+    if inspection is None:
+        report.update({"failure_kind": failure_kind, "reason": reason})
+        _write_report(args, artifact_dir, report)
+        return 2
+    review["overlaid_paths"] = [
+        {"path": path, "status": inspection.status(path)} for path in inspection.overlay_paths
+    ]
+    review["excluded_paths"] = [
+        {"path": path, "status": inspection.status(path)} for path in inspection.excluded
+    ]
+    prompt, task_contract, task_error = resolve_run_task(
+        args,
+        root,
+        artifact_dir,
+        write_capable=False,
+        allowed=[],
+        adapter_note=exclusion_note(inspection.excluded),
+    )
+    if task_error or prompt is None or task_contract is None:
+        report.update({"failure_kind": "task_contract_invalid", "reason": task_error})
+        _write_report(args, artifact_dir, report)
+        return 2
+    report["task_contract"] = task_contract
+    review["mission_sha256"] = task_contract.get("mission_sha256")
+    try:
+        exit_status, keep_reason, delete_reason = _review_in_checkout(
+            args, artifact_dir, report, review, inspection, checkout, prompt
+        )
+    except BaseException as exc:
+        review["checkout"] = _keep_checkout(
+            checkout, quarantine, f"the helper stopped with {type(exc).__name__}"
+        )
+        report["helper_error"] = f"{type(exc).__name__}: {exc}"
+        try:
+            write_json(artifact_dir / "receipt.json", report)
+        except OSError:
+            pass
+        raise
+    _finish_review_run(
+        args, artifact_dir, report, review, checkout, quarantine, keep_reason, delete_reason
+    )
+    return exit_status
+
+
 def command_run(args: argparse.Namespace) -> int:
+    if getattr(args, "review_source", None):
+        return command_run_review_source(args)
+    if getattr(args, "overlay_exclude", None):
+        return _print_setup_failure(
+            "review_source_invalid", "--overlay-exclude requires --review-source"
+        )
     artifact_dir = Path(args.artifact_dir).resolve()
     cwd = Path(args.cwd).resolve()
     if cwd.is_dir() and (artifact_dir == cwd or cwd in artifact_dir.parents):
@@ -556,6 +1971,17 @@ def command_run(args: argparse.Namespace) -> int:
         return 2
     artifact_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     artifact_dir.chmod(0o700)
+    stale_error = stale_result_error(artifact_dir)
+    if stale_error:
+        _write_report(args, artifact_dir, {
+            "schema_version": 1,
+            "kind": "codex_delegate_run",
+            "created_at_epoch": utc_epoch(),
+            "ok": False,
+            "failure_kind": "stale_result_file",
+            "reason": stale_error,
+        })
+        return 2
     static, version = static_preflight(args)
     report: dict[str, Any] = {
         "schema_version": 1,
@@ -658,84 +2084,16 @@ def command_run(args: argparse.Namespace) -> int:
     )
     report["preflight_receipt"] = str(Path(args.preflight_receipt).resolve())
     report["invocation"] = invocation
-    after_head = git_head(cwd)
-    after_changed = git_changed_paths(cwd)
-    after_git_metadata = git_metadata_snapshot(cwd)
-    after_manifest, final_manifest_error = filesystem_manifest(
+    _reconcile_scope(
+        args,
+        report,
+        invocation,
         cwd,
-        args.manifest_max_files,
-        args.manifest_max_total_bytes,
-        manifest_exclusions,
-    )
-    if after_manifest is None:
-        actual_changed: list[str] = []
-        manifest_ok = False
-    else:
-        actual_changed = manifest_changed_paths(before_manifest, after_manifest)
-        manifest_ok = True
-    reported_files = (
-        (invocation.get("structured_result") or {}).get("files")
-        if args.result_schema == "worker-report-v1"
-        else None
-    )
-    head_unchanged = after_head == before_head
-    git_metadata_unchanged = after_git_metadata is not None and after_git_metadata == before_git_metadata
-    if args.sandbox == "workspace-write":
-        reported_files_match = sorted(reported_files or []) == actual_changed
-        if manifest_ok:
-            scope_ok = (
-                head_unchanged
-                and git_metadata_unchanged
-                and set(actual_changed).issubset(set(allowed or []))
-                and reported_files_match
-            )
-            reconciliation_mode = "filesystem_manifest"
-        else:
-            scope_ok = vcs_degraded_scope_ok(
-                write_capable=True,
-                head_unchanged=head_unchanged,
-                git_metadata_unchanged=git_metadata_unchanged,
-                changed_paths=after_changed,
-                allowed_write_paths=allowed or [],
-                reported_files=reported_files,
-            )
-            actual_changed = after_changed or []
-            reported_files_match = sorted(reported_files or []) == actual_changed
-            reconciliation_mode = "vcs_degraded" if scope_ok else "unavailable"
-    else:
-        reported_files_match = reported_files is None or reported_files == []
-        scope_ok = (
-            manifest_ok
-            and head_unchanged
-            and git_metadata_unchanged
-            and actual_changed == []
-            and reported_files_match
-        )
-        reconciliation_mode = "filesystem_manifest" if manifest_ok else "unavailable"
-    report["change_manifest"] = {
-        "baseline_head": before_head,
-        "final_head": after_head,
-        "head_unchanged": head_unchanged,
-        "baseline_git_metadata": before_git_metadata,
-        "final_git_metadata": after_git_metadata,
-        "git_metadata_unchanged": git_metadata_unchanged,
-        "allowed_write_paths": allowed,
-        "manifest_exclusions": manifest_exclusions,
-        "actual_changed_paths": actual_changed,
-        "out_of_scope_paths": sorted(set(actual_changed) - set(allowed or [])),
-        "reported_files": reported_files,
-        "reported_files_match": reported_files_match,
-        "scope_ok": scope_ok,
-        "manifest_ok": manifest_ok,
-        "manifest_error": final_manifest_error,
-        "reconciliation_mode": reconciliation_mode,
-        "degraded_reconciliation": reconciliation_mode == "vcs_degraded",
-        "manifest_max_files": args.manifest_max_files,
-        "manifest_max_total_bytes": args.manifest_max_total_bytes,
-    }
-    report["ok"] = bool(invocation["ok"] and scope_ok)
-    report["failure_kind"] = (
-        invocation.get("failure_kind") if not invocation["ok"] else (None if scope_ok else "scope_violation")
+        before_head=before_head,
+        before_git_metadata=before_git_metadata,
+        before_manifest=before_manifest,
+        manifest_exclusions=manifest_exclusions,
+        allowed=allowed,
     )
     _write_report(args, artifact_dir, report)
     return 0 if report["ok"] else 5
@@ -767,7 +2125,11 @@ def add_common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--artifact-dir",
         required=True,
-        help="directory for the receipt and logs (created with mode 0700); for run it must be outside --cwd",
+        help=(
+            "directory for the receipt and logs (created with mode 0700); for run it must be outside "
+            "--cwd; with --review-source it must not exist yet (its parent must), lie outside the "
+            "source working tree and its Git directories, and it receives the review checkout"
+        ),
     )
     parser.add_argument(
         "--codex-binary", default="codex", help="Codex executable to use (default: %(default)s)"
@@ -782,6 +2144,15 @@ def add_common(parser: argparse.ArgumentParser) -> None:
         "--print-full-receipt",
         action="store_true",
         help="print the whole receipt JSON to stdout instead of the short summary",
+    )
+    parser.add_argument(
+        "--print-last-message",
+        action="store_true",
+        help=(
+            "for a successful run, add last_message_text (the final message this run wrote, cut to "
+            "16 KiB on a UTF-8 boundary) and last_message_truncated to the stdout JSON, also with "
+            "--print-full-receipt; never for failed runs; preflight ignores it"
+        ),
     )
     parser.add_argument(
         "--env-passthrough",
@@ -827,14 +2198,27 @@ def build_parser() -> argparse.ArgumentParser:
     run = sub.add_parser(
         "run",
         help='run one bounded Codex delegation',
-        epilog="failure_kind values (null in the stdout summary and run receipt when ok; a successful preflight receipt omits the key):\n  codex_not_found           the codex binary was not found\n  codex_version_failed      `codex --version` failed\n  codex_state_not_writable  codex state directory is not writable\n  authentication_failed     login check failed, or the codex process reported an authentication error\n  artifact_dir_inside_cwd   --artifact-dir is inside --cwd (stdout only, no receipt.json)\n  preflight_required        preflight receipt missing, failed, stale, or for different settings\n  cwd_invalid               --cwd is not a directory\n  git_baseline_unavailable  --cwd is not a Git repository with a HEAD commit, or a Git probe of it failed\n  invalid_manifest_exclusion  bad --manifest-exclude, or used without write mode\n  manifest_unavailable      the filesystem manifest could not be built\n  worktree_not_clean        --cwd has uncommitted changes before the run\n  invalid_write_allowlist   bad --allowed-write path\n  write_allowlist_required  write mode without any --allowed-write\n  task_contract_invalid     task inputs invalid (profile, targets, or mission)\n  scope_violation           the run worked but the scope check failed: changes outside the allowed paths, HEAD or Git metadata changed, reported files mismatch, or scope evidence unavailable\n  timeout                   the codex process hit --timeout\n  network_unavailable       the codex process reported a network failure\n  cli_contract_mismatch     the codex CLI rejected an option the adapter passes\n  receipt_mismatch          codex exited 0 but the result failed the checks\n  provider_failed           any other codex failure\n\nResults:\n  <artifact-dir>/run/last_message.txt  the worker's final message; absent if the runner wrote none\n  <artifact-dir>/run/stdout.jsonl, stderr.txt  runner diagnostics\n  <artifact-dir>/receipt.json          the run receipt; early failures can leave only this file\n  Reusing the preflight artifact directory replaces its receipt.json.\n",
+        epilog="failure_kind values (null in the stdout summary and run receipt when ok; a successful preflight receipt omits the key):\n  codex_not_found           the codex binary was not found\n  codex_version_failed      `codex --version` failed\n  codex_state_not_writable  codex state directory is not writable\n  authentication_failed     login check failed, or the codex process reported an authentication error\n  artifact_dir_inside_cwd   --artifact-dir is inside --cwd (stdout only, no receipt.json)\n  stale_result_file         <artifact-dir>/run/last_message.txt is left from an earlier run; use a fresh --artifact-dir\n  preflight_required        preflight receipt missing, failed, stale, or for different settings\n  cwd_invalid               --cwd is not a directory\n  git_baseline_unavailable  --cwd is not a Git repository with a HEAD commit, or a Git probe of it, of the --review-source repository, or of the review checkout failed\n  invalid_manifest_exclusion  bad --manifest-exclude, or used without write mode\n  manifest_unavailable      the filesystem manifest, or the review checkout's target digest, could not be built\n  worktree_not_clean        --cwd has uncommitted changes before the run\n  invalid_write_allowlist   bad --allowed-write path\n  write_allowlist_required  write mode without any --allowed-write\n  task_contract_invalid     task inputs invalid (profile, targets, or mission)\n  review_source_invalid     --review-source misuse: with a task profile, workspace-write, or --allowed-write, or without a mission; not the top level of a Git working tree, or no HEAD commit; --artifact-dir or --mission-file inside its working tree or Git directories; CODEX_HOME inside them; an --artifact-dir that already exists or has no parent directory; an --overlay-exclude that names no changed path or comes without --review-source (stdout only, no receipt.json, when found before --artifact-dir is created)\n  review_source_conflicted  the --review-source index has unmerged entries\n  review_source_unsupported a changed path is a submodule or inside one, lies below a directory that is a symlink, has a filter attribute (such as Git LFS), is a symlink resolving outside the working tree, or is not a readable regular file or symlink; or a symlink in the built checkout, from HEAD or the overlay, has an absolute target or resolves outside the checkout (the unused checkout is then deleted); the reason names the paths\n  review_source_sensitive   an untracked file to copy has a credential-like name or a private-key header; the reason names the paths, never contents (--overlay-exclude leaves a file out)\n  review_source_changed     the source or the built checkout stopped matching the pinned state (HEAD moved, or files changed while copying); the checkout is kept as checkout.quarantine\n  scope_violation           the run worked but the scope check failed: changes outside the allowed paths, HEAD or Git metadata changed, reported files mismatch, or scope evidence unavailable\n  timeout                   the codex process hit --timeout\n  runner_exit_unconfirmed   the --review-source worker returned but its process group or output pipes did not close (a descendant escaped); the run is not ok and the checkout is kept as checkout.quarantine\n  interrupted               the helper got SIGTERM or SIGINT while a --review-source worker ran; the worker's process group was stopped and the exit status is 128 + the signal number\n  network_unavailable       the codex process reported a network failure\n  cli_contract_mismatch     the codex CLI rejected an option the adapter passes\n  receipt_mismatch          codex exited 0 but the result failed the checks\n  provider_failed           any other codex failure\n\nResults:\n  <artifact-dir>/run/last_message.txt  the worker's final message; absent if the runner wrote none\n  <artifact-dir>/run/stdout.jsonl, stderr.txt  runner diagnostics\n  <artifact-dir>/receipt.json          the run receipt; early failures can leave only this file\n  <artifact-dir>/checkout              --review-source only: the disposable review checkout, deleted after the receipt is written (once the worker has exited) unless kept as checkout.quarantine\n  <artifact-dir>/checkout.quarantine   --review-source only: a checkout kept because it could not be built or verified, or the worker's exit was not confirmed; review_source.checkout in the receipt says why\n  stdout                               a JSON summary; with --print-last-message a successful run adds last_message_text (at most 16 KiB, cut on a UTF-8 boundary) and last_message_truncated\n  Reusing the preflight artifact directory replaces its receipt.json.\n",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     add_common(run)
-    run.add_argument(
+    workspace = run.add_mutually_exclusive_group(required=True)
+    workspace.add_argument(
         "--cwd",
-        required=True,
-        help="Git repository (with a HEAD commit and a clean worktree) the worker runs in",
+        help=(
+            "Git repository (with a HEAD commit and a clean worktree) the worker runs in; "
+            "exactly one of --cwd and --review-source"
+        ),
+    )
+    workspace.add_argument(
+        "--review-source",
+        help=(
+            "top level of a Git working tree whose HEAD plus uncommitted working-tree changes "
+            "(tracked changes, and untracked files that are not ignored) the worker reviews in a "
+            "disposable checkout under --artifact-dir; a path removed from the index is deleted "
+            "there even if the file is still on disk; the source repository is only read; needs "
+            "--sandbox read-only, --mission-file or --mission-stdin, and CODEX_HOME outside the source"
+        ),
     )
     run.add_argument(
         "--task-profile",
@@ -849,7 +2233,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument(
         "--mission-file",
-        help="regular file outside --cwd holding the coordinator-written mission text",
+        help=(
+            "regular file outside --cwd, or outside the --review-source working tree and Git "
+            "directories, holding the coordinator-written mission text"
+        ),
     )
     run.add_argument(
         "--mission-stdin",
@@ -861,6 +2248,16 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         help="path inside --cwd the worker may change (repeatable); write mode with a mission only",
+    )
+    run.add_argument(
+        "--overlay-exclude",
+        action="append",
+        default=[],
+        help=(
+            "changed path, exactly as Git lists it relative to the --review-source top level, left "
+            "out of the review checkout (repeatable): a tracked path keeps its HEAD state, an "
+            "untracked file is not copied; listed in the receipt and named to the worker"
+        ),
     )
     run.add_argument(
         "--preflight-receipt",

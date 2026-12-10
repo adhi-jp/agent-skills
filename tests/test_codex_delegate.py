@@ -832,6 +832,27 @@ class CodexDelegateTests(unittest.TestCase):
         self.assertIn("review", completed.stdout)
         self.assertIn("last_message.txt", completed.stdout)
 
+    def test_run_help_documents_review_source_flags_and_failure_kinds(self):
+        actions = M.build_parser()._subparsers._group_actions[0].choices["run"]._actions
+        destinations = {action.dest for action in actions}
+        for name in ("review_source", "overlay_exclude", "print_last_message", "cwd"):
+            self.assertIn(name, destinations)
+        script = (SCRIPT_DIR / "codex_delegate.py").resolve()
+        with tempfile.TemporaryDirectory() as td:
+            completed = subprocess.run(
+                [sys.executable, "-I", str(script), "run", "--help"],
+                cwd=td, capture_output=True, text=True,
+            )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        for text in (
+            "--review-source", "--overlay-exclude", "--print-last-message",
+            "review_source_invalid", "review_source_conflicted", "review_source_unsupported",
+            "review_source_sensitive", "review_source_changed", "stale_result_file",
+            "interrupted", "runner_exit_unconfirmed", "checkout.quarantine",
+            "last_message_truncated",
+        ):
+            self.assertIn(text, completed.stdout)
+
     def test_foreign_cached_delegate_common_is_rejected(self):
         import importlib.util
         import types
