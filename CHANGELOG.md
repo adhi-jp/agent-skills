@@ -11,6 +11,25 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Changed
+
+- skill-quality: when a change to any skill, tracked or not, adds, narrows,
+  or replaces a rule's trigger, the proposal and any review or approval
+  request name the situations the new trigger leaves out that work against a
+  goal the user stated, or say none were found, and who chose each
+  restriction the trigger keeps or adds, the agent's own included, and
+  reviewers are asked to look for more; any restriction the agent or a
+  reviewer chose is dropped unless the user picks it from options in a
+  request already being made.
+  On the new trigger-revision case, single-run diagnostics with Claude
+  `sonnet` and Codex `gpt-6.1-terra` executors passed more of its
+  expectations on the new text than on the previous one; a full-suite run
+  with a Claude `opus` executor and three runs per configuration had no
+  anomaly and asked reviewers to look for more left-out situations in all
+  three `with_skill` runs and no `without_skill` run, while the agent still
+  kept its own added restriction without offering it as an option in two of
+  three `with_skill` runs.
+
 ## [vibe-coding 6.3.0] - 2026-12-01
 
 ### Changed

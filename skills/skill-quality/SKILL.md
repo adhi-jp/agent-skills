@@ -138,6 +138,14 @@ boundaries; then audit the body, references, evals, README, and changelog for
 duplicate or stale authority, and add eval pressure for the moved rule's
 reachability and for over-compression.
 
+When a change to any skill, tracked or not, adds, narrows, or replaces a
+rule's trigger, find the situations the new trigger does not reach that work
+against a goal the user stated. In the proposal and any review or approval
+request, name them or say you found none, and say who chose each restriction
+the new trigger keeps or adds, your own included (for one carried over, say
+so); ask reviewers to look for more. Drop any restriction you or a reviewer
+chose unless the user picks it from options in a request already being made.
+
 `SKILL.md` size is a quality surface: every always-loaded word costs salience
 and eval tokens. Move conditional detail out when it hides activation, scope,
 stop gates, or load-bearing invariants, and delete rules that fail the
