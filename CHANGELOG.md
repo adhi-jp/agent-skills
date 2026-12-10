@@ -48,6 +48,20 @@ use `[Repository] - YYYY-MM-DD`.
   helpers' tests on real Git and by real Codex review runs on this
   repository, whose `.git` and working tree stayed identical in bytes and
   modification times.
+- vibe-orchestrate: on a Claude host, a review by a GPT model goes through
+  the Codex helper, with `--review-source` for uncommitted changes, never
+  through a plugin relay agent; when the helper fails, the coordinator records
+  the failure kind, reports that no cross-vendor review was obtained, and
+  keeps working without switching transport or model. The external-delegation
+  reference gives the launch commands, the mission shape, and where the
+  review is, uses a review only from a run that reports `ok: true`, and has
+  findings rechecked on the current bytes. No user stop or question is added.
+  On the new routing case, single-run diagnostics with Codex `gpt-6.1-terra`
+  and Claude `sonnet` executors passed every expectation on the new text and
+  missed the failure-handling ones on the previous text; a full-suite run
+  with a Claude `opus` executor and three runs per configuration flagged one
+  candidate-below-baseline case, attributed to run variance on an expectation
+  the change does not touch.
 
 ## [vibe-coding 6.3.0] - 2026-12-01
 

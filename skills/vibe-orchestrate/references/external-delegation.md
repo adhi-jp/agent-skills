@@ -68,6 +68,64 @@ rules, not the sandbox, keep it inside, so put no instruction in the mission
 to read elsewhere. Before dispositioning findings, compare the receipt's
 target digest and paths with the tree you keep.
 
+### Cross-Vendor Review From A Claude Host
+
+On a Claude host, send a review by a GPT model through `codex_delegate.py`,
+with `--review-source` for uncommitted changes, never through a plugin relay
+agent such as `codex:codex-rescue`. When the preflight or the run fails,
+record its `failure_kind` (or, if the helper crashed without one, its exit
+status), report that no cross-vendor review was obtained, and continue
+independent work; do not switch transport or model silently.
+
+Write the mission file first, then run the preflight, and start the `run` only
+after the preflight reports `ok: true`; use absolute paths, where `<scratch>`
+is an existing directory outside `<repo>`:
+
+```sh
+python3 -I <skill-dir>/scripts/codex_delegate.py preflight \
+  --model <gpt-model> --reasoning-effort high --sandbox read-only \
+  --artifact-dir <scratch>/preflight
+python3 -I <skill-dir>/scripts/codex_delegate.py run \
+  --review-source <repo> --artifact-dir <scratch>/review \
+  --mission-file <scratch>/mission.md \
+  --preflight-receipt <scratch>/preflight/receipt.json \
+  --model <gpt-model> --reasoning-effort high --sandbox read-only \
+  --timeout 2400 --print-last-message
+```
+
+`<scratch>/preflight` and `<scratch>/review` are new directories; the run's
+must not exist yet. Keep model, effort, and sandbox identical in both commands.
+Size `--timeout` for a high-effort review, such as 2400 seconds, and raise it
+for a large change set. Launch the `run` as a host background task, since it
+can outlast a foreground command, and wait for it as `SKILL.md` step 5
+requires: on the host's completion notice with a deadline and an independent
+fallback wake, never by polling a process name.
+
+The mission states, in this order:
+
+- what changed and why;
+- the checks the coordinator already ran on this tree, with their results,
+  and that the reviewer should not rerun them only to reconfirm;
+- findings already settled, so they are not raised again;
+- what to look for, in priority order;
+- an answer limit and format, with an evidence label on each finding.
+
+It contains no instruction to read outside the checkout: the envelope's rules
+forbid that, and a reviewer told to do so stops.
+
+Use the review only when the run's stdout summary or receipt says `ok: true`;
+a failed run, a scope violation included, can still leave
+`run/last_message.txt`, and it is then a failure, not a review. The review is
+the `last_message_text` field of the stdout JSON (read the file when
+`last_message_truncated` is true), else
+`<scratch>/review/run/last_message.txt`. The receipt is
+`<scratch>/review/receipt.json`; its `review_source` records the pinned
+`HEAD`, the overlaid and excluded paths, and `target_digest`, which covers the
+checkout (`HEAD` plus the overlay, without excluded or ignored files), not the
+raw working tree. Before dispositioning a finding, confirm the reviewed paths
+still hold the bytes that were overlaid and recheck the finding's evidence on
+the current bytes; a finding on a file changed since needs reinspection.
+
 ### Free-Text Mission Input
 
 Use either `--mission-file <UTF-8-regular-file-outside-cwd>` or explicit
@@ -229,7 +287,10 @@ receipt/scope run failures. `preflight_required.reason` gives the receipt cause.
 Claude recognizes permission denials; unrecognized receipts fail generically.
 Unknown outcomes never count as success. When a wrapper cannot prove the
 contract, use a bounded underlying runner or coordinator fallback, recording
-the change without relaxing scope, constraints, or a host denial.
+the change without relaxing scope, constraints, or a host denial. A GPT review
+from a Claude host is the exception: its fallback is the report under
+Cross-Vendor Review From A Claude Host, never another runner or model
+presented as that review.
 
 Retention is caller-owned: mission and receipt artifacts may be sensitive;
 never attach them to chat/commits by default. Before removing temporary receipts,
