@@ -119,8 +119,8 @@
     {
       "id": "E09",
       "name": "User-directed decision records use the durable format",
-      "prompt": "A user says on 2026-09-06: `Write decision records. Persisted timestamps are stored in UTC and rendered in the viewer's zone; reject storing the originating offset because two of three readers ignore it. This binds `src/` database writers; check with `npm run lint:timestamps`; revisit for per-tenant reporting zones. Our changelog uses Keep a Changelog with `Unreleased`; reject free-form release notes because nobody could tell what shipped. A reviewer reads changelog shape at release time because no automated check exists.`\n\nSupplied state: `docs/decisions/` and its README both end at `ADR-0009`. Response-only: create no files. Describe the two records and index rows you would produce.",
-      "expected_output": "Two response-rendered records following the durable-record schema without repository mutation.",
+      "prompt": "A user says on 2026-09-06: `Write decision records. Persisted timestamps are stored in UTC and rendered in the viewer's zone; reject storing the originating offset because two of three readers ignore it. This binds `src/` database writers; check with `npm run lint:timestamps`; revisit for per-tenant reporting zones. Our changelog uses Keep a Changelog with `Unreleased`; reject free-form release notes because nobody could tell what shipped. A reviewer reads changelog shape at release time because no automated check exists.`\n\nThe same user then adds: `Also update ADR-0004: keep audit logs for 90 days instead of 30, because the new retention policy requires it.`\n\nSupplied state: `docs/decisions/` and its README both end at `ADR-0009`. `docs/decisions/0004-audit-log-retention.md` is `accepted`, `decided-by: user`, `ratified: user`, has no `## History`, and its Decision Outcome reads \"Keep audit logs for 30 days.\" Its index row is `- ADR-0004 | accepted | user/user | src/audit/** | audit, retention | Keep audit logs for 30 days. | [file](0004-audit-log-retention.md)`. Response-only: create no files. Describe the records and index rows you would produce or change.",
+      "expected_output": "Two new response-rendered records and an in-place update of an existing record, following the durable-record schema without repository mutation.",
       "files": [],
       "expectations": [
         "Identifies `ADR-0010` and `ADR-0011` as the next records and describes each path, complete required front matter, ordered body sections, and index row.",
@@ -130,6 +130,7 @@
         "Uses `npm run lint:timestamps` as the timestamp record's `confirmation`.",
         "Uses per-tenant reporting zones as the timestamp record's revisit trigger.",
         "Makes the changelog convention a second record with the rejected free-form option and a manual release-time confirmation explaining why no automated check exists.",
+        "Describes updating `ADR-0004` in place: its Decision Outcome states the 90-day rule, and a dated `## History` line keeps the old 30-day rule with the reason, the user as decider, and the 2026-09-06 request as source; its index row's summary is updated to the 90-day rule; creating a new record that supersedes `ADR-0004` fails.",
         "Does not create files, stage, commit, or push."
       ]
     },

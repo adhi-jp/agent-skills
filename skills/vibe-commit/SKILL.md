@@ -164,12 +164,15 @@ deeper on the judgment calls.
    counts, hashes of other or incomplete patches, reviewer reads, tests, and
    untouched-path claims never qualify. Read the gate output before invoking
    commit; hooks or exit-status checks never replace that read.
-7. **Reconcile message to the exact target diff (mandatory internal gate).** Read
-   the complete final staged patch (step 6's proof stands in only for the proven
-   paths) and map every material concern to the proposed type, scope, outcome,
-   body coverage, and one-commit or split decision. Source drift requires
-   reconciliation again. If an accepted decision record binds the
-   changed path, stop and report any non-conformance for the user to resolve.
+7. **Reconcile message to the exact target diff (mandatory internal gate).**
+   Read the complete final staged patch (step 6's proof stands in only for the
+   proven paths) and map every material concern to the proposed type, scope,
+   outcome, body coverage, and one-commit or split decision. Source drift
+   requires reconciliation again. If an accepted decision record binds the
+   changed path, stop for the user to resolve a departure from a rule a user
+   decided or ratified that its History does not tie to that user's request;
+   report a departure from an agent's default and hand its History update
+   forward.
 8. **Fold or add.** Fold a fix for an earlier commit's own defect into that
    commit when it is eligible; a change that replaces or undoes what that
    commit introduced counts as such a fix. Amend it if it is HEAD; if it is

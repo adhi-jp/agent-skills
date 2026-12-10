@@ -62,6 +62,41 @@ use `[Repository] - YYYY-MM-DD`.
   with a Claude `opus` executor and three runs per configuration flagged one
   candidate-below-baseline case, attributed to run variance on an expectation
   the change does not touch.
+- Shared `decision-records` block (vibe-agent-instructions, vibe-brainstorm,
+  vibe-code-research, vibe-coding, vibe-commit, vibe-debug,
+  vibe-goal-alignment, vibe-orchestrate, vibe-plan-execution,
+  vibe-plan-review, vibe-planning, vibe-requirements-spec, vibe-review,
+  vibe-writing) and `unpublished-behavior` block (vibe-planning,
+  vibe-plan-execution): a decision record states the rule in force. A change
+  of meaning edits the record in place and adds a dated line to a `## History`
+  section at the end of the record file with the old rule, the reason, who
+  decided, and the source; a new record is written only after the index shows
+  none answering the same question for the same scope, and supersession is
+  kept for retiring, splitting, or merging a question. `decided-by` names who
+  chose, and a clause with a different decider is marked. A record or clause
+  an agent or proxy decided and no user ratified is an earlier agent's
+  default: followed unless the unit gives a reason to depart, never by itself
+  a reason to reject or revert an option, add work, or outweigh a live
+  request, and not a compatibility consumer, while what it ties to
+  correctness or data-safety evidence is kept. A rule a user decided or
+  ratified changes or is superseded only when the user asks. Existing records
+  are read under the new rules and converted, Amendments folded in, when
+  their meaning next changes. At commit time a departure the record's History
+  records (for a user's rule, citing that user's request) counts as
+  conforming and rewritten records are named; vibe-commit stops only for an
+  unrecorded departure from a user's rule and reports a departure from an
+  agent's default. No user stop or question is added; the record-conflict and
+  commit stops narrow.
+  Single-run diagnostics with Codex `gpt-6.1-terra` and Claude `sonnet`
+  executors failed the new record-maintenance expectations of the extended
+  planning, writing, and commit cases on the previous text and passed them on
+  the new text; full-suite runs of those three suites with a Claude `opus`
+  executor and three runs per configuration had no anomaly and passed the
+  planning and writing expectations in all three `with_skill` runs and none
+  without the skill, and the commit-departure one in two of three. Record
+  numbering cases in five other dependents kept their decision-record
+  expectations after the change; the other dependents' full suites were not
+  run.
 
 ## [vibe-coding 6.3.0] - 2026-12-01
 

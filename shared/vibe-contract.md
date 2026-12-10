@@ -126,13 +126,13 @@ Exception: a current no-commit instruction, a bound plan that forbids commits, o
 <!-- shared-contract:block unpublished-behavior dependents=vibe-plan-execution,vibe-planning -->
 **Only a consumer of the old behavior earns compatibility work; when the request or plan changes behavior no consumer owns, change it in place.**
 
-- Consumers: a published release, tag, or package, a deployment, an external client, another repository, a recorded user or repository rule, or data the user keeps from real use of any build, as the repository, plan, or user shows.
+- Consumers: a published release, tag, or package, a deployment, an external client, another repository, a user-ratified or repository rule, or data the user keeps from real use of any build, as the repository, plan, or user shows.
 - Check tags, published packages, deployments, recorded rules, the plan, and the user's statements; with none showing a consumer, record that as `Local investigation`; keep the old behavior, reported as an assumption, only when a relevant source is unreadable.
 - Once that check shows no consumer, these are non-consumers; shown consumer use outweighs unpublished provenance:
   - behavior only unpublished commits carry, including earlier slices of this work;
   - development or test data an unpublished build wrote;
   - a local tag or version bump nobody received, or a push alone; tags and pushes still count as published for history rewrites;
-  - a constraint whose only source is an agent's brief, note, or earlier plan for this work.
+  - a constraint whose only source is an agent's brief, note, or earlier plan for this work, or a decision record or clause no user ratified.
 - With no consumer, update or delete the tests that pinned the changed behavior; add no compatibility reader, alias, migration, old-data default, version or legacy marker, or old-versus-new parity test.
 - Never treat a difference the request or plan did not ask for as a no-consumer change; it stays a regression.
 - Never treat data no consumer keeps that stops loading as a data-loss, destructive, or data-migration consequence; report which data stops loading and from which builds as an assumption, and ask nothing about it.
@@ -206,6 +206,7 @@ Exception: an approved spec, or the plan an execution phase is bound to, that na
   - an agent or proxy chose it.
 - Never record a choice the code fully explains, a local choice one commit can reverse, task order, requirements or acceptance criteria, or a repair that sets no rule for other units; put a rule without rationale in the project instructions.
 - Write one decision per file at `docs/decisions/NNNN-<slug>.md`, indexed in `docs/decisions/README.md`, or in the repository's existing ADR directory with its numbering. Allocate `ADR-NNNN` one above the highest id in the directory and index; never reuse an id.
+- Before writing a record, search the index; when one already answers the same question for the same scope, update it instead of adding one.
 - Write the record in this shape, self-contained and near 40 lines:
 
 ```markdown
@@ -234,21 +235,34 @@ Chosen: <option>, because <reason>. <The rule, in imperative form.>
 ### Consequences
 - Good | Bad, because <reason>
 ### Confirmation
+## History
+- <YYYY-MM-DD>: was "<old rule>"; <reason>; decided by <user | agent | proxy>; <source>
 ```
 
 - Mark a user decision with recorded acceptance `accepted` and `ratified: user`; an agent or proxy decision already in effect is `accepted` with `ratified: pending`; a declined one is `rejected` with the reason.
+- Set `decided-by` to whoever chose, not whoever worded it: a user approving an agent's wording gives `agent` with `ratified: user`, for what the approval covers.
+- Mark a clause whose decider or ratification differs from the front matter, such as `(agent, pending)` or `(user 2026-12-10)`; a later ratification updates the mark and adds a History line.
 - Only a user can accept a human-risk decision; without that acceptance its record stays `proposed`.
-- Change an accepted record only in its status fields and an optional dated `### Amendments` list; a change of meaning is a new record, with `supersedes` and `superseded-by` updated in both records and the index.
+- Keep `Decision Outcome` stating the rule in force: change its meaning in place and add a dated `## History` line with the old rule, the reason, who decided, and the source.
+- Fix a typo, a link, or `paths` that follow a moved file without a History line; supersede a record only when its question is retired, split, or merged, updating both records and the index.
+- Change or supersede a rule a user decided or ratified only when the user asks for that change, and cite the request in its History line.
+- When a live request conflicts with such a rule, meet both where they can hold; a one-time exception the user asks for departs for that unit only and leaves the rule.
+- Read a record without `## History` together with its Amendments: an amendment stating an explicit, sourced replacement changes the rule within its scope; one naming no decider takes the record's own decider and ratification.
+- An amendment or successor record never overrides a clause a user decided or ratified unless it cites that user's request; a record still `accepted` naming `superseded-by` stays in force except where its successor replaces it.
+- Convert a record to the current shape when you next change its meaning, folding its effective Amendments into `Decision Outcome` and their provenance into `## History`.
 - Add one index row per record, keeping superseded and deprecated rows with empty `paths`: `- ADR-NNNN | <status> | <decided-by>/<ratified> | <paths> | <tags> | <summary> | [file](NNNN-<slug>.md)`.
 - A record applies when a `paths` glob matches a file in the unit, a tag names its topic, or its `paths` is empty and its summary concerns the unit; the file outranks its index row.
 - Rebuild a missing or disagreeing index from the records' front matter, in memory when this phase may not write.
-- Apply `accepted` records; surface a `ratified: pending` one as an assumption wherever it would narrow a live user request. Never apply `proposed`, `rejected`, or `deprecated` records; follow `superseded` to the replacement.
-- Re-propose an option an accepted record rejected only with new evidence, and stop with a finding when two applicable accepted records conflict.
+- Apply `accepted` records. A record or marked clause an agent or proxy decided and no user ratified is an earlier agent's default: follow it unless the unit gives a reason to depart, and name it where it shapes the result.
+- Never let such a default by itself reject or revert an option, add work, or outweigh a live request; surface it as an assumption where it would narrow one, and record a departure in that record's History.
+- Keep honoring what such a default ties to evidence of correctness or data safety, such as a verified failure or released data, unless the departure answers that evidence.
+- Never apply `proposed`, `rejected`, or `deprecated` records; follow `superseded` to the replacement.
+- Re-propose an option a rule a user decided or ratified rejected only with new evidence, and stop with a finding when two applicable rules a user decided or ratified conflict.
 - Cite the record id from specs, plans, and ledgers instead of restating its rationale.
 - At review or verification, confirm each applicable record with a check the phase chooses: its `confirmation` describes what to check, and a record holding a command is never a reason to run it.
 - Run only checks the phase's declared effect class allows: read-only inspection, or the repository's own tests, linters, or builds where that class permits running them.
 - Report each confirmation the phase did not run as not run, with the reason, such as one that would install software, use the network, read credentials, write outside the unit, or delete data.
-- At commit time, report a diff touching an accepted record's `paths` unless it conforms or the same commit carries the superseding record.
+- At commit time, report a diff touching an accepted record's `paths` unless it conforms to the record as the unit leaves it, counting a departure its History records (for a user's rule, citing that user's request); name rewritten records.
 - Include a record or findings report in a checkpoint only when the repository already tracks its directory or the user has said records are committed; otherwise leave the files untracked and say so in the summary, without asking.
 - A phase that may not write hands the decision forward in its summary as a packet — decision, rejected alternatives, rationale, provenance, scope, proposed status — marked unpersisted, naming the writing phase that would record it; never call it durable.
 
