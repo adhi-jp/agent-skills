@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -29,6 +30,37 @@ from typing import Any
 
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
+
+
+def _load_delegate_common() -> None:
+    """Load the sibling module by explicit path so `python3 -I` works.
+
+    `-I` drops the script directory from sys.path; adding it back would undo
+    that protection, so the file is loaded by path and registered instead.
+    """
+    path = Path(__file__).resolve().parent / "delegate_common.py"
+    cached = sys.modules.get("delegate_common")
+    if cached is not None:
+        cached_file = getattr(cached, "__file__", None)
+        if cached_file is not None and Path(cached_file).resolve() == path:
+            return
+        raise ImportError(
+            f"delegate_common already loaded from {cached_file!r}, "
+            f"expected the sibling module {str(path)!r}"
+        )
+    spec = importlib.util.spec_from_file_location("delegate_common", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load delegate_common from {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["delegate_common"] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop("delegate_common", None)
+        raise
+
+
+_load_delegate_common()
 
 from delegate_common import (
     AdapterPrompt,
@@ -689,39 +721,141 @@ def command_run(args: argparse.Namespace) -> int:
 
 
 def add_common(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--model", required=True)
-    parser.add_argument("--effort", choices=("low", "medium", "high"), default="low")
-    parser.add_argument("--profile", choices=("read-only", "workspace-write"), default="read-only")
-    parser.add_argument("--timeout", type=float, default=300.0)
-    parser.add_argument("--artifact-dir", required=True)
-    parser.add_argument("--claude-binary", default="claude")
-    parser.add_argument("--result-schema", choices=("none", "worker-report-v1"), default="none")
-    parser.add_argument("--print-full-receipt", action="store_true")
-    parser.add_argument("--env-passthrough", action="append", default=[])
-    parser.add_argument("--manifest-max-files", type=int, default=20000)
-    parser.add_argument("--manifest-exclude", action="append", default=[])
+    parser.add_argument("--model", required=True, help="model name passed to `claude --model`")
     parser.add_argument(
-        "--manifest-max-total-bytes", type=int, default=DEFAULT_MANIFEST_MAX_TOTAL_BYTES
+        "--effort",
+        choices=("low", "medium", "high"),
+        default="low",
+        help="effort level passed to `claude --effort` (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--profile",
+        choices=("read-only", "workspace-write"),
+        default="read-only",
+        help=(
+            "tool profile (default: %(default)s): read-only gives Read, Glob, Grep; "
+            "workspace-write adds Edit, Write and requires --result-schema worker-report-v1 "
+            "and, for run, --allowed-write; not an OS sandbox"
+        ),
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=300.0,
+        help="seconds allowed for the Claude process; must be positive (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--artifact-dir",
+        required=True,
+        help="directory for the receipt and logs (created with mode 0700); for run it must be outside --cwd",
+    )
+    parser.add_argument(
+        "--claude-binary", default="claude", help="Claude executable to use (default: %(default)s)"
+    )
+    parser.add_argument(
+        "--result-schema",
+        choices=("none", "worker-report-v1"),
+        default="none",
+        help="none: free-text final message; worker-report-v1: require a validated structured report",
+    )
+    parser.add_argument(
+        "--print-full-receipt",
+        action="store_true",
+        help="print the whole receipt JSON to stdout instead of the short summary",
+    )
+    parser.add_argument(
+        "--env-passthrough",
+        action="append",
+        default=[],
+        help="extra environment variable name to pass to the Claude process (repeatable)",
+    )
+    parser.add_argument(
+        "--manifest-max-files",
+        type=int,
+        default=20000,
+        help="maximum manifest entries (files, directories, symlinks, and the root) in the change manifest; must be positive (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--manifest-exclude",
+        action="append",
+        default=[],
+        help=(
+            "path inside --cwd left out of the change manifest (repeatable); must be absent or a "
+            "directory, Git-ignored, free of tracked files, and not reached through a symlink; run "
+            "validates it and allows it only with workspace-write, preflight only records it in its fingerprint"
+        ),
+    )
+    parser.add_argument(
+        "--manifest-max-total-bytes",
+        type=int,
+        default=DEFAULT_MANIFEST_MAX_TOTAL_BYTES,
+        help="maximum total bytes in the change manifest; must be positive (default: %(default)s)",
     )
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    preflight = sub.add_parser("preflight", help="run static checks and one profile canary")
+    preflight = sub.add_parser(
+        "preflight",
+        help='run static checks and one profile canary',
+        epilog="failure_kind values (null in the stdout summary and run receipt when ok; a successful preflight receipt omits the key):\n  claude_not_found          the claude binary was not found\n  claude_version_failed     `claude --version` failed\n  claude_state_not_writable claude state directory is not writable\n  authentication_failed     login check failed, or the claude process reported an authentication error\n  timeout                   the claude process hit --timeout\n  network_unavailable       the claude process reported a network failure\n  cli_contract_mismatch     the claude CLI rejected an option the adapter passes\n  permission_denied         the worker was denied a tool permission\n  receipt_mismatch          claude exited 0 but the result failed the checks\n  provider_failed           any other claude failure\n  file_probe_failed         the canary ran but the file probe did not match\n\nResults:\n  <artifact-dir>/canary/last_message.txt  the canary's final message\n  <artifact-dir>/canary/stdout.json, stderr.txt  runner diagnostics\n  <artifact-dir>/receipt.json             the preflight receipt (pass it to run); early failures can leave only this file\n  Reusing this directory for run replaces receipt.json.\n",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     add_common(preflight)
     preflight.set_defaults(func=command_preflight)
-    run = sub.add_parser("run", help="run one bounded Claude delegation")
+    run = sub.add_parser(
+        "run",
+        help='run one bounded Claude delegation',
+        epilog="failure_kind values (null in the stdout summary and run receipt when ok; a successful preflight receipt omits the key):\n  claude_not_found          the claude binary was not found\n  claude_version_failed     `claude --version` failed\n  claude_state_not_writable claude state directory is not writable\n  authentication_failed     login check failed, or the claude process reported an authentication error\n  artifact_dir_inside_cwd   --artifact-dir is inside --cwd (stdout only, no receipt.json)\n  preflight_required        preflight receipt missing, failed, stale, or for different settings\n  cwd_invalid               --cwd is not a directory\n  git_baseline_unavailable  --cwd is not a Git repository with a HEAD commit, or a Git probe of it failed\n  invalid_manifest_exclusion  bad --manifest-exclude, or used without write mode\n  manifest_unavailable      the filesystem manifest could not be built\n  worktree_not_clean        --cwd has uncommitted changes before the run\n  invalid_write_allowlist   bad --allowed-write path\n  write_allowlist_required  write mode without any --allowed-write\n  task_contract_invalid     task inputs invalid (profile, targets, or mission)\n  scope_violation           the run worked but the scope check failed: changes outside the allowed paths, HEAD or Git metadata changed, reported files mismatch, or scope evidence unavailable\n  timeout                   the claude process hit --timeout\n  network_unavailable       the claude process reported a network failure\n  cli_contract_mismatch     the claude CLI rejected an option the adapter passes\n  permission_denied         the worker was denied a tool permission\n  receipt_mismatch          claude exited 0 but the result failed the checks\n  provider_failed           any other claude failure\n\nResults:\n  <artifact-dir>/run/last_message.txt  the worker's final message\n  <artifact-dir>/run/stdout.json, stderr.txt  runner diagnostics\n  <artifact-dir>/receipt.json          the run receipt; early failures can leave only this file\n  Reusing the preflight artifact directory replaces its receipt.json.\n",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     add_common(run)
-    run.add_argument("--cwd", required=True)
-    run.add_argument("--task-profile")
-    run.add_argument("--target", action="append", default=[])
-    run.add_argument("--mission-file")
-    run.add_argument("--mission-stdin", action="store_true")
-    run.add_argument("--allowed-write", action="append", default=[])
-    run.add_argument("--preflight-receipt")
-    run.add_argument("--preflight-max-age", type=int, default=1800)
-    run.add_argument("--expected-exact")
+    run.add_argument(
+        "--cwd",
+        required=True,
+        help="Git repository (with a HEAD commit and a clean worktree) the worker runs in",
+    )
+    run.add_argument(
+        "--task-profile",
+        metavar="{inspect,review}",
+        help="closed read-only task over --target paths: inspect or review; not combinable with a mission",
+    )
+    run.add_argument(
+        "--target",
+        action="append",
+        default=[],
+        help="path inside --cwd for the closed task profile (repeatable)",
+    )
+    run.add_argument(
+        "--mission-file",
+        help="regular file outside --cwd holding the coordinator-written mission text",
+    )
+    run.add_argument(
+        "--mission-stdin",
+        action="store_true",
+        help="read the mission text from standard input instead of --mission-file",
+    )
+    run.add_argument(
+        "--allowed-write",
+        action="append",
+        default=[],
+        help="path inside --cwd the worker may change (repeatable); write mode with a mission only",
+    )
+    run.add_argument(
+        "--preflight-receipt",
+        help="receipt.json from a successful preflight with the same settings; run refuses without it",
+    )
+    run.add_argument(
+        "--preflight-max-age",
+        type=int,
+        default=1800,
+        help="maximum age in seconds of the preflight receipt (default: %(default)s)",
+    )
+    run.add_argument(
+        "--expected-exact",
+        help="require the worker's final message, stripped of surrounding whitespace, to equal this text exactly (this value is not stripped)",
+    )
     run.set_defaults(func=command_run)
     return parser
 

@@ -29,6 +29,12 @@ use `[Repository] - YYYY-MM-DD`.
   three `with_skill` runs and no `without_skill` run, while the agent still
   kept its own added restriction without offering it as an option in two of
   three `with_skill` runs.
+- vibe-orchestrate: the external-delegation helpers start under `python3 -I`
+  by loading their shared module from the script's own directory, refusing a
+  copy loaded from anywhere else, and `--help` describes every flag, each
+  failure kind a subcommand can report, and where results and diagnostics
+  are written. The helpers' tests pass; existing preflight receipts must be
+  renewed because the helper files changed.
 
 ## [vibe-coding 6.3.0] - 2026-12-01
 

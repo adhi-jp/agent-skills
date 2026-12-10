@@ -819,6 +819,34 @@ class CodexDelegateTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             self.assertFalse((tmp / "__pycache__").exists())
 
+    def test_isolated_mode_run_help_lists_profiles_and_result_paths(self):
+        script = (SCRIPT_DIR / "codex_delegate.py").resolve()
+        with tempfile.TemporaryDirectory() as td:
+            completed = subprocess.run(
+                [sys.executable, "-I", str(script), "run", "--help"],
+                cwd=td, capture_output=True, text=True,
+            )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("--task-profile", completed.stdout)
+        self.assertIn("inspect", completed.stdout)
+        self.assertIn("review", completed.stdout)
+        self.assertIn("last_message.txt", completed.stdout)
+
+    def test_foreign_cached_delegate_common_is_rejected(self):
+        import importlib.util
+        import types
+
+        script = (SCRIPT_DIR / "codex_delegate.py").resolve()
+        fake = types.ModuleType("delegate_common")
+        fake.__file__ = str(script.parent / "elsewhere" / "delegate_common.py")
+        spec = importlib.util.spec_from_file_location("isolated_codex_delegate", script)
+        module = importlib.util.module_from_spec(spec)
+        with mock.patch.dict(sys.modules, {"delegate_common": fake}):
+            with self.assertRaises(ImportError) as ctx:
+                spec.loader.exec_module(module)
+        self.assertIn("elsewhere", str(ctx.exception))
+        self.assertIn(str(script.parent / "delegate_common.py"), str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
