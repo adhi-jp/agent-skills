@@ -21,14 +21,14 @@ use `[Repository] - YYYY-MM-DD`.
   reviewers are asked to look for more; any restriction the agent or a
   reviewer chose is dropped unless the user picks it from options in a
   request already being made.
-  On the new trigger-revision case, single-run diagnostics with Claude
-  `sonnet` and Codex `gpt-6.1-terra` executors passed more of its
-  expectations on the new text than on the previous one; a full-suite run
-  with a Claude `opus` executor and three runs per configuration had no
-  anomaly and asked reviewers to look for more left-out situations in all
-  three `with_skill` runs and no `without_skill` run, while the agent still
-  kept its own added restriction without offering it as an option in two of
-  three `with_skill` runs.
+  On the new trigger-revision case, a full-suite run with a Claude `opus`
+  executor and three runs per configuration had no anomaly and asked
+  reviewers to look for more left-out situations in all three `with_skill`
+  runs and no `without_skill` run, while no `with_skill` run met the case's
+  expectation to say who chose each restriction and two of three missed the
+  one to offer each kept restriction as an option. The effect over the
+  previous text is unproven: the single-run diagnostics on the two texts used
+  different versions of the case.
 - vibe-orchestrate: the external-delegation helpers start under `python3 -I`
   by loading their shared module from the script's own directory, refusing a
   copy loaded from anywhere else, and `--help` describes every flag, each
@@ -37,31 +37,35 @@ use `[Repository] - YYYY-MM-DD`.
   renewed because the helper files changed.
 - vibe-orchestrate: the Codex delegation helper reviews a repository's
   uncommitted changes read-only with `run --review-source <repo>`: it builds a
-  disposable checkout of `HEAD` with those changes overlaid and never writes to
-  the source repository, refuses conflicted, submodule, filtered,
-  outward-symlink, or credential-like inputs, lets unrelated changes be left
-  out with `--overlay-exclude`, records a target digest for matching findings
-  to the kept tree, stops the reviewer's whole process group on timeout or
-  interrupt, and deletes or quarantines the checkout. `--print-last-message`
-  returns a successful run's final message on stdout, and a Codex run refuses
-  an artifact directory that still holds an earlier result. Verified by the
-  helpers' tests on real Git and by real Codex review runs on this
-  repository, whose `.git` and working tree stayed identical in bytes and
-  modification times.
+  disposable checkout of `HEAD` with those changes overlaid and runs no write
+  command against the source repository (on a split-index repository Git
+  may still refresh the shared index file's modification time), refuses
+  conflicted, submodule, filtered, or outward-symlink paths and untracked
+  files with credential-like names or private-key headers (tracked and staged
+  files are not scanned), lets unrelated changes be left out with
+  `--overlay-exclude`, records a digest of the reviewed checkout, stops the
+  reviewer's whole process group on timeout or interrupt, and deletes or
+  quarantines the checkout. `--print-last-message` returns a successful run's
+  final message on stdout, and a Codex run refuses an artifact directory that
+  still holds an earlier result. Verified by the helpers' tests on real Git
+  and by real Codex review runs on this repository.
 - vibe-orchestrate: on a Claude host, a review by a GPT model goes through
   the Codex helper, with `--review-source` for uncommitted changes, never
   through a plugin relay agent; when the helper fails, the coordinator records
   the failure kind, reports that no cross-vendor review was obtained, and
-  keeps working without switching transport or model. The external-delegation
-  reference gives the launch commands, the mission shape, and where the
-  review is, uses a review only from a run that reports `ok: true`, and has
-  findings rechecked on the current bytes. No user stop or question is added.
+  keeps working without silently switching transport or model. The
+  external-delegation reference gives the launch commands, the mission shape,
+  and where the review is, uses a review only from a run that reports
+  `ok: true`, and has findings rechecked on the current bytes. No user stop
+  or question is added.
   On the new routing case, single-run diagnostics with Codex `gpt-6.1-terra`
-  and Claude `sonnet` executors passed every expectation on the new text and
-  missed the failure-handling ones on the previous text; a full-suite run
-  with a Claude `opus` executor and three runs per configuration flagged one
-  candidate-below-baseline case, attributed to run variance on an expectation
-  the change does not touch.
+  and Claude `sonnet` executors passed every expectation on the new text; the
+  runs on the previous text used an earlier version of the case. A full-suite
+  run with a Claude `opus` executor and three runs per configuration, made
+  before the shared decision-records change below, kept working after a
+  helper failure in one of three `with_skill` runs and flagged one
+  candidate-below-baseline case, on splitting a large routine edit into
+  delegated units; neither result is adjudicated.
 - Shared `decision-records` block (vibe-agent-instructions, vibe-brainstorm,
   vibe-code-research, vibe-coding, vibe-commit, vibe-debug,
   vibe-goal-alignment, vibe-orchestrate, vibe-plan-execution,
@@ -83,20 +87,28 @@ use `[Repository] - YYYY-MM-DD`.
   are read under the new rules and converted, Amendments folded in, when
   their meaning next changes. At commit time a departure the record's History
   records (for a user's rule, citing that user's request) counts as
-  conforming and rewritten records are named; vibe-commit stops only for an
-  unrecorded departure from a user's rule and reports a departure from an
-  agent's default. No user stop or question is added; the record-conflict and
-  commit stops narrow.
+  conforming and rewritten records are named; for a diff on paths an accepted
+  record binds, vibe-commit stops for a departure from a user's rule unless
+  the record's History ties it to that user's request, and reports a
+  departure from an agent's default. No question is added. Against the
+  released text the record-conflict and commit stops narrow, with one
+  exception: a superseding record carried in the same commit no longer makes
+  a departure from a rule a user decided or ratified pass by itself; the
+  commit-time check now stops unless the tie to that user's request is
+  recorded, where the released text let the commit pass (protected decision:
+  the user's rule; failure scenario: an agent supersedes it on its own;
+  Approval Stop Rules condition (c)).
   Single-run diagnostics with Codex `gpt-6.1-terra` and Claude `sonnet`
-  executors failed the new record-maintenance expectations of the extended
-  planning, writing, and commit cases on the previous text and passed them on
-  the new text; full-suite runs of those three suites with a Claude `opus`
-  executor and three runs per configuration had no anomaly and passed the
-  planning and writing expectations in all three `with_skill` runs and none
-  without the skill, and the commit-departure one in two of three. Record
-  numbering cases in five other dependents kept their decision-record
-  expectations after the change; the other dependents' full suites were not
-  run.
+  executors passed the new record-maintenance expectations of the extended
+  planning, writing, and commit cases on the new text; the runs on the
+  previous text used earlier wordings of those expectations. Full-suite runs
+  of those three suites with a Claude `opus` executor and three runs per
+  configuration had no anomaly and passed the planning and writing
+  expectations in all three `with_skill` runs and none without the skill, and
+  the commit-departure one in two of three. Record-numbering cases in five
+  other dependents were run only on an earlier draft of this wording; none of
+  the other eleven dependents has a full-suite run on the committed text
+  (vibe-orchestrate's predates this change).
 
 ## [vibe-coding 6.3.0] - 2026-12-01
 
