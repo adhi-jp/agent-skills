@@ -1,6 +1,6 @@
 # Eval Quality and Proof
 
-Read this reference before changing eval prompts, assertions, fixtures, or suite coverage, and before interpreting a benchmark or reporting a rerun-dependent quality claim.
+Read this reference before changing eval prompts, assertions, fixtures, or suite coverage, and before interpreting a benchmark, citing a run as closing evidence, or reporting a rerun-dependent quality claim.
 
 ## Suite Design
 
@@ -98,9 +98,26 @@ a case barely matters.
   state; until the affected suite runs again after an edit, label the edit's
   effect `Unproven`. Rerunning unrelated suites does not replace that missing
   closing run.
+- When one change alters text delivered to several suites, its closing set is
+  every suite whose delivered bytes change, not only the suites whose cases
+  were edited or that happened to run. When you ask for run authorization,
+  name that set in that request instead of asking about it separately; run
+  what is authorized and report each suite not run `Unproven`. Do not report
+  the change closed while a suite in the set lacks closing evidence, and do
+  not trim the set or accept its risk on the user's behalf.
 - `source_fixtures.dirty` means the run measured working-tree bytes. It is not
   clean-source proof, and committing the fixtures afterward does not clean it
   retroactively.
+- Before a commit, report, or changelog line cites a run as closing evidence,
+  compare the delivered files' paths and hashes that each of its runs recorded
+  in `run.json`, and the suite digest the iteration recorded, with the bytes
+  the claim covers: those being committed, or the working tree a report
+  describes. On a mismatch or a missing record, the run is not closing
+  evidence for those bytes.
+- Keep the artifacts of an unchanged-text run that a claim needs to be
+  checked, its `benchmark.json`, `run.json`, and any outputs used to adjudicate
+  it, while any claim cites its result, and report a comparison whose base-run
+  artifacts are gone as not retained.
 - While a case contract is still changing, use an authorized `--eval-id`
   diagnostic with the requested configs (both by default); it is non-closing.
   Then freeze the skill, prompts, assertions, fixtures, and proof path and run

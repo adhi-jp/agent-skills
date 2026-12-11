@@ -105,8 +105,15 @@ with a replacement eval or an explicit accepted loss of discrimination.
 An improvement report from earlier work is evidence, not a change list.
 Accept, narrow, park, or reject each proposal on its own; a proposal without
 a demonstrated failure that a capable agent actually makes is not accepted
-because the report is confident. Apply the contract value test per proposal,
-and prefer editing or replacing an existing rule to adding one. An addition
+because the report is confident. Before parking, narrowing, or rejecting one
+because its evidence is thin, a rule already covers it, or no harm was seen,
+check in the material you can reach whether the failure recurred after the
+report, what it cost the user, and whether any covering rule reaches the actor
+that failed: a rule covers a failure only as text that actor loads or a
+contract it receives, not as a reference it never opens. State the disposition
+yourself with that evidence and its limits, and name any missing evidence
+instead of asking for it. Apply the contract value test per proposal, and
+prefer editing or replacing an existing rule to adding one. An addition
 to an always-loaded file names what it replaces or deletes, or cites the
 evidence that no existing rule covers the failure; a batch of proposals that
 only adds is itself a signal to consolidate first. Report back which
@@ -143,8 +150,10 @@ rule's trigger, find the situations the new trigger does not reach that work
 against a goal the user stated. In the proposal and any review or approval
 request, name them or say you found none, and say who chose each restriction
 the new trigger keeps or adds, your own included (for one carried over, say
-so); ask reviewers to look for more. Drop any restriction you or a reviewer
-chose unless the user picks it from options in a request already being made.
+so; credit one to the user only if the user explicitly set it, and treat any
+you infer from the user's goal as your own); ask reviewers to look for more.
+Drop any restriction you or a reviewer chose unless the user picks it from
+options in a request already being made.
 
 `SKILL.md` size is a quality surface: every always-loaded word costs salience
 and eval tokens. Move conditional detail out when it hides activation, scope,
@@ -170,8 +179,9 @@ post-edit run, report the behavioral effect `Unproven`.
 ## Eval Quality And Proof
 
 Read `references/eval-quality-and-proof.md` before changing eval prompts,
-assertions, fixtures, or suite coverage, and before interpreting a benchmark
-or deciding on a rerun. Validate, run, grade, and report evals only through
+assertions, fixtures, or suite coverage, and before interpreting a benchmark,
+deciding on a rerun, or citing a run as closing evidence. Validate, run,
+grade, and report evals only through
 `skills/skill-eval/scripts/eval_runner.py` as the `skill-eval` skill defines.
 Always:
 
@@ -205,5 +215,7 @@ Before reporting a tracked change complete:
 2. Confirm the cited proof ran after the last relevant edit, or state the
    exact absence status (`evals not run`, `Unproven`, or equivalent).
 3. Keep changelog text to the final durable behavior, validation, and honest
-   proof status; iteration ledgers, intermediate scores, failed hypotheses,
-   and local run directories stay out.
+   proof status, including any targeted behavior of a new or changed rule that
+   the closing run still did not show (as status, not per-case scores);
+   iteration ledgers, intermediate scores, failed hypotheses, and local run
+   directories stay out.

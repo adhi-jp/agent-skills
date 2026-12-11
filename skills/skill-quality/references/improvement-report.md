@@ -22,7 +22,15 @@ For each failure state what happened, what the agent read or was told at the
 moment of the decision, what it should have done instead, and the evidence
 (transcript, command output, sizes, counts). Name the smallest surface that
 owns it: one package, one phase, one file. A failure without evidence, or one
-a capable agent would not repeat, is not a failure to fix.
+a capable agent would not repeat, is not a failure to fix. When an intake
+would park, narrow, or reject a proposal as thinly evidenced, already covered,
+or harmless, use the evidence the report supplies first; for what it leaves
+open, a recurrence check is a bounded search of the material you can reach for
+the failure's signature after the report, and a cost check counts the user's
+lost time, machine load, and corrections the user had to make. A report that
+evidences one occurrence has not sized the problem; a bounded search that finds
+no recurrence is a limit to state, not by itself a reason to park, and a
+demonstrated failure with a material cost is not parked for being rare.
 
 Give each count its population and each frequency claim its denominator. Keep
 apart that a message was written, that it was delivered, and that the user saw

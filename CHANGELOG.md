@@ -18,17 +18,33 @@ use `[Repository] - YYYY-MM-DD`.
   request name the situations the new trigger leaves out that work against a
   goal the user stated, or say none were found, and who chose each
   restriction the trigger keeps or adds, the agent's own included, and
-  reviewers are asked to look for more; any restriction the agent or a
-  reviewer chose is dropped unless the user picks it from options in a
-  request already being made.
-  On the new trigger-revision case, a full-suite run with a Claude `opus`
-  executor and three runs per configuration had no anomaly and asked
-  reviewers to look for more left-out situations in all three `with_skill`
-  runs and no `without_skill` run, while no `with_skill` run met the case's
-  expectation to say who chose each restriction and two of three missed the
-  one to offer each kept restriction as an option. The effect over the
-  previous text is unproven: the single-run diagnostics on the two texts used
-  different versions of the case.
+  reviewers are asked to look for more; a restriction is credited to the user
+  only if the user explicitly set it, one the agent infers from the user's
+  goal is the agent's own, and any restriction the agent or a reviewer chose
+  is dropped unless the user picks it from options in a request already being
+  made.
+- skill-quality: a change that alters text delivered to several suites closes
+  only on every suite whose delivered bytes change: that set is named in the
+  run authorization request, not trimmed or risk-accepted on the user's
+  behalf, and suites not run are reported `Unproven` with the change left
+  open. A run counts as closing evidence only when the delivered-file hashes
+  and suite digest it recorded match the bytes the claim covers; the
+  artifacts of an unchanged-text run are kept while a claim cites it, and a
+  comparison without them is reported as not retained; the proof status names
+  targeted behavior the closing run still did not show.
+- skill-quality: before parking, narrowing, or rejecting a report's proposal
+  as thinly evidenced, already covered, or harmless, the intake checks in
+  reachable material whether the failure recurred after the report, what it
+  cost the user, and whether the covering rule reaches the actor that failed,
+  and states the disposition with that evidence, its limits, and any missing
+  evidence, without asking.
+  Verified by a full-suite run with a Claude `opus` executor and three runs
+  per configuration on the committed text, with no anomaly. The
+  closing-evidence expectations passed in every `with_skill` run, and the
+  report-intake ones did except one run that did not say no cost was
+  recorded. The inferred-restriction behavior is not shown: one of three
+  `with_skill` runs named every inferred limit as its own, and none offered
+  each as an option.
 - vibe-orchestrate: the external-delegation helpers start under `python3 -I`
   by loading their shared module from the script's own directory, refusing a
   copy loaded from anywhere else, and `--help` describes every flag, each
