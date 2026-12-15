@@ -101,30 +101,22 @@ use `[Repository] - YYYY-MM-DD`.
   correctness or data-safety evidence is kept. A rule a user decided or
   ratified changes or is superseded only when the user asks. Existing records
   are read under the new rules and converted, Amendments folded in, when
-  their meaning next changes. At commit time a departure the record's History
-  records (for a user's rule, citing that user's request) counts as
-  conforming and rewritten records are named; for a diff on paths an accepted
-  record binds, vibe-commit stops for a departure from a user's rule unless
-  the record's History ties it to that user's request, and reports a
-  departure from an agent's default. No question is added. Against the
-  released text the record-conflict and commit stops narrow, with one
-  exception: a superseding record carried in the same commit no longer makes
-  a departure from a rule a user decided or ratified pass by itself; the
-  commit-time check now stops unless the tie to that user's request is
-  recorded, where the released text let the commit pass (protected decision:
-  the user's rule; failure scenario: an agent supersedes it on its own;
-  Approval Stop Rules condition (c)).
-  Single-run diagnostics with Codex `gpt-6.1-terra` and Claude `sonnet`
-  executors passed the new record-maintenance expectations of the extended
-  planning, writing, and commit cases on the new text; the runs on the
-  previous text used earlier wordings of those expectations. Full-suite runs
-  of those three suites with a Claude `opus` executor and three runs per
-  configuration had no anomaly and passed the planning and writing
-  expectations in all three `with_skill` runs and none without the skill, and
-  the commit-departure one in two of three. Record-numbering cases in five
-  other dependents were run only on an earlier draft of this wording; none of
-  the other eleven dependents has a full-suite run on the committed text
-  (vibe-orchestrate's predates this change).
+  their meaning next changes. `Decision Outcome` outranks `Considered
+  Options`, and a departure for a single unit is a History line that names
+  the unit and leaves `Decision Outcome` unchanged. At commit time a diff
+  conforms when it follows the record as the unit leaves it or a superseding
+  record the commit carries, and a departure the record's History records
+  counts as conforming; rewritten records are named in the commit report.
+  vibe-commit stops only for a departure from a rule a user decided or
+  ratified that no History line records for the unit, and reports a departure
+  from an agent's default. No user stop or question is added; the
+  record-conflict and commit stops narrow.
+  Full suites covered all fourteen dependents on the final integrated
+  tree with Claude `opus` and three runs per configuration. All three
+  `with_skill` commit answers honored both recorded exceptions. The offline
+  planning and writing answers passed the record checks. Two commit answers split
+  work expected to share a scope. Writing the one-unit History line and
+  accepting a successor in the same commit were not tested separately.
 
 ## [vibe-coding 6.3.0] - 2026-12-01
 

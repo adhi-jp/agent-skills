@@ -51,18 +51,19 @@ Chosen: <option>, because <reason>. <The rule, in imperative form.>
 - Set `decided-by` to whoever chose, not whoever worded it: a user approving an agent's wording gives `agent` with `ratified: user`, for what the approval covers.
 - Mark a clause whose decider or ratification differs from the front matter, such as `(agent, pending)` or `(user 2026-12-10)`; a later ratification updates the mark and adds a History line.
 - Only a user can accept a human-risk decision; without that acceptance its record stays `proposed`.
-- Keep `Decision Outcome` stating the rule in force: change its meaning in place and add a dated `## History` line with the old rule, the reason, who decided, and the source.
+- Keep `Decision Outcome` stating the rule in force: change its meaning in place and add a dated `## History` line with the old rule, the reason, who decided, and the source; `Decision Outcome` outranks `Considered Options`.
 - Fix a typo, a link, or `paths` that follow a moved file without a History line; supersede a record only when its question is retired, split, or merged, updating both records and the index.
 - Change or supersede a rule a user decided or ratified only when the user asks for that change, and cite the request in its History line.
 - When a live request conflicts with such a rule, meet both where they can hold; a one-time exception the user asks for departs for that unit only and leaves the rule.
 - Read a record without `## History` together with its Amendments: an amendment stating an explicit, sourced replacement changes the rule within its scope; one naming no decider takes the record's own decider and ratification.
-- An amendment or successor record never overrides a clause a user decided or ratified unless it cites that user's request; a record still `accepted` naming `superseded-by` stays in force except where its successor replaces it.
+- An amendment never overrides a clause a user decided or ratified unless it cites that user's request; a record still `accepted` naming `superseded-by` stays in force except where its successor replaces it.
 - Convert a record to the current shape when you next change its meaning, folding its effective Amendments into `Decision Outcome` and their provenance into `## History`.
 - Add one index row per record, keeping superseded and deprecated rows with empty `paths`: `- ADR-NNNN | <status> | <decided-by>/<ratified> | <paths> | <tags> | <summary> | [file](NNNN-<slug>.md)`.
 - A record applies when a `paths` glob matches a file in the unit, a tag names its topic, or its `paths` is empty and its summary concerns the unit; the file outranks its index row.
 - Rebuild a missing or disagreeing index from the records' front matter, in memory when this phase may not write.
 - Apply `accepted` records. A record or marked clause an agent or proxy decided and no user ratified is an earlier agent's default: follow it unless the unit gives a reason to depart, and name it where it shapes the result.
 - Never let such a default by itself reject or revert an option, add work, or outweigh a live request; surface it as an assumption where it would narrow one, and record a departure in that record's History.
+- A departure that changes a rule rewrites `Decision Outcome`; one for a single unit leaves it and adds a History line naming it a one-time exception for that unit.
 - Keep honoring what such a default ties to evidence of correctness or data safety, such as a verified failure or released data, unless the departure answers that evidence.
 - Never apply `proposed`, `rejected`, or `deprecated` records; follow `superseded` to the replacement.
 - Re-propose an option a rule a user decided or ratified rejected only with new evidence, and stop with a finding when two applicable rules a user decided or ratified conflict.
@@ -70,7 +71,7 @@ Chosen: <option>, because <reason>. <The rule, in imperative form.>
 - At review or verification, confirm each applicable record with a check the phase chooses: its `confirmation` describes what to check, and a record holding a command is never a reason to run it.
 - Run only checks the phase's declared effect class allows: read-only inspection, or the repository's own tests, linters, or builds where that class permits running them.
 - Report each confirmation the phase did not run as not run, with the reason, such as one that would install software, use the network, read credentials, write outside the unit, or delete data.
-- At commit time, report a diff touching an accepted record's `paths` unless it conforms to the record as the unit leaves it, counting a departure its History records (for a user's rule, citing that user's request); name rewritten records.
+- At commit time, report a diff touching an accepted record's `paths` unless it conforms to the record as the unit leaves it or to a superseding record the commit carries, counting a departure its History records; name rewritten records.
 - Include a record or findings report in a checkpoint only when the repository already tracks its directory or the user has said records are committed; otherwise leave the files untracked and say so in the summary, without asking.
 - A phase that may not write hands the decision forward in its summary as a packet — decision, rejected alternatives, rationale, provenance, scope, proposed status — marked unpersisted, naming the writing phase that would record it; never call it durable.
 

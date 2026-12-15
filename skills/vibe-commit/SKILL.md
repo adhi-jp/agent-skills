@@ -169,10 +169,13 @@ deeper on the judgment calls.
    proven paths) and map every material concern to the proposed type, scope,
    outcome, body coverage, and one-commit or split decision. Source drift
    requires reconciliation again. If an accepted decision record binds the
-   changed path, stop for the user to resolve a departure from a rule a user
-   decided or ratified that its History does not tie to that user's request;
-   report a departure from an agent's default and hand its History update
-   forward.
+   changed path, judge the diff against the records as the staged commit
+   leaves them, a superseding record it carries included. Stop for the user to
+   resolve a departure from a rule a user decided or ratified that no History
+   line records for this unit. A departure a History line records for this
+   unit passes without a check of who asked for it: name that record in the
+   commit report instead. Report a departure from an agent's default and hand
+   its History update forward.
 8. **Fold or add.** Fold a fix for an earlier commit's own defect into that
    commit when it is eligible; a change that replaces or undoes what that
    commit introduced counts as such a fix. Amend it if it is HEAD; if it is
