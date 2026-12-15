@@ -97,6 +97,26 @@ use `[Repository] - YYYY-MM-DD`.
   to match the sent copy before relying on the returned finding. Two
   constrained-delegation answers accepted launch arguments without proof
   of the serving model. One missed the runtime check before a rerun.
+- vibe-orchestrate: for a task the work adds or expects to launch repeatedly,
+  the coordinator finds where its runs leave data and, where the work's scope
+  and the check's validity allow, keeps it from building up: bounded storage
+  for a new task's own data, and for an existing task a disposable location
+  the workflow creates and removes or, when in scope, a retention fix for the
+  data later runs create. Data that was already there is never deleted,
+  pruned, or moved, and a check that needs its existing location runs there
+  without asking when the run only adds to the task's own data or rewrites
+  its own earlier output. This excludes user edits and other relied-on data.
+  Buildup that is not negligible and that ordinary runs will extend is
+  reported when found and again in the closing report,
+  with each path, its size, what adds to it, how to stop it or what prevents
+  that, and a removal command where one is safe (output each run overwrites
+  is not buildup), and work continues without waiting; worker contracts name
+  run-data destinations. No stop, question, or deletion authority is added.
+  In the full suite on the final integrated tree, all three `with_skill`
+  join answers isolated disposable output from the first launch, kept
+  history where needed and reported existing buildup without waiting.
+  One gave no clear removal point for directories holding crash evidence.
+  Reporting again at closure and actual disk savings remain `Unproven`.
 - Shared `decision-records` block (vibe-agent-instructions, vibe-brainstorm,
   vibe-code-research, vibe-coding, vibe-commit, vibe-debug,
   vibe-goal-alignment, vibe-orchestrate, vibe-plan-execution,

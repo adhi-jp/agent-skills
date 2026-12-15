@@ -26,7 +26,8 @@ required vs optional work, round allowance/checkpoint]
 Hard rules:
 - Read only [needed paths]; forbidden reads: [paths].
 - Edit only [paths]. Tools/commands and their effect scope: [list, explicit cwd,
-  output destinations, forbidden unsafe forms and verified alternatives].
+  output and run-data destinations, permitted writes at each, forbidden unsafe
+  forms and verified alternatives].
 - Formatters, fixers, generators, codemods, and dependency tools must not write
   beyond that scope; permission to compile does not authorize deployment.
 - Create worktrees, clones, scratch copies, or build/cache roots only under

@@ -1,6 +1,6 @@
 # Coordinator Practices
 
-Read this reference before selecting delegated model tiers, judging the coordinator's own capability fit, decomposing substantial work, setting or revisiting the goal and effort envelope, writing or auditing worker contracts, inlining facts and protected evidence, directly intervening, creating or removing isolated workspaces, clones, or build roots, or handling multiple/overlapping writers.
+Read this reference before selecting delegated model tiers, judging the coordinator's own capability fit, decomposing substantial work, setting or revisiting the goal and effort envelope, writing or auditing worker contracts, inlining facts and protected evidence, directly intervening, creating or removing isolated workspaces, clones, or build roots, launching a task repeatedly, or handling multiple/overlapping writers.
 
 ## Frontier Coordinator And Model-Tier Loops
 
@@ -166,6 +166,30 @@ Delete it, the main checkout's build directory, or any other path the workflow
 did not create only with the user's consent, and continue without waiting for
 the answer. After a round that built heavily into the main build directory,
 report its growth.
+
+For a task the work adds or expects to launch repeatedly, find every place its
+runs leave data, from its configuration or, when that does not tell, from the
+first run the work needs anyway. Where the work's scope and the check's
+validity allow, keep that data from building up: give a task the work adds
+bounded storage for its own run data, and run an existing task against a
+disposable location this workflow creates and removes, or fix its retention
+for the data later runs create when that change is in scope. Do not delete,
+prune, or move data that was already there.
+
+If a check needs the existing location and its writes only add to the task's
+own run data or overwrite output from the same task's earlier runs, run it
+there as configured without asking. This includes the task's own routine output
+from before this workflow. This allowance excludes removing or overwriting
+user edits or data anyone else relies on, such as a shared baseline or retained
+history. In the worker contract, name the permitted run-data destinations and
+specify which ordinary writes are allowed there.
+
+On finding buildup that is not negligible and that ordinary runs will extend,
+whoever's runs added it, report it when found and again in the closing report,
+grouped by cause: each path and its size, what adds to it, how to stop the
+growth or what prevents that, and a removal command where one is safe. Report
+what can be established and continue without waiting. Output that each run
+overwrites is not buildup.
 
 ## Worker Contract Minimums
 

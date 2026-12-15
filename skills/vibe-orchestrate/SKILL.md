@@ -149,17 +149,17 @@ safe and separable from unrelated working-tree changes.
    non-text outputs.
 2. For substantial work, read `references/coordinator-practices.md` to choose
    the work graph, capability fit, effort envelope, writer isolation, and the
-   disk footprint of isolated workspaces and build roots. Before creating a
-   second build root, measure one and project the peak against the volume's
-   free space. On a disk that does not return freed space to its host, such as
-   a WSL2 virtual disk, reuse a finished unit's build root instead of creating
-   one while another the workflow created is in use, unless the user has stated
-   a disk budget the projected peak fits; record the choice in the join report.
-   Keep the immediate blocker local unless delegation is the safest next step;
-   parallelize independent, separately verifiable units, not tightly coupled
-   decisions or files. Settle size versus difficulty from a bounded read-only
-   inspection of code, tests, tree, and dependencies before the first write
-   round and again at each join; when a load-bearing judgment exceeds this
+   disk footprint of isolated workspaces, build roots, and repeated runs. Before
+   creating a second build root, measure one and project the peak against the
+   volume's free space. On a disk that does not return freed space to its host,
+   such as a WSL2 virtual disk, reuse a finished unit's build root instead of
+   creating one while another the workflow created is in use, unless the user
+   has stated a disk budget the projected peak fits; record the choice in the
+   join report. Keep the immediate blocker local unless delegation is the safest
+   next step; parallelize independent, separately verifiable units, not tightly
+   coupled decisions or files. Settle size versus difficulty from a bounded
+   read-only inspection of code, tests, tree, and dependencies before the first
+   write round and again at each join; when a load-bearing judgment exceeds this
    seat, stop and hand off instead of continuing. User instructions on
    delegation, model mix, or cross-vendor review set how work is done, not how
    much is built; a repair's envelope plans one external pass at the design
@@ -242,14 +242,15 @@ safe and separable from unrelated working-tree changes.
    retain one whose contents are unreconciled and report why instead of asking.
    Never delete the main checkout's build directory, a build-output root a
    change orphaned, or any other path the workflow did not create without the
-   user's consent: report each one found reclaimable with its size and removal
-   command, and continue without waiting for an answer. Before closing, or
-   stopping on a blocker, stop what the work started and put back what it
-   changed in the user's runtime environment, even when the user allowed the
-   change. Leave one in place when the user asked to keep it, someone else may
-   now use or has changed it, or putting it back needs consent the work does
-   not hold, and name each one left in the report's first lines with its
-   effect on normal use and how to undo it.
+   user's consent: report each one found reclaimable, and buildup ordinary
+   runs will extend, with size, cause, and any safe removal command, and
+   continue without waiting for an answer. Before closing, or stopping on a
+   blocker, stop what the work started and put back what it changed in the
+   user's runtime environment, even when the user allowed the change. Leave
+   one in place when the user asked to keep it, someone else may now use or
+   has changed it, or putting it back needs consent the work does not hold,
+   and name each one left in the report's first lines with its effect on
+   normal use and how to undo it.
 
 Read only the references needed for the current step. For direct coordinator
 edits, consult `references/coordinator-practices.md` under Direct Coordinator
