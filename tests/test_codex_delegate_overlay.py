@@ -1253,3 +1253,536 @@ def test_review_source_needs_a_new_artifact_dir_and_outside_codex_home(harness: 
         assert completed.returncode == 0, completed.stdout + completed.stderr
         assert receipt_of(artifact)["ok"] is True
     assert snapshot(src) == before
+
+
+def in_process_env(monkeypatch, env: dict[str, str]) -> None:
+    """Make os.environ exactly env for an in-process call of the helper's Git code."""
+    for name in list(os.environ):
+        monkeypatch.delenv(name)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+
+
+def marker_script(path: Path, marker: Path, status: int = 1) -> Path:
+    """A hook that records each run; an fsmonitor hook exits 1 so Git ignores its answer."""
+    path.write_text(f"#!/bin/sh\necho ran >> '{marker}'\nexit {status}\n", encoding="utf-8")
+    path.chmod(0o755)
+    return path
+
+
+def file_sha256(path: Path) -> str:
+    """Hash a file's bytes, as `sha256sum` would for a caller checking the receipt."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize("case", ["staged", "force-added-ignored"])
+def test_new_index_files_with_credential_like_names_are_refused(harness: Harness, case: str):
+    env = harness.env
+    src = clean_repo(env, harness.root / f"new-in-index-{case}")
+    if case == "staged":
+        name = "server.pem"
+        (src / name).write_text("STAGED-PEM-CONTENT\n")
+        git(env, src, "add", name)
+    else:
+        name = ".env"
+        (src / ".gitignore").write_text(".env\n")
+        git(env, src, "add", ".gitignore")
+        git(env, src, "commit", "-q", "-m", "ignore .env")
+        (src / name).write_text("API_TOKEN=FORCE-ADDED-CONTENT\n")
+        git(env, src, "add", "-f", name)
+    assert git(env, src, "diff", "--cached", "--name-status", "HEAD").split() == ["A", name]
+    before = snapshot(src)
+    completed, artifact = harness.review(f"new-in-index-{case}", src)
+    assert completed.returncode == 2, completed.stdout + completed.stderr
+    receipt = receipt_of(artifact)
+    assert receipt["failure_kind"] == "review_source_sensitive"
+    assert receipt["review_source"]["sensitive_paths"] == [
+        {"path": name, "match": "credential-like name"}
+    ]
+    assert "new files" in receipt["reason"] and name in receipt["reason"]
+    assert not os.path.lexists(artifact / "checkout")
+    assert_absent_everywhere(["STAGED-PEM-CONTENT", "FORCE-ADDED-CONTENT"], completed, artifact)
+    assert snapshot(src) == before
+
+
+def test_private_key_header_after_the_first_4_kib_is_refused(harness: Harness):
+    src = clean_repo(harness.env, harness.root / "late-key")
+    padding = "x" * 5000 + "\n"
+    (src / "notes.txt").write_text(padding + "-----BEGIN OPENSSH PRIVATE KEY-----\nLATE-KEY-BODY\n")
+    before = snapshot(src)
+    completed, artifact = harness.review("late-key", src)
+    assert completed.returncode == 2, completed.stdout + completed.stderr
+    receipt = receipt_of(artifact)
+    assert receipt["failure_kind"] == "review_source_sensitive"
+    assert receipt["review_source"]["sensitive_paths"] == [
+        {"path": "notes.txt", "match": "private key header"}
+    ]
+    assert not os.path.lexists(artifact / "checkout")
+    assert_absent_everywhere(["LATE-KEY-BODY"], completed, artifact)
+    assert snapshot(src) == before
+
+
+def test_private_key_header_scan_reads_through_the_end(tmp_path: Path):
+    chunk = 1024 * 1024
+    header = b"-----BEGIN RSA PRIVATE KEY-----"
+    cases = {
+        "straddles-read-chunk": (b"x" * (chunk - 10) + header + b"\n", True),
+        "at-end-without-newline": (b"y" * (3 * chunk) + header, True),
+        "long-run-across-chunks": (
+            b"z" * (chunk - 20) + b"-----BEGIN " + b"A " * chunk + b"PRIVATE KEY-----", True
+        ),
+        "public-key": (b"x" * (chunk - 10) + b"-----BEGIN RSA PUBLIC KEY-----\n", False),
+        "unfinished": (b"x" * (chunk - 10) + b"-----BEGIN RSA PRIVATE KEY----", False),
+    }
+    for name, (payload, expected) in cases.items():
+        (tmp_path / name).write_bytes(payload)
+        assert M.has_private_key_header(tmp_path, name) is expected, name
+
+
+def test_modified_tracked_credential_file_is_still_overlaid(harness: Harness):
+    env = harness.env
+    src = clean_repo(env, harness.root / "tracked-key")
+    (src / "deploy.key").write_text("placeholder\n")
+    git(env, src, "add", "deploy.key")
+    git(env, src, "commit", "-q", "-m", "tracked key file")
+    changed = "-----BEGIN RSA PRIVATE KEY-----\nrotated\n"
+    (src / "deploy.key").write_text(changed)
+    tree = harness.root / "tracked-key-tree"
+    completed, artifact = harness.review(
+        "tracked-key", src, fake={"FAKE_CODEX_TREE_CAPTURE": str(tree)}
+    )
+    receipt = receipt_of(artifact)
+    assert completed.returncode == 0, json.dumps(receipt)
+    overlaid = {item["path"]: item["status"] for item in receipt["review_source"]["overlaid_paths"]}
+    assert overlaid == {"deploy.key": "M"}
+    assert "sensitive_paths" not in receipt["review_source"]
+    assert (tree / "deploy.key").read_text() == changed
+
+
+def git_dir_files(repo: Path) -> list[Path]:
+    return [
+        Path(dirpath) / name
+        for dirpath, _dirs, files in os.walk(repo / ".git")
+        for name in files
+    ]
+
+
+def test_built_checkout_has_no_reflog_remote_ref_or_remote_config(harness: Harness, monkeypatch):
+    src = make_source(harness.env, harness.root)
+    pinned = git(harness.env, src, "rev-parse", "HEAD").strip()
+    location = str(src.resolve()).encode()
+    # Control: the same clone flags under a plain environment leave a reflog naming the source.
+    control = harness.root / "control-clone"
+    git(
+        harness.env, harness.root, "clone", "-q", "--no-local", "--depth", "1", "--no-tags",
+        "--single-branch", src.resolve().as_uri(), str(control),
+    )
+    assert location in (control / ".git" / "logs" / "HEAD").read_bytes()
+    assert os.path.lexists(control / ".git" / "refs" / "remotes" / "origin" / "HEAD")
+
+    checkout = harness.root / "built" / "checkout"
+    checkout.parent.mkdir()
+    in_process_env(monkeypatch, harness.env)
+    stage, reason = M.build_review_checkout(src.resolve(), checkout, pinned)
+    assert stage is None, reason
+    git_dir = checkout / ".git"
+    assert not os.path.lexists(git_dir / "logs")
+    assert [path for path in git_dir_files(checkout) if "remotes" in path.parts] == []
+    packed = git_dir / "packed-refs"
+    if packed.exists():
+        assert b"refs/remotes/" not in packed.read_bytes()
+    assert b"remote" not in (git_dir / "config").read_bytes().lower()
+    assert git(harness.env, checkout, "for-each-ref", "--format=%(refname)").split() == []
+    assert [path for path in git_dir_files(checkout) if location in path.read_bytes()] == []
+    assert not os.path.lexists(checkout.parent / "git-template")
+
+
+def test_caller_git_template_dir_installs_and_runs_nothing(harness: Harness, monkeypatch):
+    root = harness.root
+    hook_marker = root / "template-hook-ran"
+    fsmonitor_marker = root / "template-fsmonitor-ran"
+    template = root / "caller-template"
+    (template / "hooks").mkdir(parents=True)
+    marker_script(template / "hooks" / "post-checkout", hook_marker, status=0)
+    fsmonitor = marker_script(root / "fsmonitor.sh", fsmonitor_marker)
+    (template / "config").write_text(f"[core]\n\tfsmonitor = {fsmonitor}\n", encoding="utf-8")
+    src = make_source(harness.env, root)
+    pinned = git(harness.env, src, "rev-parse", "HEAD").strip()
+    template_env = {**harness.env, "GIT_TEMPLATE_DIR": str(template)}
+    # Control: an ordinary clone installs both, runs the hook, and later Git runs the monitor.
+    control = root / "template-control"
+    git(template_env, root, "clone", "-q", src.as_uri(), str(control))
+    assert hook_marker.exists()
+    assert os.path.lexists(control / ".git" / "hooks" / "post-checkout")
+    git(template_env, control, "ls-files")
+    assert fsmonitor_marker.exists()
+    hook_marker.unlink()
+    fsmonitor_marker.unlink()
+
+    checkout = root / "template-built" / "checkout"
+    checkout.parent.mkdir()
+    in_process_env(monkeypatch, template_env)
+    stage, reason = M.build_review_checkout(src.resolve(), checkout, pinned)
+    assert stage is None, reason
+    assert not os.path.lexists(checkout / ".git" / "hooks")
+    assert b"fsmonitor" not in (checkout / ".git" / "config").read_bytes()
+    assert M._checkout_git(checkout, "ls-files").returncode == 0
+    assert M.git_metadata_snapshot(checkout, env=M.checkout_git_env()) is not None
+    assert not hook_marker.exists() and not fsmonitor_marker.exists()
+
+    # The shared probes get the helper's overrides from the environment it passes them.
+    git(harness.env, checkout, "config", "core.fsmonitor", str(fsmonitor))
+    assert M.git_head(checkout, env=M.checkout_git_env()) == pinned
+    assert M.git_metadata_snapshot(checkout, env=M.checkout_git_env()) is not None
+    assert not fsmonitor_marker.exists()
+    M.git_metadata_snapshot(checkout, env=harness.env)  # control: no override
+    assert fsmonitor_marker.exists()
+    fsmonitor_marker.unlink()
+
+    completed, artifact = harness.review("template", src, fake={"GIT_TEMPLATE_DIR": str(template)})
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert not hook_marker.exists() and not fsmonitor_marker.exists()
+
+
+def test_receipt_records_the_overlaid_content_identity(harness: Harness):
+    src = make_source(harness.env, harness.root)
+    completed, artifact = harness.review("identity", src)
+    receipt = receipt_of(artifact)
+    assert completed.returncode == 0, json.dumps(receipt)
+    entries = {item["path"]: item for item in receipt["review_source"]["overlaid_paths"]}
+    assert entries["modify.txt"] == {
+        "path": "modify.txt", "status": "M", "type": "file", "executable": False,
+        "sha256": file_sha256(src / "modify.txt"),
+    }
+    assert entries["tool.sh"]["executable"] is True
+    assert entries["tool.sh"]["sha256"] == file_sha256(src / "tool.sh")
+    assert entries["new-link"] == {
+        "path": "new-link", "status": "untracked", "type": "symlink", "executable": False,
+        "sha256": hashlib.sha256(b"keep.txt").hexdigest(),
+    }
+    assert entries["delete.txt"] == {
+        "path": "delete.txt", "status": "D", "type": "deleted", "executable": None, "sha256": None,
+    }
+    (src / "modify.txt").write_text("edited after the review\n", encoding="utf-8")
+    assert file_sha256(src / "modify.txt") != entries["modify.txt"]["sha256"]
+
+
+def test_checkout_is_verified_against_the_recorded_state(harness: Harness, monkeypatch, capsys):
+    src = make_source(harness.env, harness.root)
+    artifact = harness.root / "run-copied-late"
+    argv = harness.run_args(
+        artifact, "--review-source", str(src), "--mission-file", str(harness.mission())
+    )[4:]
+    original = M.apply_overlay
+
+    def edit_source_then_overlay(source, checkout, inspection):
+        (source / "modify.txt").write_text("edited before the copy\n", encoding="utf-8")
+        original(source, checkout, inspection)
+
+    monkeypatch.setattr(M, "apply_overlay", edit_source_then_overlay)
+    status, summary = run_in_process(monkeypatch, capsys, harness.env, argv)
+    assert status == 2
+    assert summary["failure_kind"] == "review_source_changed"
+    problems = receipt_of(artifact)["review_source"]["verification"]["problems"]
+    assert "checkout differs from the recorded source state: modify.txt" in problems
+    assert "source changed since enumeration: modify.txt" in problems
+
+
+def test_source_probes_never_run_a_repository_fsmonitor_hook(harness: Harness, monkeypatch):
+    src = make_source(harness.env, harness.root)
+    marker = harness.root / "source-fsmonitor-ran"
+    hook = marker_script(harness.root / "source-fsmonitor.sh", marker)
+    git(harness.env, src, "config", "core.fsmonitor", str(hook))
+    in_process_env(monkeypatch, harness.env)
+    inspection, failure_kind, reason, _details = M.inspect_review_source(src.resolve(), [])
+    assert inspection is not None, (failure_kind, reason)
+    assert not marker.exists()
+    # Control: the same probes without the override run the repository's hook.
+    monkeypatch.setattr(M, "SOURCE_GIT_CONFIG", ())
+    M.inspect_review_source(src.resolve(), [])
+    assert marker.exists()
+
+
+def test_new_untracked_file_after_enumeration_fails_as_changed(
+    harness: Harness, monkeypatch, capsys
+):
+    src = make_source(harness.env, harness.root)
+    artifact = harness.root / "run-late-file"
+    argv = harness.run_args(
+        artifact, "--review-source", str(src), "--mission-file", str(harness.mission())
+    )[4:]
+    original = M.apply_overlay
+
+    def overlay_then_add_file(source, checkout, inspection):
+        original(source, checkout, inspection)
+        (source / "late-new.txt").write_text("appeared during the copy\n", encoding="utf-8")
+
+    monkeypatch.setattr(M, "apply_overlay", overlay_then_add_file)
+    status, summary = run_in_process(monkeypatch, capsys, harness.env, argv)
+    assert status == 2
+    assert summary["failure_kind"] == "review_source_changed"
+    review = receipt_of(artifact)["review_source"]
+    assert review["verification"]["problems"] == [
+        "the source's changed paths differ from the first enumeration"
+    ]
+    assert review["checkout"]["disposition"] == "quarantined"
+
+
+def test_head_moved_to_a_same_tree_commit_fails_as_changed(harness: Harness, monkeypatch, capsys):
+    src = make_source(harness.env, harness.root)
+    pinned = git(harness.env, src, "rev-parse", "HEAD").strip()
+    artifact = harness.root / "run-head-moved"
+    argv = harness.run_args(
+        artifact, "--review-source", str(src), "--mission-file", str(harness.mission())
+    )[4:]
+    original = M.apply_overlay
+    moved: list[str] = []
+
+    def overlay_then_move_head(source, checkout, inspection):
+        original(source, checkout, inspection)
+        tree = git(harness.env, source, "rev-parse", "HEAD^{tree}").strip()
+        commit = git(
+            harness.env, source, "commit-tree", tree, "-p", "HEAD", "-m", "same tree"
+        ).strip()
+        git(harness.env, source, "update-ref", "HEAD", commit)
+        moved.append(commit)
+
+    monkeypatch.setattr(M, "apply_overlay", overlay_then_move_head)
+    status, summary = run_in_process(monkeypatch, capsys, harness.env, argv)
+    assert status == 2
+    assert summary["failure_kind"] == "review_source_changed"
+    review = receipt_of(artifact)["review_source"]
+    assert review["verification"]["problems"] == [
+        f"source HEAD moved from {pinned} to {moved[0]}"
+    ]
+
+
+def test_review_and_checkout_git_envs_disable_optional_locks(monkeypatch):
+    monkeypatch.setenv("GIT_OPTIONAL_LOCKS", "1")
+    monkeypatch.setenv("GIT_TEMPLATE_DIR", "/nonexistent/template")
+    monkeypatch.setenv("GIT_DIR", "/nonexistent/repository")
+    monkeypatch.setenv("GIT_CONFIG_KEY_7", "core.hooksPath")
+    source = M.review_git_env()
+    checkout = M.checkout_git_env()
+    assert source["GIT_OPTIONAL_LOCKS"] == "0"
+    assert checkout["GIT_OPTIONAL_LOCKS"] == "0"
+    assert "GIT_DIR" not in source
+    assert {name: value for name, value in checkout.items() if name.startswith("GIT_")} == {
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_NO_REPLACE_OBJECTS": "1",
+        "GIT_CONFIG_COUNT": "3",
+        "GIT_CONFIG_KEY_0": "core.hooksPath",
+        "GIT_CONFIG_VALUE_0": os.devnull,
+        "GIT_CONFIG_KEY_1": "core.fsmonitor",
+        "GIT_CONFIG_VALUE_1": "false",
+        "GIT_CONFIG_KEY_2": "core.logAllRefUpdates",
+        "GIT_CONFIG_VALUE_2": "false",
+    }
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_scope_violation_keeps_the_checkout_as_quarantine(harness: Harness, fail: bool):
+    src = make_source(harness.env, harness.root)
+    fake = {"FAKE_CODEX_WRITE": "1"}
+    if fail:
+        fake["FAKE_CODEX_FAIL"] = "1"
+    completed, artifact = harness.review(f"kept-{fail}", src, fake=fake)
+    assert completed.returncode == 5
+    receipt = receipt_of(artifact)
+    assert receipt["failure_kind"] == ("provider_failed" if fail else "scope_violation")
+    assert receipt["change_manifest"]["scope_ok"] is False
+    checkout = receipt["review_source"]["checkout"]
+    assert checkout["disposition"] == "quarantined"
+    assert "scope check failed" in checkout["reason"]
+    assert not os.path.lexists(artifact / "checkout")
+    kept = artifact / "checkout.quarantine"
+    assert (kept / "review-notes.txt").read_text() == "written by the reviewer\n"
+    assert (kept / "modify.txt").read_text() == "after\n"
+
+
+@pytest.mark.parametrize("edited", [True, False])
+def test_file_tracked_only_by_a_replacement_head_is_new_and_scanned(harness: Harness, edited: bool):
+    env = harness.env
+    src = clean_repo(env, harness.root / f"replaced-{edited}")
+    real_head = git(env, src, "rev-parse", "HEAD").strip()
+    (src / "server.pem").write_text("REPLACED-PEM-ONE\n")
+    git(env, src, "add", "server.pem")
+    tree = git(env, src, "write-tree").strip()
+    replacement = git(env, src, "commit-tree", tree, "-m", "replacement").strip()
+    git(env, src, "replace", real_head, replacement)
+    if edited:
+        (src / "server.pem").write_text("REPLACED-PEM-TWO\n")
+    # Control: with replace refs honored, Git hides that the real HEAD lacks the file.
+    assert git(env, src, "diff", "--name-status", "HEAD").split() == (
+        ["M", "server.pem"] if edited else []
+    )
+    no_replace = {**env, "GIT_NO_REPLACE_OBJECTS": "1"}
+    assert git(no_replace, src, "diff", "--name-status", "HEAD").split() == ["A", "server.pem"]
+    before = snapshot(src)
+    completed, artifact = harness.review(f"replaced-{edited}", src)
+    assert completed.returncode == 2, completed.stdout + completed.stderr
+    receipt = receipt_of(artifact)
+    assert receipt["failure_kind"] == "review_source_sensitive"
+    assert receipt["review_source"]["pinned_head"] == real_head
+    assert receipt["review_source"]["sensitive_paths"] == [
+        {"path": "server.pem", "match": "credential-like name"}
+    ]
+    assert not os.path.lexists(artifact / "checkout")
+    assert_absent_everywhere(["REPLACED-PEM-ONE", "REPLACED-PEM-TWO"], completed, artifact)
+    assert snapshot(src) == before
+
+
+def test_inherited_git_trace_writes_nothing_into_the_source(harness: Harness, monkeypatch):
+    src = make_source(harness.env, harness.root)
+    trace = src / ".git" / "inherited-trace.log"
+    trace2 = src / ".git" / "inherited-trace2.json"
+    traces = {"GIT_TRACE": str(trace), "GIT_TRACE2_EVENT": str(trace2)}
+    in_process_env(monkeypatch, {**harness.env, **traces})
+    inspection, failure_kind, reason, _details = M.inspect_review_source(src.resolve(), [])
+    assert inspection is not None, (failure_kind, reason)
+    assert not os.path.lexists(trace) and not os.path.lexists(trace2)
+    # Control: the same probes with the inherited variables passed through write there.
+    real_env = M.review_git_env
+    monkeypatch.setattr(M, "review_git_env", lambda: {**real_env(), **traces})
+    M.inspect_review_source(src.resolve(), [])
+    assert trace.exists() and trace2.exists()
+
+
+def test_configured_trace2_targets_write_nothing_into_the_source(harness: Harness, monkeypatch):
+    src = make_source(harness.env, harness.root)
+    git_dir = src / ".git"
+    targets = {
+        "eventTarget": git_dir / "t2-event.json",
+        "normalTarget": git_dir / "t2-normal.log",
+        "perfTarget": git_dir / "t2-perf.log",
+    }
+    config = harness.root / "trace2-gitconfig"
+    config.write_text(
+        Path(harness.env["GIT_CONFIG_GLOBAL"]).read_text(encoding="utf-8") + "[trace2]\n"
+        + "".join(f"\t{key} = {path}\n" for key, path in targets.items()),
+        encoding="utf-8",
+    )
+    caller = {**harness.env, "GIT_CONFIG_GLOBAL": str(config), "GIT_TRACE2_EVENT": "0"}
+    in_process_env(monkeypatch, caller)
+    inspection, failure_kind, reason, _details = M.inspect_review_source(src.resolve(), [])
+    assert inspection is not None, (failure_kind, reason)
+    assert [path for path in targets.values() if os.path.lexists(path)] == []
+    # Control: without the helper's =0 settings (the caller's own GIT_TRACE2_EVENT=0 is
+    # dropped with the other inherited trace variables), the configured targets are written.
+    real_env = M.review_git_env
+    disabled = ("GIT_TRACE2", "GIT_TRACE2_EVENT", "GIT_TRACE2_PERF")
+    monkeypatch.setattr(
+        M, "review_git_env",
+        lambda: {name: value for name, value in real_env().items() if name not in disabled},
+    )
+    M.inspect_review_source(src.resolve(), [])
+    assert all(path.exists() for path in targets.values())
+
+
+@pytest.mark.parametrize("case", ["name", "header"])
+def test_putty_private_keys_are_refused(harness: Harness, case: str):
+    src = clean_repo(harness.env, harness.root / f"putty-{case}")
+    if case == "name":
+        name, content = "deploy.ppk", "not a key, but named like one: PPK-BODY\n"
+        match = "credential-like name"
+    else:
+        name = "notes.txt"
+        content = "PuTTY-User-Key-File-3: ssh-ed25519\nEncryption: none\nPPK-BODY\n"
+        match = "private key header"
+    (src / name).write_text(content)
+    before = snapshot(src)
+    completed, artifact = harness.review(f"putty-{case}", src)
+    assert completed.returncode == 2, completed.stdout + completed.stderr
+    receipt = receipt_of(artifact)
+    assert receipt["failure_kind"] == "review_source_sensitive"
+    assert receipt["review_source"]["sensitive_paths"] == [{"path": name, "match": match}]
+    assert not os.path.lexists(artifact / "checkout")
+    assert_absent_everywhere(["PPK-BODY"], completed, artifact)
+    assert snapshot(src) == before
+
+
+def test_putty_key_header_scan_needs_a_line_start(tmp_path: Path):
+    chunk = 1024 * 1024
+    line = b"PuTTY-User-Key-File-2: ssh-rsa\n"
+    cases = {
+        "file-start": (line, True),
+        "after-newline-across-chunks": (b"x" * (chunk - 5) + b"\n" + line, True),
+        "newline-ends-first-chunk": (b"x" * (chunk - 1) + b"\n" + line, True),
+        "crlf": (b"note\r\n" + line, True),
+        # The first read ends with "\nPuTTY-User-Key-File"; the second begins with its "-".
+        "split-before-final-hyphen": (b"x" * (chunk - 20) + b"\n" + line, True),
+        "mid-line": (b"note: " + line, False),
+        "mid-line-across-chunks": (b"x" * (chunk - 5) + line, False),
+    }
+    split = cases["split-before-final-hyphen"][0]
+    assert split[:chunk].endswith(b"\nPuTTY-User-Key-File") and split[chunk:chunk + 1] == b"-"
+    for name, (payload, expected) in cases.items():
+        (tmp_path / name).write_bytes(payload)
+        assert M.has_private_key_header(tmp_path, name) is expected, name
+    assert M.credential_like_name("deploy.ppk") is True
+
+
+def test_built_checkout_keeps_no_source_branch_name(harness: Harness, monkeypatch):
+    env = harness.env
+    src = clean_repo(env, harness.root / "branch-named")
+    git(env, src, "checkout", "-q", "-b", "topic/secret-codename")
+    pinned = git(env, src, "rev-parse", "HEAD").strip()
+    checkout = harness.root / "branch-built" / "checkout"
+    checkout.parent.mkdir()
+    in_process_env(monkeypatch, env)
+    stage, reason = M.build_review_checkout(src.resolve(), checkout, pinned)
+    assert stage is None, reason
+    assert git(env, checkout, "for-each-ref", "--format=%(refname)").split() == []
+    assert git(env, checkout, "rev-parse", "HEAD").strip() == pinned
+    for dirpath, dirnames, filenames in os.walk(checkout / ".git"):
+        for name in dirnames + filenames:
+            assert "codename" not in name, (dirpath, name)
+            path = Path(dirpath) / name
+            if path.is_file() and not path.is_symlink():
+                assert b"secret-codename" not in path.read_bytes(), path
+    assert M.checkout_source_traces(checkout) == []
+    # A leftover branch, loose or packed, fails the build's verification.
+    assert M._checkout_git(checkout, "update-ref", "refs/heads/leftover", pinned).returncode == 0
+    assert M.checkout_source_traces(checkout) == ["a loose refs/heads entry"]
+    assert M._checkout_git(checkout, "pack-refs", "--all").returncode == 0
+    assert not os.path.lexists(checkout / ".git" / "refs" / "heads" / "leftover")
+    assert M.checkout_source_traces(checkout) == ["a packed refs/heads entry"]
+
+    # A branch deletion that reports success but leaves the ref fails at verification.
+    original_git = M._checkout_git
+
+    def branch_deletion_does_nothing(directory, *arguments):
+        if arguments[:3] == ("update-ref", "--no-deref", "-d") and arguments[3].startswith(
+            "refs/heads/"
+        ):
+            return subprocess.CompletedProcess(["git", *arguments], 0, b"", b"")
+        return original_git(directory, *arguments)
+
+    monkeypatch.setattr(M, "_checkout_git", branch_deletion_does_nothing)
+    kept = harness.root / "branch-kept" / "checkout"
+    kept.parent.mkdir()
+    stage, reason = M.build_review_checkout(src.resolve(), kept, pinned)
+    assert stage == "verify", reason
+    assert "a loose refs/heads entry" in reason
+
+
+def test_staged_file_with_a_late_private_key_header_is_refused(harness: Harness):
+    env = harness.env
+    src = clean_repo(env, harness.root / "staged-late-key")
+    padding = "x" * 5000 + "\n"
+    (src / "notes.txt").write_text(padding + "-----BEGIN EC PRIVATE KEY-----\nSTAGED-LATE-BODY\n")
+    git(env, src, "add", "notes.txt")
+    assert git(env, src, "diff", "--cached", "--name-status", "HEAD").split() == ["A", "notes.txt"]
+    before = snapshot(src)
+    completed, artifact = harness.review("staged-late-key", src)
+    assert completed.returncode == 2, completed.stdout + completed.stderr
+    receipt = receipt_of(artifact)
+    assert receipt["failure_kind"] == "review_source_sensitive"
+    assert receipt["review_source"]["sensitive_paths"] == [
+        {"path": "notes.txt", "match": "private key header"}
+    ]
+    assert not os.path.lexists(artifact / "checkout")
+    assert_absent_everywhere(["STAGED-LATE-BODY"], completed, artifact)
+    assert snapshot(src) == before

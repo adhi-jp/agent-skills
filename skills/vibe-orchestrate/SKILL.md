@@ -177,16 +177,16 @@ safe and separable from unrelated working-tree changes.
    Missing facts or contradicted premises are blockers, not permission to guess.
 4. Use host-native delegation ordinarily. Read
    `references/external-delegation.md` only for external CLI helpers, their
-   profiles, missions, authorization, or receipts. On a Claude host, send a
-   review by a GPT model through the Codex helper as that reference describes,
-   never through a plugin relay agent such as `codex:codex-rescue`; when the
-   helper fails, record its failure kind, report that no cross-vendor review
-   was obtained, and continue independent work without silently switching
-   transport or model. External transport never expands the selected phase's
-   authority. No other transport, provider, model, or tool may bypass a host
-   denial or guard, hook, or safety-check refusal, persistent or one-off,
-   including a local command refused for its content or form. Never read a
-   guard's credential or personal-data stores.
+   profiles, missions, authorization, or receipts. On a Claude host, send a GPT
+   review through the Codex helper as that reference describes, never a plugin
+   relay such as `codex:codex-rescue`; when the route ends in failure, record
+   its failure kind, report that no cross-vendor review was obtained, and
+   continue independent work without silently switching transport or model.
+   External transport never expands the selected phase's authority. No other
+   transport, provider, model, or tool may bypass a host denial or guard, hook,
+   or safety-check refusal, persistent or one-off, including a local command
+   refused for its content or form. Never read a guard's credential or
+   personal-data stores.
    Read a guard's configuration, documentation, source, or logs only when the
    user explicitly asked to inspect or change that guard, not because it
    blocks the task. Retry only with a correction the refusal's stated reason

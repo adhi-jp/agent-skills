@@ -157,9 +157,9 @@ settled scope, supported environments, and exposure/recovery assumptions.
 Require anchored failure triggers and violated requirements/invariants, not
 severity alone. Prefer reviewers who did not author the surface; otherwise
 label coordinator fallback. Coordinator questions may require explicit answers.
-From a Claude host, a GPT review of uncommitted changes uses the Codex helper's
-`--review-source` mode as `external-delegation.md` describes under Cross-Vendor
-Review From A Claude Host.
+From a Claude host, a GPT review of uncommitted changes, a committed range, or a
+document uses the Codex helper as `external-delegation.md` describes under
+Cross-Vendor Review From A Claude Host.
 
 ## Review Evidence Epochs
 

@@ -54,34 +54,49 @@ use `[Repository] - YYYY-MM-DD`.
 - vibe-orchestrate: the Codex delegation helper reviews a repository's
   uncommitted changes read-only with `run --review-source <repo>`: it builds a
   disposable checkout of `HEAD` with those changes overlaid and runs no write
-  command against the source repository (on a split-index repository Git
-  may still refresh the shared index file's modification time), refuses
-  conflicted, submodule, filtered, or outward-symlink paths and untracked
-  files with credential-like names or private-key headers (tracked and staged
-  files are not scanned), lets unrelated changes be left out with
-  `--overlay-exclude`, records a digest of the reviewed checkout, stops the
-  reviewer's whole process group on timeout or interrupt, and deletes or
-  quarantines the checkout. `--print-last-message` returns a successful run's
-  final message on stdout, and a Codex run refuses an artifact directory that
-  still holds an earlier result. Verified by the helpers' tests on real Git
-  and by real Codex review runs on this repository.
-- vibe-orchestrate: on a Claude host, a review by a GPT model goes through
-  the Codex helper, with `--review-source` for uncommitted changes, never
-  through a plugin relay agent; when the helper fails, the coordinator records
-  the failure kind, reports that no cross-vendor review was obtained, and
-  keeps working without silently switching transport or model. The
-  external-delegation reference gives the launch commands, the mission shape,
-  and where the review is, uses a review only from a run that reports
-  `ok: true`, and has findings rechecked on the current bytes. No user stop
-  or question is added.
-  On the new routing case, single-run diagnostics with Codex `gpt-6.1-terra`
-  and Claude `sonnet` executors passed every expectation on the new text; the
-  runs on the previous text used an earlier version of the case. A full-suite
-  run with a Claude `opus` executor and three runs per configuration, made
-  before the shared decision-records change below, kept working after a
-  helper failure in one of three `with_skill` runs and flagged one
-  candidate-below-baseline case, on splitting a large routine edit into
-  delegated units; neither result is adjudicated.
+  command against the source repository (on a split-index repository Git may
+  still refresh the shared index file's modification time), ignoring replace
+  refs and disabling inherited trace settings. The reviewer receives every
+  file tracked at `HEAD`; a changed path left out with `--overlay-exclude`
+  stays at its `HEAD` state. The helper refuses conflicted, submodule,
+  filtered, or outward-symlink paths and new files, untracked or added to the
+  index, with a credential-like name or a PEM or PuTTY private-key header
+  anywhere in the file (modified tracked files are not scanned). The checkout
+  keeps no reflog, branch or remote ref, or remote configuration, and no
+  inherited `GIT_*` setting or Git template reaches its Git commands. The
+  receipt records each overlaid path's type, executable bit, and SHA-256 and
+  a digest of the reviewed checkout; the helper stops the reviewer's whole
+  process group on timeout or interrupt and deletes the checkout, or keeps it
+  as quarantine when it could not be built or verified, the scope check
+  failed, or the worker's exit was not confirmed. `--print-last-message`
+  returns a successful run's final message on stdout (at most 16 KiB); a
+  `--review-source` run refuses an artifact directory that already exists,
+  and a `--cwd` run one that still holds an earlier result. On the final
+  integrated tree the helper tests passed on real Git. Codex reviewed a
+  committed range and an ignored document through the helper.
+- vibe-orchestrate: on a Claude host, a review or text-only consultation by
+  a GPT model goes through the Codex helper, never through a plugin relay
+  agent. The external-delegation reference gives the command sequences for
+  uncommitted changes, a committed range, a git-ignored or non-repository
+  document, and a text-only consultation, with the mission contents and where
+  the result is; a result is used only from a run that reports `ok: true`. A
+  refusal before the worker starts that names something correctable is
+  corrected and the run relaunched once; any other failure ends the route:
+  the coordinator records the failure kind, reports that no cross-vendor
+  review was obtained, and keeps working without silently switching transport
+  or model. Before a finding is dispositioned, the reviewed bytes are
+  compared with the ones kept (an overlaid change against the receipt's
+  per-path identity, a copied document against the copy that was sent; other
+  tracked files were reviewed at the pinned commit), and a file changed since
+  the run is reinspected. The reference says what the receipt proves about
+  model and effort when the user constrained them. No user stop or question
+  is added.
+  In the full suite on the final integrated tree, all three `with_skill`
+  review answers used the helper for both targets and limited relaunch to
+  a correctable preflight refusal. None explicitly required the document
+  to match the sent copy before relying on the returned finding. Two
+  constrained-delegation answers accepted launch arguments without proof
+  of the serving model. One missed the runtime check before a rerun.
 - Shared `decision-records` block (vibe-agent-instructions, vibe-brainstorm,
   vibe-code-research, vibe-coding, vibe-commit, vibe-debug,
   vibe-goal-alignment, vibe-orchestrate, vibe-plan-execution,

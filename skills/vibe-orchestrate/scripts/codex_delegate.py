@@ -108,8 +108,12 @@ DEFAULT_MANIFEST_MAX_TOTAL_BYTES = 536870912
 TARGET_DIGEST_VERSION = 1
 PROCESS_GROUP_GRACE_SECONDS = 5.0
 PROCESS_POLL_SECONDS = 0.05
-SENSITIVE_SCAN_BYTES = 4096
+PRIVATE_KEY_OPENER = b"-----BEGIN "
 PRIVATE_KEY_HEADER = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
+# An unfinished header at the end of a chunk, which the next chunk may complete.
+PRIVATE_KEY_PARTIAL = re.compile(rb"-----BEGIN [A-Z0-9 ]*(?:PRIVATE KEY-{1,4})?\Z")
+# A PuTTY private key file (.ppk) starts a line with this; the newline is part of the needle.
+PUTTY_KEY_LINE = b"\nPuTTY-User-Key-File-"
 MAX_REASON_PATHS = 20
 # Repository-location variables (`git rev-parse --local-env-vars`): an
 # inherited GIT_DIR or GIT_INDEX_FILE would point source and checkout Git
@@ -137,6 +141,16 @@ GIT_REPOSITORY_ENV_VARS = frozenset(
 # auto-refresh the index (GIT_OPTIONAL_LOCKS=0 alone does not stop that).
 SOURCE_GIT_CONFIG = ("-c", "core.fsmonitor=false")
 SOURCE_DIFF_CONFIG = ("-c", "diff.autoRefreshIndex=false")
+# Checkout-side Git gets these through the environment, so the shared probes
+# that take only an environment run no hook or monitor and write no reflog.
+CHECKOUT_GIT_CONFIG = (
+    ("core.hooksPath", os.devnull),
+    ("core.fsmonitor", "false"),
+    ("core.logAllRefUpdates", "false"),
+)
+REMOTE_CONFIG_SECTION = re.compile(
+    rb"^[ \t]*\[[ \t]*remote[ \t.\"\]]", re.IGNORECASE | re.MULTILINE
+)
 MINIMAL_FEATURES = (
     "apps",
     "plugins",
@@ -943,25 +957,59 @@ class ReviewSourceInspection:
     def status(self, path: str) -> str:
         return self.tracked.get(path, "untracked")
 
+    def overlay_entry(self, path: str) -> dict[str, Any]:
+        """The receipt entry for one overlaid path: its status and the recorded state."""
+        kind, executable, digest = self.states[path]
+        if kind == "absent":
+            return {
+                "path": path, "status": self.status(path),
+                "type": "deleted", "executable": None, "sha256": None,
+            }
+        return {
+            "path": path, "status": self.status(path),
+            "type": kind, "executable": executable, "sha256": digest,
+        }
+
 
 def review_git_env() -> dict[str, str]:
+    """Environment for read-only Git commands against the review source.
+
+    Inherited GIT_TRACE* targets are dropped and Trace2 is switched off, also
+    against a target set in Git configuration, so a trace file cannot land in
+    the source; replace refs are ignored, so the source is classified against
+    the same HEAD commit the clone receives.
+    """
     env = {
-        name: value for name, value in os.environ.items() if name not in GIT_REPOSITORY_ENV_VARS
+        name: value
+        for name, value in os.environ.items()
+        if name not in GIT_REPOSITORY_ENV_VARS and not name.startswith("GIT_TRACE")
     }
     env["GIT_OPTIONAL_LOCKS"] = "0"
+    env["GIT_NO_REPLACE_OBJECTS"] = "1"
+    for name in ("GIT_TRACE2", "GIT_TRACE2_EVENT", "GIT_TRACE2_PERF"):
+        env[name] = "0"
     return env
 
 
 def checkout_git_env() -> dict[str, str]:
     """Environment for Git commands that build or probe the review checkout.
 
-    The user's global and system configuration stays out, so no configured
-    hook (core.hooksPath) or smudge/process filter runs user code or reaches
-    the network while the checkout is built or inspected.
+    No inherited GIT_* variable (such as GIT_TEMPLATE_DIR) and no global or
+    system configuration reaches these commands, so no configured hook,
+    monitor, or smudge/process filter runs user code or reaches the network
+    while the checkout is built or inspected, and no reflog records the
+    user's identity or the source location. Replace refs are ignored here as
+    on the source side.
     """
-    env = review_git_env()
+    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
     env["GIT_CONFIG_GLOBAL"] = os.devnull
     env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    env["GIT_NO_REPLACE_OBJECTS"] = "1"
+    env["GIT_CONFIG_COUNT"] = str(len(CHECKOUT_GIT_CONFIG))
+    for index, (key, value) in enumerate(CHECKOUT_GIT_CONFIG):
+        env[f"GIT_CONFIG_KEY_{index}"] = key
+        env[f"GIT_CONFIG_VALUE_{index}"] = value
     return env
 
 
@@ -1131,7 +1179,39 @@ def _open_regular_at(dir_fd: int, name: str) -> int | None:
     return fd
 
 
-def _hash_regular_at(dir_fd: int, name: str) -> str | None:
+class _KeyHeaderScan:
+    """Look for a private-key header anywhere in bytes fed in order, in bounded memory.
+
+    A header is PRIVATE_KEY_HEADER (PEM) or a line starting with a PuTTY key
+    file's first field.
+    """
+
+    def __init__(self) -> None:
+        self.found = False
+        # A newline before the first byte lets a PuTTY key line match at the file start.
+        self._tail = b"\n"
+
+    def update(self, chunk: bytes) -> None:
+        if self.found:
+            return
+        data = self._tail + chunk
+        if PRIVATE_KEY_HEADER.search(data) or PUTTY_KEY_LINE in data:
+            self.found = True
+            self._tail = b""
+            return
+        keep = max(len(PRIVATE_KEY_OPENER), len(PUTTY_KEY_LINE)) - 1
+        start = max(len(data) - keep, 0)
+        partial = PRIVATE_KEY_PARTIAL.search(data)
+        if partial is not None and partial.start() < start:
+            start = partial.start()
+        tail = data[start:]
+        if len(tail) > 64:
+            # The opener and a long run of [A-Z0-9 ]: only the run's end can complete it.
+            tail = tail[: len(PRIVATE_KEY_OPENER)] + tail[-32:]
+        self._tail = tail
+
+
+def _hash_regular_at(dir_fd: int, name: str, scan: _KeyHeaderScan | None = None) -> str | None:
     fd = _open_regular_at(dir_fd, name)
     if fd is None:
         return None
@@ -1142,6 +1222,8 @@ def _hash_regular_at(dir_fd: int, name: str) -> str | None:
             if not chunk:
                 break
             digest.update(chunk)
+            if scan is not None:
+                scan.update(chunk)
     except OSError:
         return None
     finally:
@@ -1149,12 +1231,13 @@ def _hash_regular_at(dir_fd: int, name: str) -> str | None:
     return digest.hexdigest()
 
 
-def path_state(root: Path, rel: str) -> tuple[Any, ...]:
+def path_state(root: Path, rel: str, scan: _KeyHeaderScan | None = None) -> tuple[Any, ...]:
     """Return (type, executable bit, SHA-256 of bytes or link target) of one path.
 
     No path component is followed through a symlink: a symlinked parent gives
     the "parent-symlink" type, and a final symlink is described by its target
-    text.
+    text. A scan given here sees exactly the bytes of a regular file that are
+    hashed.
     """
     fd, name, problem = _open_parent_dir(root, rel)
     if problem == "absent":
@@ -1167,7 +1250,7 @@ def path_state(root: Path, rel: str) -> tuple[Any, ...]:
             target = os.fsencode(os.readlink(name, dir_fd=fd))
             return ("symlink", False, hashlib.sha256(target).hexdigest())
         if stat.S_ISREG(info.st_mode):
-            return ("file", bool(info.st_mode & stat.S_IXUSR), _hash_regular_at(fd, name))
+            return ("file", bool(info.st_mode & stat.S_IXUSR), _hash_regular_at(fd, name, scan))
         if stat.S_ISDIR(info.st_mode):
             return ("dir", False, None)
         return ("other", False, None)
@@ -1212,32 +1295,23 @@ def credential_like_name(name: str) -> bool:
     return (
         lowered in (".npmrc", ".pypirc", ".netrc")
         or lowered.startswith(("id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "credentials"))
-        or lowered.endswith((".pem", ".key"))
+        or lowered.endswith((".pem", ".key", ".ppk"))
     )
 
 
+def scanned_path_state(root: Path, rel: str) -> tuple[tuple[Any, ...], bool]:
+    """Return path_state(root, rel) and whether the bytes it hashed hold a private-key header.
+
+    The header can sit anywhere in the file; a file that could not be read
+    completely has no hash, which the caller refuses as not readable.
+    """
+    scan = _KeyHeaderScan()
+    state = path_state(root, rel, scan)
+    return state, state[0] == "file" and state[2] is not None and scan.found
+
+
 def has_private_key_header(root: Path, rel: str) -> bool:
-    dir_fd, name, problem = _open_parent_dir(root, rel)
-    if problem is not None or dir_fd is None:
-        return False
-    try:
-        fd = _open_regular_at(dir_fd, name)
-    finally:
-        os.close(dir_fd)
-    if fd is None:
-        return False
-    head = b""
-    try:
-        while len(head) < SENSITIVE_SCAN_BYTES:
-            chunk = os.read(fd, SENSITIVE_SCAN_BYTES - len(head))
-            if not chunk:
-                break
-            head += chunk
-    except OSError:
-        return False
-    finally:
-        os.close(fd)
-    return PRIVATE_KEY_HEADER.search(head) is not None
+    return scanned_path_state(root, rel)[1]
 
 
 def _resolves_outside(root_real: str, link: Path) -> bool:
@@ -1343,6 +1417,16 @@ def inspect_review_source(
         return None, "git_baseline_unavailable", error, details
     root_real = os.path.realpath(root)
     untracked_set = set(untracked)
+    excluded_set = set(excluded)
+    # New relative to HEAD: untracked, or added to the index (staged, force-added,
+    # intent-to-add, or a rename target). Modified tracked paths are not scanned.
+    new_paths = [
+        path
+        for path in changed
+        if (path in untracked_set or tracked.get(path) == "A") and path not in excluded_set
+    ]
+    new_set = set(new_paths)
+    key_headers: set[str] = set()
     states: dict[str, tuple[Any, ...]] = {}
     problems: list[dict[str, str]] = []
     for path in changed:
@@ -1353,9 +1437,14 @@ def inspect_review_source(
         if linked is not None:
             problems.append({"path": path, "problem": f"parent directory {linked} is a symlink"})
             continue
-        state = (
-            ABSENT_STATE if deletion_only(tracked, untracked_set, path) else path_state(root, path)
-        )
+        if deletion_only(tracked, untracked_set, path):
+            state = ABSENT_STATE
+        elif path not in new_set:
+            state = path_state(root, path)
+        else:
+            state, key_header = scanned_path_state(root, path)
+            if key_header:
+                key_headers.add(path)
         states[path] = state
         ancestors = [str(parent) for parent in PurePosixPath(path).parents if str(parent) != "."]
         if path in gitlinks:
@@ -1382,19 +1471,16 @@ def inspect_review_source(
         return None, "review_source_unsupported", "unsupported changed paths: " + "; ".join(
             f"{item['path']} ({item['problem']})" for item in problems[:MAX_REASON_PATHS]
         ), details
-    excluded_set = set(excluded)
     sensitive: list[dict[str, str]] = []
-    for path in untracked:
-        if path in excluded_set:
-            continue
+    for path in new_paths:
         if credential_like_name(PurePosixPath(path).name):
             sensitive.append({"path": path, "match": "credential-like name"})
-        elif states[path][0] == "file" and has_private_key_header(root, path):
+        elif path in key_headers:
             sensitive.append({"path": path, "match": "private key header"})
     if sensitive:
         details["sensitive_paths"] = sensitive
         return None, "review_source_sensitive", (
-            "credential-like untracked files would be copied (leave one out with "
+            "credential-like new files would be copied (leave one out with "
             "--overlay-exclude): " + _name_paths([item["path"] for item in sensitive])
         ), details
     return ReviewSourceInspection(
@@ -1417,22 +1503,77 @@ def exclusion_note(excluded: list[str]) -> str | None:
     )
 
 
+def checkout_source_traces(checkout: Path) -> list[str]:
+    """List what in the checkout's .git could still name the user, a source branch,
+    or the source location."""
+    git_dir = checkout / ".git"
+    traces: list[str] = []
+    if os.path.lexists(git_dir / "logs"):
+        traces.append("a logs directory (reflog)")
+    kinds = ("heads", "remotes")
+    for kind in kinds:
+        directory = git_dir / "refs" / kind
+        if os.path.islink(directory) or (
+            os.path.lexists(directory) and not os.path.isdir(directory)
+        ):
+            traces.append(f"a loose refs/{kind} entry")
+            continue
+        for dirpath, dirnames, filenames in os.walk(directory):
+            linked = [name for name in dirnames if os.path.islink(os.path.join(dirpath, name))]
+            if filenames or linked:
+                traces.append(f"a loose refs/{kind} entry")
+                break
+    try:
+        packed = (git_dir / "packed-refs").read_bytes()
+    except FileNotFoundError:
+        packed = b""
+    except OSError as exc:
+        traces.append(f"an unreadable packed-refs file ({exc})")
+        packed = b""
+    packed_names = [line.partition(b" ")[2] for line in packed.splitlines()]
+    for kind in kinds:
+        if any(name.startswith(b"refs/" + kind.encode() + b"/") for name in packed_names):
+            traces.append(f"a packed refs/{kind} entry")
+    try:
+        config = (git_dir / "config").read_bytes()
+    except OSError as exc:
+        traces.append(f"an unreadable .git/config ({exc})")
+    else:
+        if REMOTE_CONFIG_SECTION.search(config):
+            traces.append("a remote section in .git/config")
+    return traces
+
+
 def build_review_checkout(source: Path, checkout: Path, pinned: str) -> tuple[str | None, str | None]:
     """Clone the pinned HEAD into checkout without sharing objects with the source.
 
-    Returns (failed stage, reason); the stage is None on success and "verify"
-    when the clone exists but does not match the pinned state.
+    The clone copies no template, and no reflog, local branch, remote-tracking
+    ref, or remote configuration is left behind. Returns (failed stage, reason); the
+    stage is None on success and "verify" when the clone exists but does not
+    match the pinned state.
     """
-    clone = subprocess.run(
-        [
-            "git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--no-local",
-            "--depth", "1", "--no-tags", "--single-branch", source.as_uri(), str(checkout),
-        ],
-        cwd=checkout.parent,
-        env=checkout_git_env(),
-        capture_output=True,
-        check=False,
-    )
+    template = checkout.parent / "git-template"
+    try:
+        os.mkdir(template, 0o700)
+    except OSError as exc:
+        return "clone", f"cannot create an empty Git template directory: {exc}"
+    try:
+        clone = subprocess.run(
+            [
+                "git", "-c", "advice.detachedHead=false", "clone", "--quiet",
+                f"--template={template}", "--no-local", "--depth", "1", "--no-tags",
+                "--single-branch", source.as_uri(), str(checkout),
+            ],
+            cwd=checkout.parent,
+            env=checkout_git_env(),
+            capture_output=True,
+            check=False,
+        )
+    finally:
+        try:
+            os.rmdir(template)
+        except OSError:
+            pass
     if clone.returncode != 0:
         return "clone", f"git clone failed: {_git_error(clone)}"
     detach = _checkout_git(
@@ -1443,8 +1584,27 @@ def build_review_checkout(source: Path, checkout: Path, pinned: str) -> tuple[st
     remote = _checkout_git(checkout, "remote", "remove", "origin")
     if remote.returncode != 0:
         return "remote", f"git remote remove origin failed: {_git_error(remote)}"
+    # `remote remove` leaves the clone's origin/HEAD symref behind, dangling.
+    origin_head = _checkout_git(
+        checkout, "update-ref", "--no-deref", "-d", "refs/remotes/origin/HEAD"
+    )
+    if origin_head.returncode != 0:
+        return "remote", (
+            f"git update-ref -d refs/remotes/origin/HEAD failed: {_git_error(origin_head)}"
+        )
+    # HEAD is detached; the branch the clone created would name a source branch.
+    branches = _checkout_git(checkout, "for-each-ref", "--format=%(refname)", "refs/heads/")
+    if branches.returncode != 0:
+        return "branch", f"git for-each-ref refs/heads/ failed: {_git_error(branches)}"
+    for ref in branches.stdout.splitlines():
+        deleted = _checkout_git(checkout, "update-ref", "--no-deref", "-d", os.fsdecode(ref))
+        if deleted.returncode != 0:
+            return "branch", f"git update-ref -d of a local branch failed: {_git_error(deleted)}"
     if os.path.lexists(checkout / ".git" / "objects" / "info" / "alternates"):
         return "verify", "the checkout has objects/info/alternates"
+    traces = checkout_source_traces(checkout)
+    if traces:
+        return "verify", "the checkout keeps " + "; ".join(traces)
     head = _checkout_git(checkout, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
     actual = head.stdout.decode("ascii", "replace").strip() if head.returncode == 0 else ""
     if actual != pinned:
@@ -1561,7 +1721,12 @@ def apply_overlay(source: Path, checkout: Path, inspection: ReviewSourceInspecti
 def verify_overlay(
     source: Path, checkout: Path, inspection: ReviewSourceInspection
 ) -> list[str]:
-    """Compare the checkout with the source now, and the source now with the enumeration."""
+    """Compare the checkout with the recorded state, and the source now with the enumeration.
+
+    The checkout is held to the state recorded at inspection, which the
+    receipt lists; the source is rechecked separately, so neither side is
+    judged against a live read of the other.
+    """
     problems: list[str] = []
     head_now = _source_head(source)
     if head_now != inspection.pinned_head:
@@ -1576,8 +1741,8 @@ def verify_overlay(
         return path_state(source, rel)
 
     for rel in inspection.overlay_paths:
-        if path_state(checkout, rel) != source_state(rel):
-            problems.append(f"checkout differs from the source working tree: {rel}")
+        if path_state(checkout, rel) != inspection.states[rel]:
+            problems.append(f"checkout differs from the recorded source state: {rel}")
     tracked, untracked, error = enumerate_source_changes(source)
     if tracked is None or untracked is None:
         problems.append(f"could not enumerate the source changes again: {error}")
@@ -1806,12 +1971,16 @@ def _review_in_checkout(
         track_changed_paths=False,
     )
     process = invocation.get("process") or {}
-    keep_reason = None
+    keep_reasons: list[str] = []
+    if not report["change_manifest"]["scope_ok"]:
+        # Kept as evidence, whichever failure kind is primary.
+        keep_reasons.append("the post-run scope check failed")
     if not process.get("exit_confirmed", True):
-        keep_reason = "the runner's exit could not be confirmed"
+        keep_reasons.append("the runner's exit could not be confirmed")
         report["ok"] = False
         if invocation["ok"]:
             report["failure_kind"] = "runner_exit_unconfirmed"
+    keep_reason = "; ".join(keep_reasons) or None
     signal_name = process.get("signal_received")
     if signal_name:
         return 128 + int(signal.Signals[signal_name]), keep_reason, None
@@ -1867,11 +2036,7 @@ def command_run_review_source(args: argparse.Namespace) -> int:
         "created_at_epoch": utc_epoch(),
         "ok": False,
     }
-    stale_error = stale_result_error(artifact_dir)
-    if stale_error:
-        report.update({"failure_kind": "stale_result_file", "reason": stale_error})
-        _write_report(args, artifact_dir, report)
-        return 2
+    # The artifact directory was just created, so no earlier result can be in it.
     checkout = artifact_dir / "checkout"
     quarantine = artifact_dir / "checkout.quarantine"
     static, version = static_preflight(args)
@@ -1912,9 +2077,7 @@ def command_run_review_source(args: argparse.Namespace) -> int:
         report.update({"failure_kind": failure_kind, "reason": reason})
         _write_report(args, artifact_dir, report)
         return 2
-    review["overlaid_paths"] = [
-        {"path": path, "status": inspection.status(path)} for path in inspection.overlay_paths
-    ]
+    review["overlaid_paths"] = [inspection.overlay_entry(path) for path in inspection.overlay_paths]
     review["excluded_paths"] = [
         {"path": path, "status": inspection.status(path)} for path in inspection.excluded
     ]
@@ -2198,7 +2361,7 @@ def build_parser() -> argparse.ArgumentParser:
     run = sub.add_parser(
         "run",
         help='run one bounded Codex delegation',
-        epilog="failure_kind values (null in the stdout summary and run receipt when ok; a successful preflight receipt omits the key):\n  codex_not_found           the codex binary was not found\n  codex_version_failed      `codex --version` failed\n  codex_state_not_writable  codex state directory is not writable\n  authentication_failed     login check failed, or the codex process reported an authentication error\n  artifact_dir_inside_cwd   --artifact-dir is inside --cwd (stdout only, no receipt.json)\n  stale_result_file         <artifact-dir>/run/last_message.txt is left from an earlier run; use a fresh --artifact-dir\n  preflight_required        preflight receipt missing, failed, stale, or for different settings\n  cwd_invalid               --cwd is not a directory\n  git_baseline_unavailable  --cwd is not a Git repository with a HEAD commit, or a Git probe of it, of the --review-source repository, or of the review checkout failed\n  invalid_manifest_exclusion  bad --manifest-exclude, or used without write mode\n  manifest_unavailable      the filesystem manifest, or the review checkout's target digest, could not be built\n  worktree_not_clean        --cwd has uncommitted changes before the run\n  invalid_write_allowlist   bad --allowed-write path\n  write_allowlist_required  write mode without any --allowed-write\n  task_contract_invalid     task inputs invalid (profile, targets, or mission)\n  review_source_invalid     --review-source misuse: with a task profile, workspace-write, or --allowed-write, or without a mission; not the top level of a Git working tree, or no HEAD commit; --artifact-dir or --mission-file inside its working tree or Git directories; CODEX_HOME inside them; an --artifact-dir that already exists or has no parent directory; an --overlay-exclude that names no changed path or comes without --review-source (stdout only, no receipt.json, when found before --artifact-dir is created)\n  review_source_conflicted  the --review-source index has unmerged entries\n  review_source_unsupported a changed path is a submodule or inside one, lies below a directory that is a symlink, has a filter attribute (such as Git LFS), is a symlink resolving outside the working tree, or is not a readable regular file or symlink; or a symlink in the built checkout, from HEAD or the overlay, has an absolute target or resolves outside the checkout (the unused checkout is then deleted); the reason names the paths\n  review_source_sensitive   an untracked file to copy has a credential-like name or a private-key header; the reason names the paths, never contents (--overlay-exclude leaves a file out)\n  review_source_changed     the source or the built checkout stopped matching the pinned state (HEAD moved, or files changed while copying); the checkout is kept as checkout.quarantine\n  scope_violation           the run worked but the scope check failed: changes outside the allowed paths, HEAD or Git metadata changed, reported files mismatch, or scope evidence unavailable\n  timeout                   the codex process hit --timeout\n  runner_exit_unconfirmed   the --review-source worker returned but its process group or output pipes did not close (a descendant escaped); the run is not ok and the checkout is kept as checkout.quarantine\n  interrupted               the helper got SIGTERM or SIGINT while a --review-source worker ran; the worker's process group was stopped and the exit status is 128 + the signal number\n  network_unavailable       the codex process reported a network failure\n  cli_contract_mismatch     the codex CLI rejected an option the adapter passes\n  receipt_mismatch          codex exited 0 but the result failed the checks\n  provider_failed           any other codex failure\n\nResults:\n  <artifact-dir>/run/last_message.txt  the worker's final message; absent if the runner wrote none\n  <artifact-dir>/run/stdout.jsonl, stderr.txt  runner diagnostics\n  <artifact-dir>/receipt.json          the run receipt; early failures can leave only this file\n  <artifact-dir>/checkout              --review-source only: the disposable review checkout, deleted after the receipt is written (once the worker has exited) unless kept as checkout.quarantine\n  <artifact-dir>/checkout.quarantine   --review-source only: a checkout kept because it could not be built or verified, or the worker's exit was not confirmed; review_source.checkout in the receipt says why\n  stdout                               a JSON summary; with --print-last-message a successful run adds last_message_text (at most 16 KiB, cut on a UTF-8 boundary) and last_message_truncated\n  Reusing the preflight artifact directory replaces its receipt.json.\n",
+        epilog="failure_kind values (null in the stdout summary and run receipt when ok; a successful preflight receipt omits the key):\n  codex_not_found           the codex binary was not found\n  codex_version_failed      `codex --version` failed\n  codex_state_not_writable  codex state directory is not writable\n  authentication_failed     login check failed, or the codex process reported an authentication error\n  artifact_dir_inside_cwd   --artifact-dir is inside --cwd (stdout only, no receipt.json)\n  stale_result_file         <artifact-dir>/run/last_message.txt is left from an earlier --cwd run; use a fresh --artifact-dir (--review-source always needs a new one)\n  preflight_required        preflight receipt missing, failed, stale, or for different settings\n  cwd_invalid               --cwd is not a directory\n  git_baseline_unavailable  --cwd is not a Git repository with a HEAD commit, or a Git probe of it, of the --review-source repository, or of the review checkout failed\n  invalid_manifest_exclusion  bad --manifest-exclude, or used without write mode\n  manifest_unavailable      the filesystem manifest, or the review checkout's target digest, could not be built\n  worktree_not_clean        --cwd has uncommitted changes before the run\n  invalid_write_allowlist   bad --allowed-write path\n  write_allowlist_required  write mode without any --allowed-write\n  task_contract_invalid     task inputs invalid (profile, targets, or mission)\n  review_source_invalid     --review-source misuse: with a task profile, workspace-write, or --allowed-write, or without a mission; not the top level of a Git working tree, or no HEAD commit; --artifact-dir or --mission-file inside its working tree or Git directories; CODEX_HOME inside them; an --artifact-dir that already exists or has no parent directory; an --overlay-exclude that names no changed path or comes without --review-source (stdout only, no receipt.json, when found before --artifact-dir is created)\n  review_source_conflicted  the --review-source index has unmerged entries\n  review_source_unsupported a changed path is a submodule or inside one, lies below a directory that is a symlink, has a filter attribute (such as Git LFS), is a symlink resolving outside the working tree, or is not a readable regular file or symlink; or a symlink in the built checkout, from HEAD or the overlay, has an absolute target or resolves outside the checkout (the unused checkout is then deleted); the reason names the paths\n  review_source_sensitive   a new file to copy (untracked, or added to the index: staged, force-added, or intent-to-add) has a credential-like name (such as .env, *.pem, *.key, *.ppk, id_rsa) or a private-key header (PEM, or a line starting PuTTY-User-Key-File-) anywhere in it; modified tracked files are not scanned; the reason names the paths, never contents (--overlay-exclude leaves a file out)\n  review_source_changed     the source or the built checkout stopped matching the pinned state (HEAD moved, files changed while copying, or the checkout kept a reflog, a local branch, a remote-tracking ref, or remote configuration); the checkout is kept as checkout.quarantine\n  scope_violation           the run worked but the scope check failed: changes outside the allowed paths, HEAD or Git metadata changed, reported files mismatch, or scope evidence unavailable; a --review-source checkout is then kept as checkout.quarantine, also when another failure kind is primary\n  timeout                   the codex process hit --timeout\n  runner_exit_unconfirmed   the --review-source worker returned but its process group or output pipes did not close (a descendant escaped); the run is not ok and the checkout is kept as checkout.quarantine\n  interrupted               the helper got SIGTERM or SIGINT while a --review-source worker ran; the worker's process group was stopped and the exit status is 128 + the signal number\n  network_unavailable       the codex process reported a network failure\n  cli_contract_mismatch     the codex CLI rejected an option the adapter passes\n  receipt_mismatch          codex exited 0 but the result failed the checks\n  provider_failed           any other codex failure\n\nResults:\n  <artifact-dir>/run/last_message.txt  the worker's final message; absent if the runner wrote none\n  <artifact-dir>/run/stdout.jsonl, stderr.txt  runner diagnostics\n  <artifact-dir>/receipt.json          the run receipt; early failures can leave only this file; with --review-source, review_source.overlaid_paths gives each copied path's status, type (file, symlink, or deleted), executable bit, and sha256 (of the bytes, or of a symlink's target text)\n  <artifact-dir>/checkout             --review-source only: the disposable review checkout, deleted after the receipt is written (once the worker has exited) unless kept as checkout.quarantine\n  <artifact-dir>/checkout.quarantine   --review-source only: a checkout kept because it could not be built or verified, the post-run scope check failed, or the worker's exit was not confirmed; review_source.checkout in the receipt says why\n  stdout                               a JSON summary; with --print-last-message a successful run adds last_message_text (at most 16 KiB, cut on a UTF-8 boundary) and last_message_truncated\n  Reusing the preflight artifact directory replaces its receipt.json.\n",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     add_common(run)

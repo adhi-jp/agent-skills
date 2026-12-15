@@ -31,8 +31,9 @@ inventing prompt or permission switches.
 
 ### Closed Task Input
 
-Prefer `--task-profile inspect|review` with repeated `--target <relative-file>`
-when it fits. The adapter renders `bounded-read-task-v1`; it accepts no arbitrary
+In a `--cwd` run, prefer `--task-profile inspect|review` with repeated
+`--target <relative-file>` when it fits; `--review-source` refuses it and takes
+a mission. The adapter renders `bounded-read-task-v1`; it accepts no arbitrary
 prompt channel and is always read-only. Targets must be existing regular files
 inside cwd, conservative non-hidden ASCII relative paths without symlink
 traversal. Limits: 32 targets, 240 bytes per path, 4,096 bytes total.
@@ -40,70 +41,155 @@ The target list bounds the prompt, not OS reads; minimize checkout contents.
 
 ### Reviewing Uncommitted Changes
 
-`codex_delegate.py run --review-source <repo>` reviews a repository's
-uncommitted working-tree changes without a commit: it accepts only
-`--sandbox read-only` with a free-text mission, and `--artifact-dir` must not
-exist yet (the helper creates it; its parent must exist) and, like the mission
-file and `CODEX_HOME`, must lie outside the repository and its Git
-directories. The helper clones `HEAD` into `<artifact-dir>/checkout` without
-sharing objects, overlays the working-tree bytes of tracked changes and
-non-ignored untracked files (a path removed from the index stays deleted),
-checks the overlay against the source, records the pinned `HEAD`, the overlaid
-and excluded paths, and a reproducible target digest under `review_source` in
-the receipt, runs the reviewer there, and deletes the checkout, or keeps it as
-`checkout.quarantine` with the reason when it could not be verified or the
-runner's exit was not confirmed. It runs no write against the source; on a
-split-index repository Git may still refresh a shared index file's mtime
-(unverified).
+`codex_delegate.py run --review-source <repo>` reviews the uncommitted changes
+of the repository whose top level is `<repo>`, without a commit. It accepts
+only `--sandbox read-only` with a free-text mission, and `--artifact-dir` must
+not exist yet (the helper creates it; its parent must exist) and, like the
+mission file and `CODEX_HOME`, must lie outside the repository and its Git
+directories.
 
-It refuses conflicted indexes, submodule or filter-attribute (such as Git
-LFS) paths, symlinks or symlinked parents that leave the tree, and untracked
-files with credential-like names or private-key headers, naming the paths in
-`failure_kind` `review_source_*`. Tracked files are not scanned: before the
-run, confirm the change set holds no secret and nothing unrelated, and leave
-an unrelated change out with `--overlay-exclude <path>` (it then shows its
-`HEAD` state and the mission gets an adapter note saying so). The read-only
-sandbox still lets the worker read files outside the checkout; the envelope's
-rules, not the sandbox, keep it inside, so put no instruction in the mission
-to read elsewhere. Before dispositioning findings, compare the receipt's
-target digest and paths with the tree you keep.
+The helper clones the pinned `HEAD` at depth 1 into `<artifact-dir>/checkout`
+without sharing objects, so the reviewer sees no earlier history; the checkout
+keeps no reflog, branch or remote ref, or remote configuration, and no
+inherited `GIT_*` variable or Git template reaches its Git commands. Replace
+refs are ignored on both sides. The reviewer therefore receives every file
+tracked at the pinned `HEAD`, with that commit's Git objects, whatever the
+change set touches: confirm before the run that this commit holds nothing
+outside what may be sent. It overlays the working-tree bytes of tracked
+changes and of untracked files that are not ignored (a path removed from the
+index stays deleted unless an untracked file now sits there; ignored files
+are never sent), checks the overlay against the source, records under
+`review_source` in the receipt the pinned `HEAD`, the overlaid paths (each
+with `status`, `type`, `executable`, and `sha256`), the excluded paths, and
+`target_digest`, runs the reviewer there, and deletes the checkout. It keeps
+the checkout as `checkout.quarantine` when it could not be built or verified,
+the post-run scope check failed, or the worker's exit was not confirmed;
+`review_source.checkout` records what became of it and why. It runs no write against the source; on a
+split-index repository its reads were observed to refresh the shared index
+file's modification time, leaving that file's bytes and the index unchanged.
+
+It refuses, naming the paths in the receipt's `reason`: an index with unmerged
+entries (`review_source_conflicted`); a changed path that is or lies in a
+submodule, has a filter attribute (such as Git LFS), or lies below a symlinked
+parent directory, and a symlink that resolves outside the tree or, in the
+built checkout, has an absolute target (`review_source_unsupported`); and a
+new file (untracked, or added to the index: staged, force-added, or
+intent-to-add) with a credential-like name or a private-key header anywhere in
+it (`review_source_sensitive`). Modified tracked files are not scanned, and a
+file flagged assume-unchanged or skip-worktree is reviewed at its `HEAD`
+state. `--overlay-exclude <path>`, with the path exactly as Git lists it
+relative to `<repo>`, leaves a changed path out: a tracked path keeps its
+`HEAD` state, an untracked file is not copied, and the mission gets an adapter
+note naming it.
 
 ### Cross-Vendor Review From A Claude Host
 
-On a Claude host, send a review by a GPT model through `codex_delegate.py`,
-with `--review-source` for uncommitted changes, never through a plugin relay
-agent such as `codex:codex-rescue`. When the preflight or the run fails,
-record its `failure_kind` (or, if the helper crashed without one, its exit
-status), report that no cross-vendor review was obtained, and continue
-independent work; do not switch transport or model silently.
+On a Claude host, send a review or a text-only consultation by a GPT model
+through `codex_delegate.py`, never through a plugin relay agent such as
+`codex:codex-rescue`. Use absolute paths. `<skill-dir>` is the directory that
+holds this skill's `SKILL.md`; `<gpt-model>` is the GPT model name the helper
+passes to `codex exec --model`: the one the user fixed, else one chosen by
+capability fit as `coordinator-practices.md` directs; `<repo>` is the top
+level of the user's repository; `<scratch>` is an existing private directory
+(mode 0700, such as one made with `mktemp -d`) outside `<repo>` and its Git
+directories that holds the mission files, artifact directories, and scratch
+repositories below.
 
-Write the mission file first, then run the preflight, and start the `run` only
-after the preflight reports `ok: true`; use absolute paths, where `<scratch>`
-is an existing directory outside `<repo>`:
+Write the mission file first, then run the preflight, and start a `run` only
+after the preflight reports `ok: true`:
 
 ```sh
 python3 -I <skill-dir>/scripts/codex_delegate.py preflight \
   --model <gpt-model> --reasoning-effort high --sandbox read-only \
   --artifact-dir <scratch>/preflight
+```
+
+Use the effort the user fixed in place of `high` when there is one. Every
+`run` passes that preflight's receipt and the same `--model`,
+`--reasoning-effort`, and `--sandbox`; the receipt serves later runs while it
+is younger than `--preflight-max-age` (1,800 seconds by default), after which
+run a new preflight into a new directory. Give each `run` its own new
+`--artifact-dir`, never the preflight's or an earlier run's, and a mission
+file, both outside the repository the run reviews or runs in.
+
+#### Targets
+
+Uncommitted changes in `<repo>`. Before the first launch, list the changes as
+the helper will see them, with
+`git -C <repo> --no-optional-locks diff --no-renames --name-status HEAD` and
+`git -C <repo> ls-files --others --exclude-standard` (a rename shows as its
+old and new path), and leave out each change unrelated to the review or that
+may hold a secret, a credential-like new file included, with one
+`--overlay-exclude <path>` line each (drop that line when none):
+
+```sh
 python3 -I <skill-dir>/scripts/codex_delegate.py run \
-  --review-source <repo> --artifact-dir <scratch>/review \
-  --mission-file <scratch>/mission.md \
+  --review-source <repo> --artifact-dir <scratch>/review-changes \
+  --mission-file <scratch>/mission-changes.md \
+  --overlay-exclude <path> \
   --preflight-receipt <scratch>/preflight/receipt.json \
   --model <gpt-model> --reasoning-effort high --sandbox read-only \
   --timeout 2400 --print-last-message
 ```
 
-`<scratch>/preflight` and `<scratch>/review` are new directories; the run's
-must not exist yet. Keep model, effort, and sandbox identical in both commands.
-Size `--timeout` for a high-effort review, such as 2400 seconds, and raise it
-for a large change set. Launch the `run` as a host background task, since it
-can outlast a foreground command, and wait for it as `SKILL.md` step 5
-requires: on the host's completion notice with a deadline and an independent
-fallback wake, never by polling a process name.
+A committed range, with its `<base>` and `<end>` given as commit IDs. Make a
+disposable clone whose `HEAD` is `<base>` while its index and files hold
+`<end>`, so the range shows as uncommitted changes; go on only if every
+command succeeds:
+
+```sh
+git clone --no-local <repo> <scratch>/range &&
+git -C <scratch>/range checkout --detach <base> &&
+git -C <scratch>/range read-tree --reset -u <end>
+```
+
+Then launch the `run` above with `--review-source <scratch>/range` and its own
+artifact directory and mission file. Everything tracked at `<base>` is sent,
+as for any pinned `HEAD`.
+
+A git-ignored document, or one outside any repository. Make a disposable
+repository with an empty first commit and copy the document into it as an
+untracked file, so it is reviewed without tracking it in `<repo>`:
+
+```sh
+git init <scratch>/doc &&
+git -C <scratch>/doc config core.excludesFile /dev/null &&
+git -C <scratch>/doc -c user.name=review -c user.email=review@invalid \
+  commit --allow-empty -m base &&
+cp <document> <scratch>/doc/
+```
+
+Then launch the `run` above with `--review-source <scratch>/doc` and its own
+artifact directory and mission file; the new-file scan applies to the copy.
+Use the result only if the receipt's `review_source.overlaid_paths` lists the
+document: a copy that an ignore rule hid was not reviewed.
+
+A text-only consultation, with no files to review. Put the question and the
+material it needs in the mission, and run it in an empty disposable
+repository:
+
+```sh
+git init <scratch>/empty
+git -C <scratch>/empty -c user.name=review -c user.email=review@invalid \
+  commit --allow-empty -m base
+python3 -I <skill-dir>/scripts/codex_delegate.py run \
+  --cwd <scratch>/empty --artifact-dir <scratch>/consult \
+  --mission-file <scratch>/mission-consult.md \
+  --preflight-receipt <scratch>/preflight/receipt.json \
+  --model <gpt-model> --reasoning-effort high --sandbox read-only \
+  --timeout 2400 --print-last-message
+```
+
+The range clone and the document and empty repositories are disposable roots
+under Product Delivery And Recovery below.
+
+#### Mission
 
 The mission states, in this order:
 
-- what changed and why;
+- what changed and why, and the changed paths (for a consultation, the
+  question and the material it needs);
+- the acceptance criteria the change must meet;
 - the checks the coordinator already ran on this tree, with their results,
   and that the reviewer should not rerun them only to reconfirm;
 - findings already settled, so they are not raised again;
@@ -111,20 +197,79 @@ The mission states, in this order:
 - an answer limit and format, with an evidence label on each finding.
 
 It contains no instruction to read outside the checkout: the envelope's rules
-forbid that, and a reviewer told to do so stops.
+forbid that, and a reviewer told to do so stops. The read-only sandbox does
+not prevent such reads, so the mission and the checkout's contents, not the
+sandbox, bound what a run sees. Write the mission as Free-Text Mission Input
+below directs.
 
-Use the review only when the run's stdout summary or receipt says `ok: true`;
-a failed run, a scope violation included, can still leave
-`run/last_message.txt`, and it is then a failure, not a review. The review is
+#### Launch And Result
+
+Size `--timeout` for a high-effort review, such as 2400 seconds, and raise it
+for a large change set. Launch each `run` as a host background task, since it
+can outlast a foreground command, and wait for it as `SKILL.md` step 5
+requires: on the host's completion notice with a deadline and an independent
+fallback wake, never by polling a process name.
+
+Use a result only when its run's stdout summary or receipt says `ok: true`; a
+failed run, a scope violation included, can still leave
+`run/last_message.txt`, and it is then a failure, not a review. The result is
 the `last_message_text` field of the stdout JSON (read the file when
-`last_message_truncated` is true), else
-`<scratch>/review/run/last_message.txt`. The receipt is
-`<scratch>/review/receipt.json`; its `review_source` records the pinned
-`HEAD`, the overlaid and excluded paths, and `target_digest`, which covers the
-checkout (`HEAD` plus the overlay, without excluded or ignored files), not the
-raw working tree. Before dispositioning a finding, confirm the reviewed paths
-still hold the bytes that were overlaid and recheck the finding's evidence on
-the current bytes; a finding on a file changed since needs reinspection.
+`last_message_truncated` is true), else `<artifact-dir>/run/last_message.txt`;
+the receipt is `<artifact-dir>/receipt.json`.
+
+#### Failures
+
+A refusal the helper reports before the target's worker starts, and that
+names something you can correct, is corrected and the run relaunched once: an
+artifact directory that already exists or lies inside the repository
+(`review_source_invalid`, `stale_result_file`, `artifact_dir_inside_cwd`:
+choose a new path outside it and leave the existing directory as it is); a
+missing, stale, or mismatched preflight receipt (`preflight_required`: run a
+new preflight into a new directory, as above); invalid task inputs
+(`task_contract_invalid`, or `review_source_invalid` for a misplaced mission
+file, a refused flag, or an `--overlay-exclude` that names no changed path);
+or a new credential-like file that `--overlay-exclude` can leave out while
+the rest still is what the mission reviews (`review_source_sensitive`). A
+second refusal, or any other failure, ends the route for that target: a
+failure after the worker started, an authentication, network, or provider
+failure, a timeout, a scope violation, or an unconfirmed exit. Then record
+its `failure_kind` (or, if the helper crashed without one, its exit status),
+report that no cross-vendor review was obtained, continue independent work,
+and never switch transport or model silently; step 4 of `SKILL.md` governs a
+refusal by a host guard.
+
+#### Findings And Runtime Evidence
+
+Check each finding against what was reviewed before dispositioning it:
+
+- an overlaid path (for a range clone, a path the range changed, recorded as
+  it is at `<end>`): compare the kept file's type, executable bit, and sha256
+  with its `review_source.overlaid_paths` entry (for a symlink the sha256 is
+  of its target text; for a `deleted` entry, confirm the path is still
+  absent), then recheck the finding on the current bytes;
+- a tracked path that was not overlaid (unchanged, excluded, or flagged
+  assume-unchanged or skip-worktree) was reviewed at the pinned `HEAD`;
+- a document copied into a scratch repository, or an input placed in a
+  `--cwd` checkout: compare the kept original byte for byte with the copy that
+  was sent, such as with `cmp` or its entry's sha256;
+- a file changed since the run needs reinspection.
+
+`target_digest` covers the files of the checkout outside `.git` (`HEAD` plus
+the overlay, an excluded tracked path at its `HEAD` state, no ignored file),
+not the working tree you keep, so it cannot stand in for these comparisons.
+
+The receipt's `invocation.argv` is the command line the helper executed under
+strict configuration (`--strict-config`), carrying the model (`--model`), the
+effort (`model_reasoning_effort`), and the sandbox (`-s`); the runner's event
+stream names neither model nor effort. It is host-recorded evidence of what
+the runner was told to use, not of what the service applied. When the user
+constrained the runtime, a result whose receipt shows the constrained model,
+effort, and sandbox on that executed command line with a successful exit
+(`invocation.exit_code` 0) is admitted on that host-recorded evidence, which
+is the runtime metadata this route gives; say in the report that the
+service-side value is not observed. Settings that were only requested, a
+result without such a receipt, or one whose command line differs, are
+auxiliary input only.
 
 ### Free-Text Mission Input
 
@@ -258,9 +403,10 @@ environment guarantee.
 
 Contract the product through the runner's result interface; any worker-written
 file is an optional copy. With `--print-last-message`, a successful `run` also
-returns the final message on stdout (at most 16 KiB); a Codex `run` refuses an
-artifact directory still holding an earlier `run/last_message.txt`
-(`stale_result_file`). A previous writable invocation or preflight cannot
+returns the final message on stdout (at most 16 KiB); a Codex `--cwd` run
+refuses an artifact directory still holding an earlier `run/last_message.txt`
+(`stale_result_file`), and a `--review-source` run refuses any existing one
+(`review_source_invalid`). A previous writable invocation or preflight cannot
 guarantee final file delivery: terminal success can still lose the product.
 For oversized output request chunked/summarized final messages. Bound recovery
 by re-emission from the original session before considering a full rerun.
@@ -282,19 +428,25 @@ checkout, never shared refs, bind review to it, and prove byte identity with
 the kept tree before disposition.
 
 Classify failures at their boundary: binary/version/auth/state-home preflight;
-stale/mismatched receipt, cwd/baseline/task/manifest setup; timeout/provider/CLI/
-receipt/scope run failures. `preflight_required.reason` gives the receipt cause.
+stale/mismatched receipt, cwd/baseline/task/manifest setup, and the review-source
+refusals before any model call (`review_source_invalid`,
+`review_source_conflicted`, `review_source_unsupported`,
+`review_source_sensitive`, `review_source_changed`); timeout/provider/CLI/
+receipt/scope run failures, `interrupted`, and `runner_exit_unconfirmed`.
+With `failure_kind` `preflight_required`, the top-level `reason` gives the
+receipt cause.
 Claude recognizes permission denials; unrecognized receipts fail generically.
 Unknown outcomes never count as success. When a wrapper cannot prove the
 contract, use a bounded underlying runner or coordinator fallback, recording
 the change without relaxing scope, constraints, or a host denial. A GPT review
-from a Claude host is the exception: its fallback is the report under
-Cross-Vendor Review From A Claude Host, never another runner or model
-presented as that review.
+or consultation from a Claude host is the exception: its fallback is the
+report under Cross-Vendor Review From A Claude Host, never another runner or
+model presented as that review.
 
 Retention is caller-owned: mission and receipt artifacts may be sensitive;
 never attach them to chat/commits by default. Before removing temporary receipts,
 retain load-bearing method and native execution identity in the owning plan or
-qualifying decision record. The delegated checkout and its build outputs are
-disposable roots: remove them once the receipt is verified and that identity
-retained, as `coordinator-practices.md` directs.
+qualifying decision record. The delegated checkout, the scratch repositories a
+review recipe creates, and their build outputs are disposable roots: remove
+them once the receipt is verified and that identity retained, as
+`coordinator-practices.md` directs.
