@@ -160,15 +160,32 @@ load-bearing claims even in responses that edit nothing.
 
    - Preserve every gate's exit status independently; never let a truncating
      filter carry the gate status or a later successful gate mask a failure.
-   - Reconcile every named frozen baseline class as verified now, deferred to
-     a named later gate, or a manual-only hole with an owner and residual risk.
-     If intentional edits land after an empirical run, rerun the affected
-     empirical gate on final bytes or record the exact delta; static reruns
-     do not extend empirical proof.
+     Save a heavy check's full output and exit status once and read that copy
+     instead of rerunning the check to see more.
+   - While a slice is edited or corrected, run the checks that cover the edit.
+     Run its full gate once, at the point the plan sets or else when the
+     changes meeting its acceptance criteria are in place and the planned
+     review's findings are dispositioned; run it earlier only for what that
+     review needs, such as a build it must read.
+   - Reconcile every named frozen baseline class as verified now, deferred to a
+     named later gate, or a manual-only hole with an owner and residual risk. If
+     intentional edits land after an empirical run, rerun the empirical stages
+     whose inputs changed on final bytes or record the exact delta; static
+     reruns do not extend empirical proof, and a static gate reruns only when a
+     file it reads changed.
+   - A planned check that already passed on identical inputs (sources, tests,
+     dependency locks, build targets, configuration), in the environment and
+     at the point the plan requires, is satisfied by that recorded pass. A
+     request to spare the machine removes repeats only; never skip the planned
+     acceptance check, a check the plan times, the full gate on final bytes, a
+     rerun after an input change, a clean build that is an acceptance
+     criterion, or a repeat that tests a stated hypothesis.
 
-5. **Review** the verified slice under the Post-Implementation Review Gate,
-   including its repeated-work check for hot-path code the slice adds or
-   changes, before its summary, the next slice, or any commit.
+5. **Review** the slice under the Post-Implementation Review Gate once it is
+   proven at the scope the review needs, including its repeated-work check for
+   hot-path code the slice adds or changes; then run the slice's full gate on
+   final bytes unless it already passed on them, before its summary, the next
+   slice, or any commit.
 6. **Close the checkpoint**: remove the worktrees, clones, scratch copies, and
    private build roots the slice created once nothing still needs them (a later
    slice the plan schedules to use one still needs it; a merely possible one

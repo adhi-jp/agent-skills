@@ -21,7 +21,15 @@ Verify in the authoritative environment:
   the receipt. Name server and client compile/type-check gates separately when
   both change; generic “relevant gates” is insufficient.
 - Run required compile/test/build and acceptance gates on kept bytes, including
-  the full suite when required. Build artifacts only when artifact proof is
+  the full suite when required, unless you hold verified evidence for the gate
+  on those inputs from the authoritative environment. Apply Delegated Result
+  Proof to delegated records. After integration, rerun the stages whose inputs
+  changed. With verified passes on unchanged inputs, repeat only for a stated
+  hypothesis or a planned repeatability check.
+- Let one full run also satisfy a narrower check when it covers the entire
+  check with the same inputs, pass criteria and authoritative environment at
+  a time that satisfies both requirements. Keep checks with distinct settings,
+  required timing or purpose. Build artifacts only when artifact proof is
   part of acceptance. Record skips and their impact.
 - Reconcile test discovery/registration. With stable harness counts, require
   `observed = baseline + expected_delta`; an unchanged total does not prove a

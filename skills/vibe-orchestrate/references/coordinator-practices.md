@@ -143,6 +143,10 @@ creating a build root while another one the workflow created is in use, unless
 the user has stated a disk budget the projected peak fits; record the choice in
 the join report.
 
+Run at most one heavy build or test in a checkout at a time; a concurrency the
+user stated for heavy processes governs. This does not limit parallel
+sub-agents that do not build, or read-only reviews.
+
 Remove a disposable root with its build outputs once its last named consumer
 has finished (terminal status, no live descendants) and the commits, patches,
 evidence, and receipt identity the work needs from it are preserved elsewhere.
@@ -167,8 +171,10 @@ report its growth.
 
 Use `delegation-contracts.md` for the single contract template and variants.
 For multiple units, give each its own mission, paths, receipt, effort bound,
-stop conditions, and verification responsibility. At the join, reconcile
-receipts and shared assumptions before integrated verification.
+stop conditions, and verification responsibility. Name the single runner of
+each full gate again in every correction round's contract, and order the heavy
+runs of workers that share a checkout. At the join, reconcile receipts and
+shared assumptions before integrated verification.
 
 ## Fact Inlining And Local Precedent
 

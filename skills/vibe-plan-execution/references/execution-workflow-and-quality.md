@@ -16,7 +16,8 @@ plan changes existing behavior.
   including the inverse order after an ordering or lifecycle change. A test
   added for an uncovered plan criterion is a visible plan-preserving
   correction, never a silent one. Add no tests for extra assurance, and never
-  drop, narrow, or skip a planned test outside the Plan Deviation Gate.
+  drop, narrow, or skip a planned test outside the Plan Deviation Gate; not
+  rerunning one that already passed on identical inputs is no skip.
 - When the bound plan changes behavior no consumer owns (Unpublished Behavior
   below), update or delete in place only the assertions that pinned the old
   behavior, keep a test's other assertions, delete a test only when it checks
@@ -50,8 +51,8 @@ Exception: an approved spec, or the plan an execution phase is bound to, that na
 
 ## Post-Implementation Review Gate
 
-Review the verified slice against the plan's acceptance criteria and
-non-goals; the review running is not a pass.
+Review the slice, once it is proven at the scope the review needs, against the
+plan's acceptance criteria and non-goals; the review running is not a pass.
 
 - Use review-only subagents when the host offers a verified delegated-review
   capability, delegation is authorized, and the plan and diff are safe to
@@ -71,8 +72,10 @@ non-goals; the review running is not a pass.
   slice must adopt — needs a measured benefit and must fit the plan's
   non-goals; name any you leave out in the report.
 - Reviewers only report: they do not edit, ask the user, decide deviations,
-  classify findings, or commit, and tests they run are not proof. Verify each
-  delegated finding before relying on it, then classify every material finding
+  classify findings, or commit, and tests they run are not proof. Give them the
+  checks already run with their results; a reviewer runs a check only if it is
+  unrun or to test a hypothesis it states. Verify each delegated finding before
+  relying on it, then classify every material finding
   as `corrected`, `rejected`, `deferred`, `blocked`, or `reversed`; record
   `deferred` and `blocked` findings in the findings report.
 - A finding `rejected` or `deferred` because its case is rare first records

@@ -15,6 +15,8 @@ names. If a changed-line budget applies, define
 included/excluded generated/vendor classes and a reproducible per-path count.
 For interleaved checkpoints, assign ownership and reserve shared-file staging
 hunks to the coordinator. Keep protected baselines outside worker-write scope.
+State the conditions for forcing a rebuild in every worker assignment that
+permits a build or test.
 
 ```markdown
 Mission: [one bounded outcome and starting state]
@@ -36,18 +38,33 @@ Hard rules:
   unreconciled changes or content you did not create, and never force a
   worktree removal.
 - Do not ask the user, expand scope, stage, commit, stash, push, release, mutate
-  history, print a file that may hold credentials (read a non-secret setting by
-  its key, check a secret only for presence, never filter such a file to hide
-  one), or perform destructive, credential, permission, billing, or external
+  history, or perform destructive, credential, permission, billing, or external
   actions.
+- Never print a file that may hold credentials. Commands and instructions may
+  retrieve a non-secret value by key and check a secret only for presence.
+  Never display the file's lines, even filtered.
 - Put no personal data or unpublished project or product names in requests to
   services the task does not target (headers such as User-Agent, URLs,
   bodies); use a generic client identifier. Task material an authorized
   external delegation needs is exempt.
 - Add no feature, option, guard, or fix beyond what the work items require;
   report candidates under DECISIONS and needed out-of-scope work under BLOCKERS.
-- Run only [verification commands]; report blocked checks as SKIPPED(reason).
-  Your report is self-report; coordinator verification is final proof.
+- While editing, run only [the checks that cover your change, at their scope].
+  [Full gate]: [you, once, when every work item is in place | the coordinator,
+  after integration]. Report a blocked check as SKIPPED(reason). Your report
+  is self-report; coordinator verification is final proof.
+- Run a build or test once per state of its inputs, except to test a hypothesis
+  you name, such as a flake or a gate that may not have rebuilt. Save its full
+  output to [full output path] and its actual exit status to [exit status path].
+  Consult those records for any further inspection. Never rerun to see other
+  output or filter output without keeping the full log. Confirm a narrowed run
+  from the runner's own count. Run one heavy build or test at a time in this
+  checkout unless this contract states a concurrency the user set.
+- Touch or clean sources to force a rebuild only when restoring after a
+  mutation, when evidence shows a gate did not rebuild the changed unit, or
+  when a clean build is itself an assigned check.
+- Search and scan only [paths], written literally; never a filesystem root,
+  another system's mount, or a path built from an unset variable.
 - Stop under BLOCKERS for missing facts, broader access/effects, user decisions,
   invariant changes, or evidence contradicting a verified contract premise.
   Never resolve a contradiction by weakening protected tests or requirements.
@@ -82,7 +99,10 @@ Progress journal, when loss would matter:
 
 Report:
 FILES: [changed paths]
-COMPILE: [PASS/FAIL/SKIPPED(reason), command and observed result]
+COMPILE: [per heavy check: PASS/FAIL/SKIPPED(reason), command, a log path the
+  coordinator can still read after hand-back, exit status, the commit it ran
+  on with a digest of each changed file or of the diff, and the line showing
+  the changed unit was built or exercised]
 DECISIONS: [discretionary choices or none]
 BLOCKED BY CONTRACT: [undelivered item, blocking contract term, needed change;
   explicitly none when empty]
@@ -100,8 +120,10 @@ hypotheses, and uncertainty; `REMOVED TESTS:` for named removals/renames;
 `DEVIATIONS:` for permitted constraint corrections and evidence;
 `VERIFICATION BOUNDARY:` for actual paths, environment, modes, method, and gaps.
 For `worker-report-v1`, use its exact `files`, `compile`, `decisions`, `blockers`
-fields; prefix relevant `decisions` entries with `DECISION-IMPACT:`, `DEVIATION:`,
-`BLOCKED-BY-CONTRACT:`, or `VERIFICATION-BOUNDARY:` rather than adding schema keys.
+fields; put every heavy check's `COMPILE:` entry in `compile.detail`, with
+`compile.status` `PASS` only when all of them passed; prefix relevant `decisions`
+entries with `DECISION-IMPACT:`, `DEVIATION:`, `BLOCKED-BY-CONTRACT:`, or
+`VERIFICATION-BOUNDARY:` rather than adding schema keys.
 
 When adding tests/modules/entry points/migrations/generated sources, authorize
 the registration surface or reserve that exact action to the coordinator.
@@ -165,8 +187,9 @@ implementation. In a review contract, put the checks the coordinator has
 verified on that epoch, with their results, under `Verified facts`, state what
 the reviewer's sandbox is known not to run, and list the findings already
 dispositioned that need no re-report without new evidence. Replace the
-`Run only [verification commands]` clause with the run limits `SKILL.md` sets
-for review missions.
+template's verification clauses (`While editing, run only …` and `Run a build
+or test once …`) with the run limits `SKILL.md` sets for review missions.
+Keep the rule on forcing rebuilds when those limits permit a build or test.
 
 ## Report Review Checklist
 

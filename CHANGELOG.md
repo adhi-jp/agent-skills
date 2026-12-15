@@ -117,6 +117,48 @@ use `[Repository] - YYYY-MM-DD`.
   planning and writing answers passed the record checks. Two commit answers split
   work expected to share a scope. Writing the one-unit History line and
   accepting a successor in the same commit were not tested separately.
+- Shared `delegated-result-proof` block (vibe-code-research, vibe-debug,
+  vibe-orchestrate, vibe-plan-execution, vibe-planning,
+  vibe-requirements-spec, vibe-review), vibe-orchestrate, vibe-plan-execution,
+  and vibe-coding: every check a change needs runs at the narrowest scope
+  that proves the step. Repeating it on identical inputs needs a stated
+  hypothesis or a planned repeatability check. A coordinating phase
+  inspects the command, inputs, full output, and exit status a delegate
+  recorded, and runs the check itself or
+  keeps the claim `Unproven` when that record is missing, contradictory, or
+  cannot show the check ran on current bytes and exercised the changed unit,
+  or when integration changed its inputs; vibe-orchestrate accepts a
+  delegate's gate record only when it was made in the authoritative
+  environment. Worker contracts state the checks to run while editing, the
+  single runner of each full gate, the saving of a heavy check's full output
+  and exit status, the log and input identity to return, when a rebuild may
+  be forced, and the paths a worker may search; one heavy build or test runs
+  in a checkout at a time unless the user set a concurrency. Plan execution
+  runs targeted checks while a slice is edited and its full gate once, at the
+  point the plan sets or when its changes and review dispositions are in, and
+  counts a planned check's recorded pass on identical inputs in the
+  environment and at the point the plan requires; it never skips the planned
+  acceptance check, a check the plan times, the full gate on final bytes, a
+  rerun after an input change, a clean build that is an acceptance criterion,
+  or a hypothesis repeat. A request to spare the machine removes repeated and
+  overlapping heavy runs only: needed verification, delegation, and external
+  review stay. No user stop or question is added.
+  vibe-requirements-spec puts the proof and source rules earlier, reads
+  the full skill when its attachment is cut short, and loads its drafting
+  instructions before classifying requirements or asking questions in every
+  mode, including response-only.
+  In full suites on the final integrated tree, all three `with_skill`
+  load-request answers kept the checks, delegation and external review.
+  One plan execution answer reused a build without stating it read the
+  saved output and status. The drafting reference was delivered. Live
+  reattachment is unverified.
+  All three coordinator answers inspected and reused a matching pass and
+  required a run for an unsupported claim. None made a covering full suite
+  replace overlapping server tests. Two worker briefs missed exceptions
+  for forced rebuilds and one lacked proof that the type check reached the
+  changed code. One worker brief and two review missions failed to allow
+  reruns for a stated hypothesis. One repair answer also required matching
+  command text before waiting on a process ID.
 
 ## [vibe-coding 6.3.0] - 2026-12-01
 

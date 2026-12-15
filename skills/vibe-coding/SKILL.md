@@ -149,11 +149,11 @@ Tie-breaks the order does not settle:
 Host delegation and scripted orchestration are transport inside one routed
 phase, never a route: the router chains phases itself, under Continuation And
 Stop Conditions, and delegation carries work only inside a phase under its
-specialist's rules. A request for speed, cost, or one unattended run narrows no
-material investigation (`references/delegation-and-proxy.md`), and a blanket
-instruction to skip approvals accepts no human-risk decision. One outer turn
-may run separate routes in sequence only as `references/phase-boundaries.md`
-allows.
+specialist's rules. A request for speed, cost, load, or one unattended run
+narrows no material investigation (`references/delegation-and-proxy.md`), and
+a blanket instruction to skip approvals accepts no human-risk decision. One
+outer turn may run separate routes in sequence only as
+`references/phase-boundaries.md` allows.
 
 ## Continuation And Stop Conditions
 

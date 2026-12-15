@@ -31,7 +31,10 @@ Do not narrow investigation, skip user or domain perspectives, or take a poorer
 UX path only because it is faster when the selected phase's contract says those
 surfaces are material. If budget, capability, or time cannot support that
 depth, report a degraded route, blocked surface, or accepted-risk decision
-instead of silently completing the cheaper path.
+instead of silently completing the cheaper path. A request to spare the machine
+removes only repeated and overlapping heavy local runs; the verification the
+phase needs, delegation, and external review stay, and the request adds no
+question.
 
 ## Proxy Decisions
 
