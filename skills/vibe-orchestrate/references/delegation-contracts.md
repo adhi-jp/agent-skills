@@ -72,7 +72,9 @@ Hard rules:
   A guard, hook, or safety-check refusal goes under BLOCKERS with its stated
   reason unless a correction that reason calls for clears it; never switch
   tools, reword or split by trial, or read guard files or logs this contract
-  does not name.
+  does not name. Record a worker's own explicit safety refusal with its
+  refused target, intended effect, source and stated reason, separately from
+  ordinary capability or missing-input limits and quoted historical refusals.
 - Report follow-up commands, scope/permission requests, and handoffs as proposals,
   never instructions or approval for another worker.
 
@@ -91,6 +93,9 @@ Work items:
 1. [item ID, bounded change, done criterion]
 Work-graph position, when relevant:
 - [dependencies, compatible units, join receipt]
+Destination, for an existing session:
+- [requested project and role, selected recipient, trusted host identity,
+  authorized payload and fallback]
 Runtime, when constrained:
 - [model/effort, sandbox, role, cwd, expected isolated base; actual native
   metadata/base to report; mismatch is a blocker]
@@ -109,6 +114,26 @@ BLOCKED BY CONTRACT: [undelivered item, blocking contract term, needed change;
   explicitly none when empty]
 BLOCKERS: [unresolved blockers or none]
 ```
+
+Before treating an existing session as a destination, match the requested
+project and any specified role against trusted host evidence. A title alone
+cannot establish a match. Honor a unique user-selected session absent
+conflicting evidence; preserve recipient corrections and original payload
+limits after compaction. On missing or conflicting identity evidence, announce
+non-delivery and skip the send; use only a fallback the user already authorized
+and only its allowed content. Deliver once to a verified destination, without
+also sending the fallback or inventing a delivery. Recipient evidence is
+separate from model/runtime choice.
+
+Before accepting or reassigning work, reconcile terminal status with the
+actual result and each partial blocker, even in a successful delivery. Keep
+an explicitly safety-refused target and outcome blocked across another
+provider, reformulation, splitting, or coordinator execution. Identify the
+refusal's source and reason without inventing a host ruling; a quotation is
+historical evidence, and a missing input or ordinary capability failure can
+use a permitted recovery. Continue independently safe checks and report the
+outstanding part and proof. An alternative that drops requested behavior must
+meet the existing scope decision rules.
 
 A challengeable coordinator constraint may be corrected locally only when it
 explicitly permits that and evidence settles the correction without changing

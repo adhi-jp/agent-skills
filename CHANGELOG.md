@@ -54,6 +54,28 @@ use `[Repository] - YYYY-MM-DD`.
   and closure for vibe-requirements-spec, vibe-planning, vibe-review,
   vibe-debug and vibe-orchestrate. New field cases also exercise publication,
   delegation, and portable wording, including vibe-writing and vibe-commit.
+- vibe-orchestrate and vibe-planning: when changes affect behavior or output,
+  exercise the kept product through an inspected launcher in the available
+  real environment, retaining non-interference and consent limits. Separate
+  available agent-run acceptance checks from judgments only a human can make and
+  report unobserved output as unconfirmed. Clean up the workflow's failed or
+  timed-out launches promptly and report the failure even if a later run
+  succeeds. Behavioral verification pending.
+- vibe-orchestrate: inspect actual results as well as terminal status before
+  reassignment. Preserve the stated source and reason for an explicit safety
+  refusal (for example, exporting private customer data), and keep the refused
+  outcome blocked across equivalent routes while independently safe work
+  continues. Distinguish quotes and ordinary capability failures from refusals and
+  validate helper paths against their own contracts without widening or
+  relabeling rejected paths. Behavioral verification pending.
+- vibe-orchestrate: verify an existing session's project and requested role
+  against trusted host evidence before announcing or dispatching to it,
+  retaining recipient corrections and authorized payload limits. Missing or
+  conflicting evidence leaves the send unperformed. Use only an authorized
+  fallback, otherwise report non-delivery. Behavioral verification pending.
+- vibe-planning: cite the applicable specification and later decisions at
+  the point of choice, preserving scope and marking unsupported extensions
+  unproven. The pilot and lasting restriction diagnostics passed.
 - skill-quality: when a change to any skill, tracked or not, adds, narrows,
   or replaces a rule's trigger, the proposal and any review or approval
   request name the situations the new trigger leaves out that work against a

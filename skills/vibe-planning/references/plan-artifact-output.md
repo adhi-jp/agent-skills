@@ -40,8 +40,10 @@ tests precede implementation steps.
 ## Test plan
 [Each entry names what it proves and the criterion, required proof, or failure
 mode it closes, marked `new`, `extends <test>`, or `reuses <test>`; cite a
-reused or extended test from local evidence. Manual or visual checks name their
-executor, setup, time, and infrastructure.]
+reused or extended test from local evidence. For manual or visual checks, tie
+the part the agent can launch, exercise, and observe to its criterion. Reserve
+only the judgment requiring a person for the human part, with its executor,
+setup, time, and infrastructure.]
 
 ## Plan integrity gates
 - [Investigation surfaces and their status; gate outcomes that changed or

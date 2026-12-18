@@ -256,6 +256,12 @@ For an approval-evidenced spec, map confirmed requirements into `Requirements`,
 the spec's acceptance criteria before implementation steps, and open risks and
 unknowns into `Risks and unproven items`.
 
+Before using a requirement to select
+or exclude an approach, compare its scope with later settled decisions. Cite
+both the original passage and any applicable decision beside the choice,
+identifying what governs now and for whom, when and where. Treat unsupported
+extensions as `Unproven` under the existing proof and risk rules.
+
 ## Planning Workflow
 
 Before drafting or revising a plan, read:

@@ -17,6 +17,17 @@ including the observed artifact path for each consumed configuration.
 
 Verify in the authoritative environment:
 
+- When a round changes what the product does or shows, start its kept build
+  through the user's launcher, exercise the affected path, and observe the real
+  output in the intended environment, including attached hardware when available.
+  A green suite or offscreen render alone cannot close that product-run check.
+  Prefer a verified equivalent non-interfering form. Read the launcher first;
+  do not start it if its effects exceed starting the product or would disturb an
+  instance the user is running. Run what is available without asking or waiting;
+  name unobserved behavior as unconfirmed. For a check only the user can run,
+  trace every stage from source, its fixture and environment assumptions, and
+  relevant sibling checks, and exercise the part available to the coordinator
+  first. Do not claim display success for output you could not observe.
 - Preserve each input-named path, source/test target, and generated surface in
   the receipt. Name server and client compile/type-check gates separately when
   both change; generic “relevant gates” is insufficient.
@@ -47,6 +58,14 @@ Verify in the authoritative environment:
 - Name flakes and symptoms with rerun evidence. For concurrency/process/timing
   suites use risk-based repeatability and per-run spread/recurrence, not a fixed
   count. Green streaks do not explain a flake; recurrence stops for diagnosis.
+
+## Review Mission Check Limits
+
+A review mission lists the checks the coordinator has verified on the tree
+state under review, with their results, and lets the reviewer, within the
+mission's effect limits, run a test, build, or gate only for a named check
+without a verified result or to test a concrete hypothesis it states, such
+as a suspected defect, a flake, or a gap in that evidence.
 
 ## Worker Output Relay Boundary
 

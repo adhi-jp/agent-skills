@@ -148,15 +148,11 @@ safe and separable from unrelated working-tree changes.
    or watcher), keeping what is needed to restore it. Refresh an attributable
    tree snapshot before each write round, including relevant untracked and
    non-text outputs.
-2. For substantial work, read `references/coordinator-practices.md` to choose
+2. For substantial work or a second build root, read
+   `references/coordinator-practices.md` to choose
    the work graph, capability fit, effort envelope, writer isolation, and the
-   disk footprint of isolated workspaces, build roots, and repeated runs. Before
-   creating a second build root, measure one and project the peak against the
-   volume's free space. On a disk that does not return freed space to its host,
-   such as a WSL2 virtual disk, reuse a finished unit's build root instead of
-   creating one while another the workflow created is in use, unless the user
-   has stated a disk budget the projected peak fits; record the choice in the
-   join report. Keep the immediate blocker local unless delegation is the safest
+   disk footprint of isolated workspaces, build roots, and repeated runs. Apply
+   its disk limits. Keep the immediate blocker local unless delegation is the safest
    next step; parallelize independent, separately verifiable units, not tightly
    coupled decisions or files. Settle size versus difficulty from a bounded
    read-only inspection of code, tests, tree, and dependencies before the first
@@ -167,15 +163,15 @@ safe and separable from unrelated working-tree changes.
    decision and one on the final candidate. At a join, repeated findings, an
    overrun, exhausted tooling allowance, or completed acceptance work trigger
    that reference's scope checkpoint before any optional follow-up.
-3. Read `references/delegation-contracts.md` when drafting a worker contract or
-   reconciling a returned worker report.
-   Give one bounded mission, verified facts and anchors, protected evidence,
-   read/write paths, command effects, the checks to run while editing and who
-   alone runs each full gate, stop conditions, and a report contract that
-   returns the report, with each heavy check's saved log and input identity,
-   through the runner's result interface; a report file the worker writes is
-   only an optional copy.
+3. Read `references/delegation-contracts.md` when drafting or reconciling a
+   worker contract. Bind one bounded mission, verified facts and anchors, protected
+   evidence, read/write paths, command effects, editing checks, sole full-gate
+   ownership, and stop conditions.
+   Require reports through the runner's result interface, with each heavy
+   check's saved log and input identity. Worker report files are optional.
    Missing facts or contradicted premises are blockers, not permission to guess.
+   Before announcing or dispatching to an existing session, verify its project
+   and requested role as that reference directs; use only authorized fallback.
 4. Use host-native delegation ordinarily. Read
    `references/external-delegation.md` only for external CLI helpers, their
    profiles, missions, authorization, or receipts. On a Claude host, send a GPT
@@ -197,7 +193,9 @@ safe and separable from unrelated working-tree changes.
    action, the refusal's stated reason, and the needed host-side or user-side
    resolution as a blocker, marking other causes unverified; continue
    independent work, and ask the user only for an actual unresolved scope or
-   effect decision.
+   effect decision. Hold an explicitly safety-refused worker action across
+   direct execution, splitting, and redispatch; preserve its reason without
+   attributing it to a host guard. Continue independent safe work.
 5. Before a long or write-capable worker starts, read
    `references/recovery-and-monitoring.md` for journals, liveness, cancellation,
    and recovery. Wait for any background or externally launched worker, a
@@ -212,20 +210,19 @@ safe and separable from unrelated working-tree changes.
    cannot be observed, use named cancellation or user recovery, not a fixed
    quiet wait, and leave recovery that could terminate the coordinator's
    environment or session to the user, with a warning.
-6. Before accepting a result or launching repair, read
-   `references/verification-and-review.md`. Verify the kept bytes in the
-   authoritative environment; for a changed tool invocation across a permission
-   or sandbox boundary, that means representative real inputs in the real
+6. Before accepting, repairing, or reassigning a result, read
+   `references/verification-and-review.md`. Reconcile terminal status and the
+   actual report, including partial safety refusals, under step 4 and
+   `references/delegation-contracts.md`. Verify the kept bytes in the
+   authoritative environment, including a real product run for changed behavior
+   or output as that reference directs; for a changed tool invocation across a
+   permission or sandbox boundary, that means representative real inputs in the real
    invocation context, never a proxy harness, so prefer designs that add none.
    Disposition material findings before repair. Substantial rounds receive
    read-only review; a correction round gets a narrow verification pass, not a
-   new adversarial review. A review mission lists the checks the coordinator
-   has verified on the tree state under review, with their results, and lets
-   the reviewer, within the mission's effect limits, run a test, build, or gate
-   only for a named check without a verified result or to test a concrete
-   hypothesis it states, such as a suspected defect, a flake, or a gap in that
-   evidence. A further pass, or a round after same-class findings recur in one
-   component, needs the convergence checkpoint in
+   new adversarial review. Apply that reference's review mission check limits.
+   A further pass, or a round after same-class findings recur in one component,
+   needs the convergence checkpoint in
    `references/coordinator-practices.md`. Findings tied to changed bytes require
    current-state reinspection.
 7. Close only the integrated, verified round with every contracted item
@@ -245,8 +242,10 @@ safe and separable from unrelated working-tree changes.
    change orphaned, or any other path the workflow did not create without the
    user's consent: report each one found reclaimable, and buildup ordinary
    runs will extend, with size, cause, and any safe removal command, and
-   continue without waiting for an answer. Before closing, or stopping on a
-   blocker, stop what the work started and put back what it changed in the
+   continue without waiting for an answer. As soon as a failed or timed-out run
+   ends, close only what this work started and report the failure even if a later run
+   succeeds. Apply the cleanup exceptions below. Before closing or stopping
+   on a blocker, stop what the work started and put back what it changed in the
    user's runtime environment, even when the user allowed the change. Leave
    one in place when the user asked to keep it, someone else may now use or
    has changed it, or putting it back needs consent the work does not hold,

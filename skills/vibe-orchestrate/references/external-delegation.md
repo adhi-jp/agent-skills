@@ -489,6 +489,17 @@ transport commit in a disposable checkout, never shared refs, bind review to
 it, and prove byte identity with
 the kept tree before disposition.
 
+Before launch, validate each helper input against its own path contract:
+targets, allowed-write entries and manifest exclusions use the required
+relative path token rules (in particular every component begins with an ASCII
+letter or digit); manifest exclusions additionally require eligible ignored,
+untracked, non-symlink
+directory roots, and review-source exclusions have their own rules. Reject an
+unsupported exclusion without broadening it to a parent including tracked
+source. A refused write target cannot be relabeled to gain access. Correct
+only the diagnosed setup issue within authority, such as renewing a stale
+preflight receipt under the existing retry rule.
+
 Classify failures at their boundary: binary/version/auth/state-home preflight;
 stale/mismatched receipt, cwd/baseline/task/manifest setup, and the review-source
 refusals before any model call (`review_source_invalid`,
@@ -500,7 +511,12 @@ receipt/scope run failures, `workspace_temp_failed`, `interrupted`, and
 With `failure_kind` `preflight_required`, the top-level `reason` gives the
 receipt cause.
 Claude recognizes permission denials; unrecognized receipts fail generically.
-Unknown outcomes never count as success. When a wrapper cannot prove the
+Unknown outcomes never count as success. Read the returned result even after
+successful transport completion; distinguish a worker's explicit current safety
+refusal from quoted history, missing input, ordinary capability failure, and a
+host denial. Apply the coordinator's refused-effect boundary in step 4 and the
+result-classification rule in `delegation-contracts.md`; do not reroute the same
+refused outcome. When a wrapper cannot prove the
 contract, use a bounded underlying runner or coordinator fallback, recording
 the change without relaxing scope, constraints, or a host denial. A GPT review
 or consultation from a Claude host is the exception: its fallback is the

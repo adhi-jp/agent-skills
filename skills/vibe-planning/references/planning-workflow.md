@@ -31,6 +31,10 @@ Read this reference before drafting or revising the implementation-plan body. It
      stop at the first matching file or an inherited summary when the behavior
      depends on callers, registration, stored data, permissions, UI state,
      rendering, accessibility, or external contracts.
+   - Check the exact spec passage and subsequent decisions before carrying a
+     restriction forward. A phase limit alone cannot rule out a later option.
+     Anchor each source by path or section at the choice and explain which
+     scope still applies.
    - Name the material surfaces: direct implementation, callers, registration or
      configuration, data/schema boundaries, tests or fixtures, user-visible
      states or copy, and external contracts when relevant; for UI/UX,
@@ -158,8 +162,11 @@ Read this reference before drafting or revising the implementation-plan body. It
      drop required proof to reach a smaller count; there is no count limit.
    - Derive candidate tests from the acceptance criteria and select them by the
      rule above.
-   - For a check a human must operate, record the executor, setup, estimated
-     hands-on time, and infrastructure. Explain why existing fixtures or
+   - Split each human-operated check into the part the agent can execute (launch,
+     exercise the path, observe available output, and collect evidence) tied to
+     its acceptance criterion, and the judgment only the human can make.
+     For that human part, record the executor, setup, estimated hands-on time,
+     and infrastructure. Explain why existing fixtures or
      automation cannot cover a material manual procedure, and look for
      lower-burden evidence without claiming an unverified substitute closes
      acceptance.
