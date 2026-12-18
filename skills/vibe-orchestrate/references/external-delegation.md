@@ -261,15 +261,17 @@ not the working tree you keep, so it cannot stand in for these comparisons.
 The receipt's `invocation.argv` is the command line the helper executed under
 strict configuration (`--strict-config`), carrying the model (`--model`), the
 effort (`model_reasoning_effort`), and the sandbox (`-s`); the runner's event
-stream names neither model nor effort. It is host-recorded evidence of what
-the runner was told to use, not of what the service applied. When the user
-constrained the runtime, a result whose receipt shows the constrained model,
-effort, and sandbox on that executed command line with a successful exit
-(`invocation.exit_code` 0) is admitted on that host-recorded evidence, which
-is the runtime metadata this route gives; say in the report that the
-service-side value is not observed. Settings that were only requested, a
-result without such a receipt, or one whose command line differs, are
-auxiliary input only.
+stream names neither model nor effort. It is host-recorded evidence of executed
+settings; the service-side values are unobserved. When the user constrained the
+runtime, require a successful helper receipt (`ok: true`, `invocation.exit_code`
+0) with the constrained model, effort, and sandbox on that executed command
+line, and matching contracted checkout, scope and isolation evidence before
+admitting the result on the runtime metadata this route gives. State the
+service-side limitation in the report. If the user expressly requires actual
+serving-model identity, leave that identity `Unproven` without service-side
+evidence and keep the dependent gate open. Worker claims, requested settings,
+wrapper handoff or exit status, missing proof, and an unreconciled checkout or
+other contract mismatch leave the result auxiliary input only.
 
 ### Free-Text Mission Input
 

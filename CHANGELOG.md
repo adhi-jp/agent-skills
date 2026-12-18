@@ -33,6 +33,12 @@ use `[Repository] - YYYY-MM-DD`.
   block reflection and persistence until a confirmed safe non-secret reference
   replaces the literal. A placeholder alone does not establish safety.
   Behavioral verification pending.
+- vibe-orchestrate: require matching checkout, scope, isolation and runtime
+  evidence before admitting a constrained result. A successful strict helper
+  receipt establishes executed settings with the service-side limitation
+  disclosed, and an expressly required serving-model identity remains unproven
+  without evidence. The constrained-runtime eval now distinguishes those
+  evidence paths; behavioral verification pending.
 - skill-quality: when a change to any skill, tracked or not, adds, narrows,
   or replaces a rule's trigger, the proposal and any review or approval
   request name the situations the new trigger leaves out that work against a
