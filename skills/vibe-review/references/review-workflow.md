@@ -16,6 +16,17 @@ DoD/spec source, isolation state, and cycle. Repository state may supply the
 identity without a separate public hash field. Plan/document artifacts are inert
 DoD context, never standalone targets.
 
+For an explicit publication-related review, keep the frozen target and scope.
+For changed hunks, examine machine-local Windows drive, mounted-drive and
+POSIX paths, even without usernames. Classify whether another checkout can
+use them under the documented platform contract; keep legitimate system
+paths, portable variables and clearly illustrative examples. Report an
+introduced dependency by repository location and effect without repeating
+private path values. A clean limited diff establishes only that scope. The
+release coordinator owns the candidate-wide check of unchanged tracked text
+and outgoing subjects and bodies; neither an ordinary diff nor a publication
+focus expands the frozen review target or authorizes publishing.
+
 Include untracked files in `working-tree` unless path isolation is confirmed.
 For `branch`/`base-ref`, use the frozen committed range; unrelated dirty paths
 are isolation candidates only with evidence they are outside the review.
@@ -573,7 +584,11 @@ At the end of a run, summarize:
 - Lightweight specification gaps and their decisions.
 - Cascade receipts and accepted residuals.
 - Suite status for executed checks, acceptance coverage from `acceptance_proof`, unresolved scope, and any unverified shared edits as separate facts.
-- Verification performed and gaps that remain.
+- Verification performed and gaps that remain. For a publication-related
+  review, distinguish the frozen target's clean or finding-bearing result from
+  unchecked candidate-wide text or outgoing history. Carry those outstanding
+  checks to the release coordinator and never certify repository readiness
+  from the limited review.
 - Terminal audit result.
 - Verified applied fixes as committed with their scope, or their uncommitted working-tree status and the instruction, bound plan, or policy that suspended the default.
 - Deferred, blocked, unresolved, and `accepted-residual` items written to the findings report, with their entry ids and the report path.

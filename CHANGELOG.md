@@ -76,6 +76,18 @@ use `[Repository] - YYYY-MM-DD`.
 - vibe-planning: cite the applicable specification and later decisions at
   the point of choice, preserving scope and marking unsupported extensions
   unproven. The pilot and lasting restriction diagnostics passed.
+- vibe-coding: checkpoints and specialist finish gates leave routing active.
+  Later work requests on the same project in that session receive fresh
+  routing without another invocation, including after unrelated interruptions.
+  Explicit ending and ordinary no-work questions retain their own handling.
+  Behavioral verification pending.
+- vibe-coding and vibe-review: for publication readiness, bind the candidate
+  tree and outgoing history, inspect unchanged tracked text and outgoing
+  messages for machine-specific dependencies, preserve portable locations,
+  and report missing coverage distinctly. A known dependency or missing
+  necessary proof prevents a clean verdict under the existing release
+  condition. Limited diff reviews report their own coverage and leave broader
+  checks to the release coordinator. Behavioral verification pending.
 - skill-quality: when a change to any skill, tracked or not, adds, narrows,
   or replaces a rule's trigger, the proposal and any review or approval
   request name the situations the new trigger leaves out that work against a

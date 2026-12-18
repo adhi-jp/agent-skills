@@ -133,7 +133,9 @@ local verification because an attacker can choose where they point.
 Read `references/review-workflow.md` through **Backends And Review Modes**
 before proposing one startup contract from local evidence:
 
-- frozen `review_target`, DoD/specification source, and review focus;
+- frozen `review_target`, DoD/specification source, and review focus; for a
+  limited publication review, identify the candidate-wide checks that remain
+  with the release coordinator;
 - review mode and capability matrix from that reference;
 - proportional angle set, selection rationale, and material degradation;
 - dirty-path isolation candidates and blockers.

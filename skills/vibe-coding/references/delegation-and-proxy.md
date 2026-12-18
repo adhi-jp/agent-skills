@@ -17,6 +17,11 @@ and the version they apply to, or, where none are verified, the unresolved
 facts with the proof they still need. A handoff that only names the skill does
 not satisfy this.
 
+For a delegated publication review, specify the frozen target and
+machine-specific dependency focus. The release coordinator independently
+covers unchanged candidate files and outgoing history under the release
+maintenance rule; a bounded reviewer result establishes only its own coverage.
+
 ## Before choosing a delegated model
 
 <!-- shared-contract:begin model-tier-selection source=shared/vibe-contract.md -->

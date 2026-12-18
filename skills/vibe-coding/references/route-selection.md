@@ -33,6 +33,28 @@ line, is part of the unit. A defect the edit reveals makes the next turn
 `debug-and-repair`. Read both indexes before the edit, and write any qualifying
 decision record or findings entry before the unit closes.
 
+For a repository publication-readiness judgment, bind the verdict to the exact
+candidate tree and outgoing commit range. The release coordinator checks all
+tracked text in that tree, including unchanged scripts, instructions and docs,
+and separately inspects outgoing commit subjects and bodies. Check Windows
+drive, mounted-drive and POSIX paths even without a username. Classify by
+whether another checkout can use the location under the documented platform
+contract: a tracked or build-required path can still depend on one machine.
+Keep justified standard platform locations, portable variables and clearly
+illustrative examples. Report affected repository locations and consequences
+without echoing private values. Distinguish missing coverage from no matches,
+and recheck changed evidence before relying on the verdict.
+
+Keep delegated review inside its frozen target. A clean release diff proves
+only that scope, not the candidate tree or outgoing history; the release
+coordinator owns the broader checks. Any unresolved machine-local dependency
+or missing necessary evidence prevents an unconditional clean verdict. Apply
+the user's release condition: withhold readiness and conditional publication
+while necessary evidence or corrections remain, and permit the clean verdict
+on complete corrected evidence. Editing, publication and history operations
+retain their separate authority. Do not expand an ordinary commit or diff
+review to a repository audit.
+
 ## Disposable And Orphaned Roots
 
 In both edit rows, removing the clones, scratch copies, and private build roots
@@ -47,10 +69,13 @@ build directory unasked.
 ## Workflow Control
 
 `cancel workflow` clears live routing state; `replace workflow` clears it and
-starts the new goal as a new workflow; an unrelated top-level skill or mode
-invocation, or a specialist's finish gate that completes the requested outcome,
-with no further related instruction, ends or suspends `vibe-coding`. A
-stale-context clarification asks one question and routes nothing until it is
+starts the new goal as a new workflow. A specialist finish gate closes the
+requested work, not session activation. An unrelated top-level skill, mode,
+request about another project, or no-work question is an ordinary interruption;
+a later same-project work request gets a fresh route without another invocation
+unless the user ended the workflow. A directly chosen skill or mode governs
+its own request and related follow-ups. A stale-context clarification asks
+one question and routes nothing until it is
 answered. At the finish gate, report an unpersisted carry-forward packet as
 unpersisted, with the one action that would persist it. This row writes
 nothing.

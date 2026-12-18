@@ -33,10 +33,12 @@ next route. Approvals, proceed decisions, and stop boundaries are given and
 read there. Specialist state — execution progress, review target, debug
 hypotheses, delegation budgets — stays with the specialist.
 
-Classify each later related turn as `continue current workflow`, `revise
-current artifact`, `replace workflow`, `cancel workflow`, or `unrelated
-ordinary request`. When a later turn asks why a failure in this workflow's own
-output or conduct happened, or how to prevent it, find the rule, instruction,
+Classify later turns as `continue current workflow`, `revise current artifact`,
+`replace workflow`, `cancel workflow`, or `unrelated ordinary request`. Until
+the user ends it, route each same-project work request anew, even after a
+checkpoint, finish gate, or interruption, whoever built the affected part. When a
+later turn asks why a failure in this workflow's own output or conduct happened,
+or how to prevent it, find the rule, instruction,
 or memory that should have covered it and why it did not reach the decision
 (not loaded, not salient, ambiguous, overridden), or say the record does not
 show it; address that reach instead of restating the rule, and edit nothing for
@@ -94,8 +96,8 @@ Availability Gate. Row ids are classification labels, not route names.
 
 | Row | Matches | Owner (effect) | Boundary |
 | --- | --- | --- | --- |
-| `workflow-control` | `cancel workflow` or `replace workflow`; an unrelated top-level skill or mode invocation; a specialist's finish gate that completes the requested outcome, with no further related instruction; a stale-context clarification; an `unrelated ordinary request`. | Router (writes nothing) | Cancel or replace clears live routing state before anything else is classified; an unrelated request gets ordinary behavior and no routing state. |
-| `review` | A git-backed diff, working tree, branch, base ref, or git-backed plan or document change to review; a review/fix loop; continuing a review while excluding a finding, path, or package. A new runtime symptom, or a review fix that broke a core user journey, is `debug-and-repair`. | `vibe-review` (state-changing) | Commits only its own verified fixes, never the changes under review; an excluded surface stays non-editable and outside selectable fixes. |
+| `workflow-control` | `cancel workflow` or `replace workflow`; unrelated skill, mode or ordinary request. | Router (writes nothing) | Cancel or replace clears live state first. Unrelated turns bypass routing. |
+| `review` | Review a Git diff, tree, branch, base ref, plan or document change (publication readiness uses maintenance); a review/fix loop; continuing a review while excluding a finding, path, or package. A new runtime symptom, or a review fix that broke a core user journey, is `debug-and-repair`. | `vibe-review` (state-changing) | Commits only its own verified fixes, never the changes under review; an excluded surface stays non-editable and outside selectable fixes. |
 | `debug-and-repair` | A bug report, regression, failed prior fix, "still broken" feedback, tool, automation, or environment failure, or runtime artifact mismatch. A plan file the report names is context, not execution authority. | `vibe-debug` (state-changing) | A proven repair that would touch a second behavior or integration surface (its own tests and docs do not count) or change an interface another component calls stops after diagnosis and goes to `implementation-planning` or the user; any other proven repair checkpoints its own changes with no startup commit question; a diagnosis with no fix commits nothing. |
 | `plan-pre-check-walkthrough` | Walking through or pre-checking a saved implementation plan with the user, item by item, before execution. | `vibe-plan-review` (artifact-only) | Stops before implementation; completion is not proceed evidence; reflected changes stay uncommitted. Interactive only: under unattended or delegated operation, report that and stop instead of emulating item decisions. |
 | `commit-execution` | Stage, commit, split, amend, or repair history for current changes; a checkpoint that a bound plan item or a closing verified unit selects. | `vibe-commit` (state-changing); fallback in `references/route-selection.md` | The commit workflow's own file-set, staging, message, and verification gates. |
@@ -105,11 +107,11 @@ Availability Gate. Row ids are classification labels, not route names.
 | `creative-direction-exploration` | Brainstorming, alternatives, or convention and expected-behavior checks, with no request to save requirements and no edit or plan request. | `vibe-brainstorm` (read-only) | A chosen direction — marked AI-selected when a proxy chose it — is input to requirements or planning, never implementation authority. |
 | `implementation-planning` | An approved spec plus a request to move on; a finished spec whose requested outcome needs a plan; a supplied spec, acceptance criteria, task list, or concrete multi-surface request that needs a plan; creating or revising a plan. | `vibe-planning` (artifact-only) | Stops after the plan and its summary: no implementation and no plan commit in that response. The router then routes `plan-execution` when the requested outcome needs it and no stop condition suspends it. |
 | `direct-implementation` | One concrete edit — a behavior, default, option, or component — whose surface, acceptance, and verification are stated or obvious, with no saved plan and no defect report. | Router (state-changing) | Only the requested edit, adding no optional feature or guard; it asks one question first when acceptance or verification is unclear, unless the answer would open a second surface, which makes the work `implementation-planning` (`references/route-selection.md`); the verified edit checkpoints through `commit-execution`. |
-| `maintenance` | Dependency updates, build repairs with no reported defect, test-only edits, release preparation the user explicitly requested, repository chores. | Router (state-changing) | The verified unit removes the scratch roots it created, reports any build-output root it orphaned, and checkpoints through `commit-execution`; release, version, tag, and push each stay separately consent-bound. |
+| `maintenance` | Dependency updates, build repairs with no reported defect, test-only edits, publication readiness checks, explicitly requested release prep, repository chores. | Router (state-changing) | For changes, clean own scratch roots, report orphaned build output and checkpoint verified work via `commit-execution`. Readiness alone is read-only per `references/route-selection.md`; release, version, tag, and push each stay separately consent-bound. |
 | `requirements-specification` | A new vague, rough, contradictory, creative, non-technical, or underspecified coding goal; revising or approving the current spec; capturing a chosen direction durably. | `vibe-requirements-spec` (artifact-only) | Stops after the spec and its summary; never creates the plan in that response. The router then routes `implementation-planning` when the requested outcome needs it and no stop condition suspends it. |
 
-When no row matches, report `no matching specialist`, continue with ordinary
-behavior, and keep no routing state for it.
+When no row matches, report `no matching specialist` and handle that turn
+ordinarily.
 
 Tie-breaks the order does not settle:
 
@@ -117,8 +119,8 @@ Tie-breaks the order does not settle:
   continues the workflow unless a stop condition holds: it finishes a spec
   whose completion audit passes, and after planning, proceed wording such as
   "go ahead" or "continue" starts `plan-execution` on the known plan. After a
-  plan the user asked to stop at, bare praise such as "looks good" ends the
-  workflow at the plan without a question, while proceed wording still starts
+  plan the user asked to stop at, bare praise such as "looks good" finishes
+  the requested plan without a question, while proceed wording still starts
   `plan-execution` on the known plan.
 - A request that names a plan, supplies a spec, acceptance criteria, or task
   list, or touches more than one surface is not `direct-implementation`, even
@@ -135,8 +137,7 @@ Tie-breaks the order does not settle:
   deliverables is ordinary behavior with no routing state.
 - A saved plan examined item by item with the user is the walkthrough; the same
   plan as a git diff is `review`.
-- A new goal or a different deliverable is `replace workflow` or a fresh row,
-  not a continuation.
+- A new same-project deliverable is a fresh row, not a continuation.
 - When the user or a downstream phase reports the bound spec or plan defective —
   contradictory, stale, infeasible, or contract-breaking — route the next turn
   to the row that owns it: `requirements-specification` when requirements,
@@ -390,6 +391,13 @@ Activate only on an explicit signal: a host skill command such as Claude
 `/vibe-coding` or Codex `$vibe-coding` (examples, not an exhaustive list), a
 host-provided invocation signal, or an instruction such as "use
 `vibe-coding`". A mention of "vibe coding" as a style, label, quote, or example
-does not activate it. Later related turns continue the active workflow without
-a new signal. If the activation carries no concrete coding instruction, ask for
-it and do not select a phase, present a route menu, or summarize availability.
+does not activate it. In this session, later same-project work requests use
+this routing without another signal, including after a commit, finish gate, or
+unrelated interruption. Requests about another project or no project, and
+questions requesting no work, are ordinary turns. Diagnosing a workflow
+failure counts as work. Honor a directly chosen skill or mode for its
+requested scope until that task ends. Then resume normal routing. Explicit
+user cancellation or ending clears the activation; an explicit replacement
+starts the new workflow. If the activation carries no concrete coding
+instruction, ask for it and do not select a phase, present a route menu, or
+summarize availability.

@@ -19,7 +19,9 @@ affected work when it needs your decision on a risky or materially different
 course of action, hits a blocker it cannot resolve, or reaches a checkpoint
 you asked for. When chaining requirements to planning, a completed spec and
 passing audit are required. To execute a plan, meet its proceed
-condition. Independent work continues while a dependent route waits.
+condition. Independent work continues while a dependent route waits. Later
+same-project work in the session is routed without another invocation, even
+after completion or an unrelated interruption, until you end the workflow.
 
 For a focused task, invoke the corresponding skill directly. For example, use
 `$vibe-code-research` in Codex or `/vibe-code-research` in Claude Code to trace
@@ -39,7 +41,7 @@ how an existing feature works.
 | [`vibe-plan-review`](skills/vibe-plan-review/SKILL.md) | Walk through a saved implementation plan one item at a time before coding. |
 | [`vibe-plan-execution`](skills/vibe-plan-execution/SKILL.md) | Implement an existing plan, specification, acceptance criteria, or task list. |
 | [`vibe-debug`](skills/vibe-debug/SKILL.md) | Diagnose and repair bugs or runtime mismatches, test recurrence against specific observations, and disclose unverified permission risks and rollback before asking for installation. |
-| [`vibe-review`](skills/vibe-review/SKILL.md) | Review a diff, working tree, branch, or document change tracked in Git. |
+| [`vibe-review`](skills/vibe-review/SKILL.md) | Review a diff, working tree, branch, or document change tracked in Git. Report the frozen scope and limits of publication-related reviews. |
 | [`vibe-writing`](skills/vibe-writing/SKILL.md) | Draft or revise development documentation, changelogs, PR descriptions, or UI copy. |
 | [`vibe-agent-instructions`](skills/vibe-agent-instructions/SKILL.md) | Create, update, or localize agent instruction files such as `AGENTS.md` and `CLAUDE.md`. Invoke this skill explicitly. |
 | [`vibe-commit`](skills/vibe-commit/SKILL.md) | Select and stage changes, verify the final staged set, and create or repair scoped commits. |
@@ -58,6 +60,9 @@ covers the runner commands and how to interpret results.
   verified and reviewed unit. Ask for no commits to keep the changes in the
   working tree. The workflow also leaves changes in the working tree when
   the plan or project policy forbids commits.
+- Publication-readiness checks bind the candidate tree and outgoing range,
+  covering unchanged tracked text and outgoing messages for machine-local
+  dependencies. Limited reviews retain their assigned scope.
 - Pushes require explicit authorization. History rewrites do too, except
   when the workflow folds a fix into the unpublished, unshared commit that
   introduced the defect.
