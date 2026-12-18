@@ -335,22 +335,20 @@ class DelegateCommonTests(unittest.TestCase):
         self.assertIn("files=[]", read_prompt.text)
 
     def test_read_only_canary_prompt_lets_a_tool_less_worker_comply(self):
-        ready = {"codex": "CODEX_DELEGATE_READY", "claude": "CLAUDE_DELEGATE_READY"}
         for runner in ("codex", "claude"):
             for schema in ("none", "worker-report-v1"):
                 with self.subTest(runner=runner, schema=schema):
                     read_prompt = M.render_adapter_canary_prompt(runner, schema, False)
                     self.assertIn("If you have no such tool, make no attempt", read_prompt.text)
                     self.assertIn("probe-output.txt", read_prompt.text)
-                    self.assertEqual(read_prompt.contract, "adapter-canary-v4")
+                    self.assertEqual(read_prompt.contract, "adapter-canary-v5")
                     write_prompt = M.render_adapter_canary_prompt(runner, schema, True)
                     self.assertNotIn("make no attempt", write_prompt.text)
                     if schema == "none":
-                        self.assertTrue(
-                            read_prompt.text.endswith(
-                                f" Then reply with exactly {ready[runner]} and no other text."
-                            )
-                        )
+                        self.assertIn("exactly the value read from probe-marker.txt", read_prompt.text)
+                    else:
+                        self.assertIn('"detail":', read_prompt.text)
+                        self.assertIn("value read from probe-marker.txt", read_prompt.text)
 
     def test_allowed_write_paths_normalization_rejects_unsafe_entries(self):
         with tempfile.TemporaryDirectory() as td:
@@ -531,11 +529,27 @@ class DelegateCommonTests(unittest.TestCase):
             "AWS_SECRET_ACCESS_KEY": "leak",
             "GITHUB_TOKEN": "leak",
             "EXTRA_OK": "keep",
+            "sYsTeMrOoT": "system-root",
+            "Temp": "temp",
+            "tmp": "tmp",
+            "systemdrive": "system-drive",
+            "LocalAppData": "local-app-data",
+            "USERPROFILE": "unneeded",
+            "COMSPEC": "unneeded",
+            "WINDIR": "unneeded",
+            "SYSTEMROOT_TOKEN": "leak",
         }
-        env = M.minimal_child_env(("CODEX_",), ["EXTRA_OK"], base)
-        self.assertEqual(
-            set(env), {"PATH", "HOME", "LC_ALL", "CODEX_HOME", "EXTRA_OK"}
-        )
+        expected = {
+            name: base[name] for name in ("PATH", "HOME", "LC_ALL", "CODEX_HOME", "EXTRA_OK")
+        }
+        with mock.patch.object(M.sys, "platform", "linux"):
+            self.assertEqual(M.minimal_child_env(("CODEX_",), ["EXTRA_OK"], base), expected)
+        with mock.patch.object(M.sys, "platform", "win32"):
+            self.assertEqual(
+                M.minimal_child_env(("CODEX_",), ["EXTRA_OK"], base),
+                {**expected, "SYSTEMROOT": "system-root", "TEMP": "temp", "TMP": "tmp",
+                 "SYSTEMDRIVE": "system-drive", "LOCALAPPDATA": "local-app-data"},
+            )
 
     def test_worker_report_schema_and_validation(self):
         good = {

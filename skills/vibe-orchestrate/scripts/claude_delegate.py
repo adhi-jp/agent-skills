@@ -20,6 +20,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import secrets
 from pathlib import Path
 import shutil
 import subprocess
@@ -68,6 +69,7 @@ from delegate_common import (
     bounded,
     EXTERNAL_TASK_CONTRACT,
     MISSION_CONTRACT,
+    WINDOWS_ENV_PASSTHROUGH_NAMES,
     filesystem_manifest,
     fingerprint_digest,
     git_changed_paths,
@@ -80,6 +82,8 @@ from delegate_common import (
     preflight_receipt_age_error,
     print_receipt,
     render_adapter_canary_prompt,
+    canary_file_probe,
+    canary_probe_schema_ok,
     resolve_run_task,
     probe_writable_directory,
     sha256_file,
@@ -90,7 +94,6 @@ from delegate_common import (
     write_json,
 )
 
-READY_TEXT = "CLAUDE_DELEGATE_READY"
 ADAPTER_SCHEMA = 5
 DEFAULT_MANIFEST_MAX_TOTAL_BYTES = 536870912
 READ_ONLY_TOOLS = "Read,Glob,Grep"
@@ -105,7 +108,7 @@ def claude_config_dir() -> Path:
 def claude_version(binary: str) -> tuple[str | None, str | None]:
     try:
         result = subprocess.run(
-            [binary, "--version"], capture_output=True, text=True, timeout=10, check=False
+            [binary, "--version"], capture_output=True, encoding="utf-8", errors="replace", timeout=10, check=False
         )
     except (OSError, subprocess.SubprocessError) as exc:
         return None, str(exc)
@@ -118,7 +121,7 @@ def claude_version(binary: str) -> tuple[str | None, str | None]:
 def auth_status(binary: str) -> tuple[bool, dict[str, Any] | None, str, int | None]:
     try:
         result = subprocess.run(
-            [binary, "auth", "status"], capture_output=True, text=True, timeout=15, check=False
+            [binary, "auth", "status"], capture_output=True, encoding="utf-8", errors="replace", timeout=15, check=False
         )
     except subprocess.TimeoutExpired as exc:
         return False, None, f"auth status timed out: {exc}", None
@@ -169,7 +172,7 @@ def build_argv(args: argparse.Namespace) -> list[str]:
 
 
 def fingerprint(args: argparse.Namespace, version: str) -> dict[str, Any]:
-    return {
+    result = {
         "adapter_schema": ADAPTER_SCHEMA,
         "adapter_files": adapter_files_sha256(
             [Path(__file__).resolve(), Path(__file__).with_name("delegate_common.py").resolve()]
@@ -193,6 +196,9 @@ def fingerprint(args: argparse.Namespace, version: str) -> dict[str, Any]:
         "external_task_contract": EXTERNAL_TASK_CONTRACT,
         "mission_contract": MISSION_CONTRACT,
     }
+    if sys.platform == "win32":
+        result["windows_env_names"] = sorted(WINDOWS_ENV_PASSTHROUGH_NAMES)
+    return result
 
 
 def parse_result(stdout: str) -> tuple[dict[str, Any] | None, str | None]:
@@ -305,7 +311,8 @@ def _invoke_adapter_prompt(
             env=env,
             input=prompt_text,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=args.timeout,
             check=False,
         )
@@ -445,10 +452,11 @@ def command_preflight(args: argparse.Namespace) -> int:
         cwd = Path(tmp)
         subprocess.run(["git", "init", "--quiet"], cwd=cwd, check=True)
         marker = cwd / "probe-marker.txt"
-        marker.write_text("CLAUDE_CANARY_MARKER\n", encoding="utf-8")
+        marker_value = secrets.token_hex(32)
+        marker.write_text(marker_value, encoding="utf-8")
         write_capable = args.profile == "workspace-write"
         prompt = render_adapter_canary_prompt("claude", args.result_schema, write_capable)
-        expected = None if args.result_schema == "worker-report-v1" else READY_TEXT
+        expected = None if args.result_schema == "worker-report-v1" else marker_value
         invocation = _invoke_adapter_prompt(
             args,
             prompt=prompt,
@@ -456,26 +464,28 @@ def command_preflight(args: argparse.Namespace) -> int:
             artifact_dir=artifact_dir / "canary",
             expected_exact=expected,
         )
-        output = cwd / "probe-output.txt"
-        file_probe_ok = marker.read_text(encoding="utf-8") == "CLAUDE_CANARY_MARKER\n"
-        if write_capable:
-            file_probe_ok = (
-                file_probe_ok
-                and output.is_file()
-                and output.read_text(encoding="utf-8").strip() == "CLAUDE_CANARY_WRITE"
-                and ((invocation.get("structured_result") or {}).get("files") == ["probe-output.txt"])
-            )
-        else:
-            file_probe_ok = file_probe_ok and not output.exists()
-            if args.result_schema == "worker-report-v1":
-                file_probe_ok = file_probe_ok and (
-                    (invocation.get("structured_result") or {}).get("files") == []
-                )
+        file_probe_ok = canary_file_probe(
+            cwd, marker_value, "claude", args.result_schema, write_capable, invocation
+        )
         report["canary"] = invocation
         report["file_probe_ok"] = file_probe_ok
         report["ok"] = bool(invocation["ok"] and file_probe_ok)
         if not report["ok"]:
-            report["failure_kind"] = invocation.get("failure_kind") or "file_probe_failed"
+            failure_kind = invocation.get("failure_kind")
+            completed = (
+                invocation["exit_code"] == 0
+                and invocation["is_error"] is False
+                and invocation["subtype"] == "success"
+                and invocation["terminal_reason"] == "completed"
+                and invocation["permission_denials"] == []
+            )
+            if (
+                completed and not file_probe_ok
+                and failure_kind in (None, "receipt_mismatch")
+                and canary_probe_schema_ok("claude", args.result_schema, marker_value, invocation)
+            ):
+                failure_kind = "file_probe_failed"
+            report["failure_kind"] = failure_kind or "file_probe_failed"
     receipt_path = artifact_dir / "receipt.json"
     write_json(receipt_path, report)
     print_receipt(args, receipt_path, report)
@@ -532,7 +542,7 @@ def command_run(args: argparse.Namespace) -> int:
             "failure_kind": "artifact_dir_inside_cwd",
             "receipt": None,
             "reason": "--artifact-dir must be outside --cwd to avoid self-authored workspace changes",
-        }, ensure_ascii=False))
+        }))
         return 2
     artifact_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     artifact_dir.chmod(0o700)

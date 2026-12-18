@@ -53,6 +53,9 @@ def args(**overrides):
 
 FAKE_PASSTHROUGH = [
     "--env-passthrough", "FAKE_CODEX_PROMPT_CAPTURE",
+    "--env-passthrough", "FAKE_CODEX_CANARY",
+    "--env-passthrough", "FAKE_CODEX_ENCODING",
+    "--env-passthrough", "FAKE_CODEX_TEMP_CAPTURE",
     "--env-passthrough", "FAKE_CODEX_EXTRA",
     "--env-passthrough", "FAKE_CODEX_REPORTED_FILE",
     "--env-passthrough", "FAKE_CODEX_GIT_MUTATION",
@@ -104,20 +107,48 @@ raise SystemExit(2)
     codex = bin_dir / "codex"
     codex.write_text(
         """#!/usr/bin/env python3
-import json, os, pathlib, sys
+import json, os, pathlib, subprocess, sys
 a=sys.argv[1:]
+encoding_test=os.environ.get('FAKE_CODEX_ENCODING') == '1'
 if a == ['--version']:
-    print('codex-cli fake-1.0'); raise SystemExit(0)
+    if encoding_test: sys.stdout.buffer.write('codex-cli 日本語'.encode('utf-8') + b'\\xff')
+    else: print('codex-cli fake-1.0')
+    raise SystemExit(0)
 if a == ['login','status']:
-    print('Logged in using fake auth'); raise SystemExit(0)
+    if encoding_test: sys.stdout.buffer.write('Logged in 日本語'.encode('utf-8') + b'\\xff')
+    else: print('Logged in using fake auth')
+    raise SystemExit(0)
 def value(flag): return a[a.index(flag)+1]
 out=pathlib.Path(value('-o'))
-prompt=sys.stdin.read()
+prompt=sys.stdin.buffer.read().decode('utf-8')
 capture=os.environ.get('FAKE_CODEX_PROMPT_CAPTURE')
-if capture: pathlib.Path(capture).write_text(prompt)
+if capture: pathlib.Path(capture).write_text(prompt, encoding='utf-8')
 cwd=pathlib.Path.cwd()
 read_only=value('-s') == 'read-only'
-if (cwd/'probe-marker.txt').exists():
+temp_capture=os.environ.get('FAKE_CODEX_TEMP_CAPTURE')
+if temp_capture:
+    temp=pathlib.Path(os.environ['TEMP'])
+    data={'temp':str(temp), 'tmp':os.environ['TMP'],
+          'workspace_entries':sorted(p.name for p in cwd.iterdir())}
+    if temp.parent == cwd:
+        data['gitignore']=(temp/'.gitignore').read_text(encoding='utf-8')
+        git_env={**os.environ, 'GIT_CONFIG_NOSYSTEM':'1','GIT_CONFIG_GLOBAL':os.devnull,
+                 'GIT_OPTIONAL_LOCKS':'0'}
+        data['git_status']=subprocess.check_output(
+            ['git','status','--porcelain'], env=git_env, encoding='utf-8')
+        (temp/'compiler.tmp').write_text('temporary build output', encoding='utf-8')
+    pathlib.Path(temp_capture).write_text(json.dumps(data), encoding='utf-8')
+canary=(cwd/'probe-marker.txt').exists()
+marker='fake'
+behavior=os.environ.get('FAKE_CODEX_CANARY', 'read')
+if canary:
+    if behavior == 'failed':
+        print('fake provider failure', file=sys.stderr)
+        raise SystemExit(1)
+    if behavior in ('read', 'malformed'):
+        marker=(cwd/'probe-marker.txt').read_text(encoding='utf-8').strip()
+    elif behavior == 'missing':
+        marker=''
     files=[]
     if 'create probe-output.txt' in prompt and not read_only:
         (cwd/'probe-output.txt').write_text('CODEX_CANARY_WRITE\\n')
@@ -142,9 +173,23 @@ else:
     if os.environ.get('FAKE_CODEX_FAIL') == '1':
         print('fake provider failure', file=sys.stderr)
         raise SystemExit(1)
-report={'files':files,'compile':{'status':'SKIPPED','detail':'fake'},'decisions':[],'blockers':[]}
+report={'files':files,'compile':{'status':'SKIPPED','detail':marker},'decisions':[],'blockers':[]}
 out.parent.mkdir(parents=True,exist_ok=True)
-out.write_text(json.dumps(report))
+if canary and behavior == 'missing': del report['compile']['detail']
+if canary and behavior == 'malformed': report['files']='not-an-array'
+if '--output-schema' in a:
+    payload='invalid-json' if canary and behavior == 'broken-schema' else json.dumps(report)
+    out.write_text(payload, encoding='utf-8')
+elif canary:
+    out.write_text(marker, encoding='utf-8')
+elif encoding_test:
+    out.write_bytes('日本語'.encode('utf-8') + b'\\xff')
+else:
+    out.write_text('done', encoding='utf-8')
+if encoding_test:
+    sys.stdout.buffer.write(b'{"type":"test","text":"' + '日本語'.encode('utf-8') + b'\\xff"}\\n')
+    sys.stdout.buffer.flush()
+    sys.stderr.buffer.write('診断'.encode('utf-8') + b'\\xff')
 print(json.dumps({'type':'thread.started','thread_id':'fake-thread'}))
 print(json.dumps({'type':'turn.completed','usage':{'input_tokens':7,'output_tokens':3}}))
 """,
@@ -166,6 +211,94 @@ def fake_env(root: Path) -> tuple[dict[str, str], Path]:
 
 
 class CodexDelegateTests(unittest.TestCase):
+    def test_canary_requires_a_fresh_marker_read_in_both_result_schemas(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            env, _ = fake_env(root)
+            script = str(Path(M.__file__).resolve())
+            def command(subcommand, artifact, schema="none"):
+                return [sys.executable, "-B", script, subcommand, "--model", "fake-model",
+                        "--artifact-dir", str(artifact), "--result-schema", schema] + FAKE_PASSTHROUGH
+            capture = root / "prompt.txt"
+            env["FAKE_CODEX_PROMPT_CAPTURE"] = str(capture)
+            previous_marker = None
+            for schema in ("none", "worker-report-v1"):
+                cases = [
+                    ("unread", "file_probe_failed"),
+                    ("missing", "file_probe_failed"),
+                    ("failed", "provider_failed"),
+                    ("read", None),
+                ]
+                if schema == "worker-report-v1":
+                    cases += [
+                        ("malformed", "receipt_mismatch"),
+                        ("broken-schema", "receipt_mismatch"),
+                    ]
+                for behavior, failure in cases:
+                    with self.subTest(schema=schema, behavior=behavior):
+                        artifact = root / f"{schema}-{behavior}"
+                        result = subprocess.run(
+                            command("preflight", artifact, schema),
+                            env={**env, "FAKE_CODEX_CANARY": behavior},
+                            capture_output=True, text=True,
+                        )
+                        receipt = json.loads((artifact / "receipt.json").read_text(encoding="utf-8"))
+                        self.assertEqual(receipt.get("failure_kind"), failure, receipt)
+                        self.assertEqual(receipt["ok"], failure is None)
+                        self.assertEqual(result.returncode, 0 if failure is None else 3)
+                        if failure is None:
+                            self.assertTrue(receipt["file_probe_ok"])
+                            last = (artifact / "canary" / "last_message.txt").read_text(encoding="utf-8")
+                            marker = last.strip() if schema == "none" else json.loads(last)["compile"]["detail"]
+                            self.assertTrue(marker)
+                            self.assertNotEqual(marker, previous_marker)
+                            self.assertNotIn(marker, capture.read_text(encoding="utf-8"))
+                            previous_marker = marker
+
+    def test_utf8_mission_receipt_and_invalid_runner_byte_under_ascii_locale(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            env, _ = fake_env(root)
+            script = str(Path(M.__file__).resolve())
+            def command(subcommand, artifact, schema="none"):
+                return [sys.executable, "-B", script, subcommand, "--model", "fake-model",
+                        "--artifact-dir", str(artifact), "--result-schema", schema] + FAKE_PASSTHROUGH
+            env.update({
+                "LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0",
+                "PYTHONIOENCODING": "ascii", "FAKE_CODEX_ENCODING": "1",
+            })
+            preflight = root / "preflight"
+            pre = subprocess.run(
+                command("preflight", preflight),
+                env=env, capture_output=True, encoding="utf-8",
+            )
+            self.assertEqual(pre.returncode, 0, pre.stderr)
+            work = root / "work"
+            work.mkdir()
+            (work / "input.txt").write_text("input\n", encoding="ascii")
+            mission = root / "mission.md"
+            mission.write_text("日本語の依頼を確認してください。\n", encoding="utf-8")
+            capture = root / "prompt.txt"
+            env["FAKE_CODEX_PROMPT_CAPTURE"] = str(capture)
+            artifact = root / "run"
+            result = subprocess.run(
+                command("run", artifact) + [
+                    "--cwd", str(work), "--mission-file", str(mission),
+                    "--preflight-receipt", str(preflight / "receipt.json"),
+                    "--print-last-message", "--print-full-receipt",
+                ],
+                env=env, capture_output=True, encoding="utf-8",
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            full = json.loads(result.stdout)
+            self.assertEqual(full["last_message_text"], "日本語\ufffd")
+            self.assertTrue(full["ok"])
+            receipt = json.loads((artifact / "receipt.json").read_text(encoding="utf-8"))
+            self.assertTrue(receipt["ok"])
+            self.assertIn("日本語の依頼", capture.read_text(encoding="utf-8"))
+            self.assertIn("診断\ufffd", (artifact / "run" / "stderr.txt").read_text(encoding="utf-8"))
+            self.assertIn("日本語\ufffd", (artifact / "run" / "stdout.jsonl").read_text(encoding="utf-8"))
+
     def test_run_parser_exposes_closed_and_mission_task_inputs(self):
         actions = M.build_parser()._subparsers._group_actions[0].choices["run"]._actions
         destinations = {action.dest for action in actions}
@@ -237,6 +370,232 @@ class CodexDelegateTests(unittest.TestCase):
         ]
         for stderr, timed, exit_code, expected in cases:
             self.assertEqual(M.classify_failure(stderr, timed_out=timed, exit_code=exit_code, receipt_ok=False), expected)
+
+    def test_fixed_windows_argv_and_fingerprint_for_both_modes(self):
+        output = Path("/tmp/last")
+        schema = Path("/tmp/schema")
+        windows_base = ['windows.sandbox="unelevated"', "features.prefer_mxc=true"]
+        windows_write = [
+            "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+            "sandbox_workspace_write.exclude_slash_tmp=true",
+        ]
+        for mode in ("read-only", "workspace-write"):
+            with self.subTest(mode=mode):
+                a = args(sandbox=mode)
+                linux = ["codex", "-a", "never"]
+                for feature in M.MINIMAL_FEATURES:
+                    linux += ["--disable", feature]
+                linux += ["exec", "-s", mode, "-o", str(output.resolve()), "--json",
+                          "--skip-git-repo-check", "--ephemeral", "--strict-config",
+                          "--ignore-user-config", "--ignore-rules", "--model", a.model,
+                          "-c", f'model_reasoning_effort="{a.reasoning_effort}"',
+                          "-c", "features.multi_agent=false", "-c", "agents.enabled=false",
+                          "-c", 'web_search="disabled"', "-c", "project_doc_max_bytes=0",
+                          "-c", "project_doc_fallback_filenames=[]"]
+                if mode == "workspace-write":
+                    linux += ["-c", "sandbox_workspace_write.network_access=false"]
+                suffix = ["--output-schema", str(schema.resolve()), "-"]
+                with mock.patch.object(M.sys, "platform", "linux"):
+                    self.assertEqual(M.build_argv(a, output_last=output, output_schema=schema,
+                                                 ephemeral=True), linux + suffix)
+                    self.assertNotIn("windows_sandbox_config", M.fingerprint(a, "fake"))
+                config = windows_base + (windows_write if mode == "workspace-write" else [])
+                with mock.patch.object(M.sys, "platform", "win32"):
+                    expected = linux + [item for value in config for item in ("-c", value)] + suffix
+                    self.assertEqual(M.build_argv(a, output_last=output, output_schema=schema,
+                                                 ephemeral=True), expected)
+                    fingerprint = M.fingerprint(a, "fake")
+                    self.assertEqual(fingerprint["windows_sandbox_config"], config)
+                    self.assertEqual(fingerprint["windows_env_names"],
+                                     ["LOCALAPPDATA", "SYSTEMDRIVE", "SYSTEMROOT", "TEMP", "TMP"])
+
+    def test_windows_temp_is_ignored_redirected_and_removed_in_write_mode_only(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            env, bin_dir = fake_env(root)
+            (bin_dir / "git").unlink()  # Real Git proves the nested ignore rule.
+            original = root / "original-temp"
+            original.mkdir()
+            capture = root / "temp-capture.json"
+            env.update({"TEMP": str(original), "TMP": str(original),
+                        "FAKE_CODEX_TEMP_CAPTURE": str(capture),
+                        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull})
+            mission = root / "mission.txt"
+            mission.write_text("Create result.txt.\n", encoding="utf-8")
+
+            def clean_checkout(name):
+                work = root / name
+                work.mkdir()
+                (work / "input.txt").write_text("input\n", encoding="utf-8")
+                for command in (
+                    ["git", "init", "--quiet"],
+                    ["git", "add", "input.txt"],
+                    ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                     "commit", "--quiet", "-m", "base"],
+                ):
+                    subprocess.run(command, cwd=work, env=env, check=True, capture_output=True)
+                return work
+
+            def run_command(subcommand, artifact, mode, *extra):
+                schema = "worker-report-v1" if mode == "workspace-write" else "none"
+                command_args = M.build_parser().parse_args([
+                    subcommand, "--model", "fake-model", "--sandbox", mode,
+                    "--result-schema", schema, "--artifact-dir", str(artifact),
+                    *FAKE_PASSTHROUGH, *extra,
+                ])
+                with contextlib.redirect_stdout(io.StringIO()):
+                    status = command_args.func(command_args)
+                receipt = json.loads((artifact / "receipt.json").read_text(encoding="utf-8"))
+                observed = json.loads(capture.read_text(encoding="utf-8"))
+                return status, receipt, observed
+
+            with (
+                mock.patch.dict(os.environ, env, clear=True),
+                mock.patch.object(M.sys, "platform", "win32"),
+                mock.patch.object(M.shutil, "which", return_value=str(bin_dir / "codex")),
+            ):
+                write_preflight = root / "write-preflight"
+                status, receipt, observed = run_command("preflight", write_preflight, "workspace-write")
+                self.assertEqual(status, 0, receipt)
+                temp = Path(observed["temp"])
+                self.assertEqual(observed["tmp"], str(temp))
+                self.assertEqual(observed["gitignore"], "*\n")
+                self.assertEqual(receipt["canary"]["workspace_temp"], str(temp))
+                self.assertFalse(temp.exists())
+                self.assertIn("sandbox_workspace_write.exclude_tmpdir_env_var=true", receipt["canary"]["argv"])
+                for mode, extra_failure in (("workspace-write", False), ("workspace-write", True),
+                                             ("read-only", False)):
+                    with self.subTest(mode=mode, extra_failure=extra_failure):
+                        work = clean_checkout(f"{mode}-{extra_failure}")
+                        artifact = root / f"run-{mode}-{extra_failure}"
+                        if mode == "workspace-write":
+                            preflight = write_preflight
+                            extra = ["--mission-file", str(mission), "--allowed-write", "result.txt"]
+                        else:
+                            preflight = root / "read-preflight"
+                            status, receipt, observed = run_command("preflight", preflight, mode)
+                            self.assertEqual(status, 0, receipt)
+                            self.assertEqual(observed["temp"], str(original))
+                            self.assertEqual(observed["tmp"], str(original))
+                            self.assertNotIn("workspace_temp", receipt["canary"])
+                            self.assertNotIn("sandbox_workspace_write.exclude_tmpdir_env_var=true", receipt["canary"]["argv"])
+                            extra = ["--task-profile", "inspect", "--target", "input.txt"]
+                        with mock.patch.dict(os.environ, {"FAKE_CODEX_EXTRA": "1" if extra_failure else "0"}):
+                            status, receipt, observed = run_command(
+                                "run", artifact, mode, "--cwd", str(work),
+                                "--preflight-receipt", str(preflight / "receipt.json"), *extra,
+                            )
+                        self.assertEqual(status, 5 if extra_failure else 0, receipt)
+                        manifest = receipt["change_manifest"]
+                        self.assertEqual(manifest["out_of_scope_paths"], ["extra.log"] if extra_failure else [])
+                        if mode == "workspace-write":
+                            temp = Path(observed["temp"])
+                            self.assertEqual(temp.parent, work)
+                            self.assertEqual(observed["tmp"], str(temp))
+                            self.assertEqual(observed["git_status"], "")
+                            self.assertEqual(observed["gitignore"], "*\n")
+                            self.assertEqual(receipt["invocation"]["workspace_temp"], str(temp))
+                            self.assertEqual(manifest["manifest_exclusions"], [temp.name])
+                            self.assertFalse(temp.exists())
+                            self.assertEqual(receipt["fingerprint"]["manifest_exclusions"], [])
+                        else:
+                            self.assertEqual(observed["temp"], str(original))
+                            self.assertEqual(observed["tmp"], str(original))
+                            self.assertNotIn("workspace_temp", receipt["invocation"])
+                            self.assertEqual(observed["workspace_entries"], [".git", "input.txt"])
+                        self.assertFalse((work / ".gitignore").exists())
+                        self.assertEqual(list(original.iterdir()), [])
+
+    def test_windows_workspace_temp_failures_keep_a_receipt_and_primary_failure(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            work = root / "work"
+            work.mkdir()
+            prior = root / "prior.json"
+            prior.write_text("{}", encoding="utf-8")
+            original_tempdir = tempfile.TemporaryDirectory
+
+            def invoke_canary(_args, *, cwd, **_kwargs):
+                marker = (cwd / "probe-marker.txt").read_text(encoding="utf-8")
+                (cwd / "probe-output.txt").write_text("CODEX_CANARY_WRITE", encoding="ascii")
+                return {
+                    "ok": primary is None,
+                    "failure_kind": primary,
+                    "exit_code": 0 if primary is None else None,
+                    "turn_completed": primary is None,
+                    "turn_failed": False,
+                    "structured_result": {
+                        "files": ["probe-output.txt"],
+                        "compile": {"status": "SKIPPED", "detail": marker},
+                        "decisions": [], "blockers": [],
+                    },
+                    "last_message": {"matched": True},
+                }
+
+            def run_workspace(_args, _cwd, _artifact, report, _workspace_temp):
+                report.update(ok=primary is None, failure_kind=primary)
+                return 0 if primary is None else 2 if primary == "worktree_not_clean" else 5
+
+            for command in ("preflight", "run"):
+                failure = "timeout" if command == "preflight" else "worktree_not_clean"
+                cases = [("setup", None, True), ("cleanup", None, True), ("cleanup", failure, True)]
+                if command == "preflight":
+                    cases.append(("setup", None, False))
+                for phase, primary, inner in cases:
+                    with self.subTest(command=command, phase=phase, primary=primary, inner=inner):
+                        created = []
+
+                        def tempdir(*a, **kwargs):
+                            workspace = kwargs.get("prefix", "").startswith(".vibe-orchestrate-tmp-")
+                            if phase == "setup" and workspace == inner:
+                                raise PermissionError("cannot create workspace temp")
+                            directory = original_tempdir(*a, **kwargs)
+                            created.append(directory)
+                            # Simulate an open Windows handle in the workspace
+                            # temp and, for preflight, its enclosing canary root.
+                            if phase == "cleanup":
+                                directory.cleanup = mock.Mock(side_effect=PermissionError("lingering handle"))
+                            return directory
+
+                        artifact = root / f"{command}-{phase}-{primary}-{inner}"
+                        namespace = args(
+                            cwd=str(work), artifact_dir=str(artifact), preflight_receipt=str(prior),
+                            sandbox="workspace-write", result_schema="worker-report-v1",
+                        )
+                        stdout = io.StringIO()
+                        try:
+                            with (
+                                mock.patch.object(M.sys, "platform", "win32"),
+                                mock.patch.object(M.tempfile, "TemporaryDirectory", side_effect=tempdir),
+                                mock.patch.object(M, "static_preflight", return_value=({"ok": True}, "fake")),
+                                mock.patch.object(M, "validate_preflight", return_value=(True, {}, None)),
+                                mock.patch.object(M.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
+                                mock.patch.object(M, "_invoke_adapter_prompt", side_effect=invoke_canary) as invoke,
+                                mock.patch.object(M, "_run_workspace", side_effect=run_workspace) as run,
+                                contextlib.redirect_stdout(stdout),
+                            ):
+                                status = getattr(M, f"command_{command}")(namespace)
+                            self.assertNotEqual(status, 0)
+                            receipt = json.loads((artifact / "receipt.json").read_text(encoding="utf-8"))
+                            self.assertFalse(receipt["ok"])
+                            self.assertEqual(receipt["failure_kind"], primary or "workspace_temp_failed")
+                            self.assertEqual(json.loads(stdout.getvalue())["failure_kind"],
+                                             receipt["failure_kind"])
+                            errors = receipt["workspace_temp_errors"]
+                            self.assertEqual(errors[0]["phase"], phase)
+                            self.assertIn("reason", errors[0])
+                            if phase == "setup":
+                                invoke.assert_not_called()
+                                run.assert_not_called()
+                            else:
+                                self.assertTrue(errors[0]["path"])
+                                self.assertTrue(Path(errors[0]["path"]).exists())
+                                if command == "preflight":
+                                    self.assertEqual(len(errors), 2)
+                                    self.assertEqual(receipt["canary"]["failure_kind"], primary)
+                        finally:
+                            for directory in reversed(created):
+                                original_tempdir.cleanup(directory)
 
     def test_fingerprint_covers_transport_contract_and_both_adapter_files(self):
         fp = M.fingerprint(args(), "codex-cli 0.146.0")

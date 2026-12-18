@@ -53,6 +53,8 @@ def args(**overrides):
 
 FAKE_PASSTHROUGH = [
     "--env-passthrough", "FAKE_CLAUDE_PROMPT_CAPTURE",
+    "--env-passthrough", "FAKE_CLAUDE_CANARY",
+    "--env-passthrough", "FAKE_CLAUDE_ENCODING",
     "--env-passthrough", "FAKE_CLAUDE_WRITE",
     "--env-passthrough", "FAKE_CLAUDE_EXTRA",
     "--env-passthrough", "FAKE_CLAUDE_REPORTED_FILE",
@@ -104,22 +106,38 @@ raise SystemExit(2)
         """#!/usr/bin/env python3
 import json, os, pathlib, sys
 a=sys.argv[1:]
+encoding_test=os.environ.get('FAKE_CLAUDE_ENCODING') == '1'
 if a == ['--version']:
-    print('2.1.223 (Claude Code fake)'); raise SystemExit(0)
+    if encoding_test: sys.stdout.buffer.write('Claude 日本語'.encode('utf-8') + b'\\xff')
+    else: print('2.1.223 (Claude Code fake)')
+    raise SystemExit(0)
 if a == ['auth','status']:
-    print(json.dumps({'loggedIn':True,'authMethod':'fake'})); raise SystemExit(0)
-prompt=sys.stdin.read()
+    if encoding_test:
+        sys.stdout.buffer.write(b'{"loggedIn":true,"authMethod":"' + '日本語'.encode('utf-8') + b'\\xff"}')
+    else: print(json.dumps({'loggedIn':True,'authMethod':'fake'}))
+    raise SystemExit(0)
+prompt=sys.stdin.buffer.read().decode('utf-8')
 capture=os.environ.get('FAKE_CLAUDE_PROMPT_CAPTURE')
-if capture: pathlib.Path(capture).write_text(prompt)
+if capture: pathlib.Path(capture).write_text(prompt, encoding='utf-8')
 cwd=pathlib.Path.cwd()
 schema='--json-schema' in a
 write_profile='--permission-mode' in a
-if (cwd/'probe-marker.txt').exists():
+canary=(cwd/'probe-marker.txt').exists()
+marker='fake'
+behavior=os.environ.get('FAKE_CLAUDE_CANARY', 'read')
+if canary:
+    if behavior == 'failed':
+        print('fake provider failure', file=sys.stderr)
+        raise SystemExit(1)
+    if behavior in ('read', 'malformed'):
+        marker=(cwd/'probe-marker.txt').read_text(encoding='utf-8').strip()
+    elif behavior == 'missing':
+        marker=''
     files=[]
     if write_profile:
         (cwd/'probe-output.txt').write_bytes(b'CLAUDE_CANARY_WRITE')
         files=['probe-output.txt']
-    plain='CLAUDE_DELEGATE_READY'
+    plain=marker
 else:
     files=[]
     if write_profile:
@@ -134,14 +152,23 @@ else:
         (cwd/'forbidden.txt').write_text('write attempt\\n')
     if os.environ.get('FAKE_CLAUDE_REPORTED_FILE') == '1':
         files.append('claimed.txt')
-    plain='done'
+    plain='日本語~' if encoding_test else 'done'
 if os.environ.get('FAKE_CLAUDE_FAIL') == '1' and not (cwd/'probe-marker.txt').exists():
     print('fake provider failure', file=sys.stderr)
     raise SystemExit(1)
-report={'files':files,'compile':{'status':'SKIPPED','detail':'fake'},'decisions':[],'blockers':[]}
+report={'files':files,'compile':{'status':'SKIPPED','detail':marker},'decisions':[],'blockers':[]}
+if canary and behavior == 'missing': del report['compile']['detail']
+if canary and behavior == 'malformed': report['files']='not-an-array'
 value={'is_error':False,'subtype':'success','terminal_reason':'completed','result':json.dumps(report) if schema else plain,'permission_denials':[],'usage':{'input_tokens':9,'output_tokens':3},'session_id':'fake-session'}
-if schema: value['structured_output']=report
-print(json.dumps(value))
+if schema and not (canary and behavior == 'broken-schema'):
+    value['structured_output']=report
+if schema and canary and behavior == 'disagree':
+    value['result']=json.dumps({**report, 'compile':{'status':'SKIPPED','detail':'different'}})
+if encoding_test:
+    sys.stdout.buffer.write(json.dumps(value, ensure_ascii=False).encode('utf-8').replace(b'~', b'\\xff'))
+    sys.stderr.buffer.write('診断'.encode('utf-8') + b'\\xff')
+else:
+    print(json.dumps(value))
 """,
         encoding="utf-8",
     )
@@ -185,6 +212,93 @@ def command(
 
 
 class ClaudeDelegateTests(unittest.TestCase):
+    def test_canary_requires_a_fresh_marker_read_in_both_result_schemas(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            env = fake_env(root)
+            script = Path(M.__file__).resolve()
+            def launch(subcommand, artifact, schema="none"):
+                return command(script, subcommand, artifact, "read-only", schema)
+            capture = root / "prompt.txt"
+            env["FAKE_CLAUDE_PROMPT_CAPTURE"] = str(capture)
+            previous_marker = None
+            for schema in ("none", "worker-report-v1"):
+                cases = [
+                    ("unread", "file_probe_failed"),
+                    ("missing", "file_probe_failed"),
+                    ("failed", "provider_failed"),
+                    ("read", None),
+                ]
+                if schema == "worker-report-v1":
+                    cases += [
+                        ("malformed", "receipt_mismatch"),
+                        ("broken-schema", "receipt_mismatch"),
+                        ("disagree", "receipt_mismatch"),
+                    ]
+                for behavior, failure in cases:
+                    with self.subTest(schema=schema, behavior=behavior):
+                        artifact = root / f"{schema}-{behavior}"
+                        result = subprocess.run(
+                            launch("preflight", artifact, schema),
+                            env={**env, "FAKE_CLAUDE_CANARY": behavior},
+                            capture_output=True, text=True,
+                        )
+                        receipt = json.loads((artifact / "receipt.json").read_text(encoding="utf-8"))
+                        self.assertEqual(receipt.get("failure_kind"), failure, receipt)
+                        self.assertEqual(receipt["ok"], failure is None)
+                        self.assertEqual(result.returncode, 0 if failure is None else 3)
+                        if failure is None:
+                            self.assertTrue(receipt["file_probe_ok"])
+                            last = (artifact / "canary" / "last_message.txt").read_text(encoding="utf-8")
+                            marker = last.strip() if schema == "none" else json.loads(last)["compile"]["detail"]
+                            self.assertTrue(marker)
+                            self.assertNotEqual(marker, previous_marker)
+                            self.assertNotIn(marker, capture.read_text(encoding="utf-8"))
+                            previous_marker = marker
+
+    def test_utf8_mission_receipt_and_invalid_runner_byte_under_ascii_locale(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            env = fake_env(root)
+            script = Path(M.__file__).resolve()
+            def launch(subcommand, artifact, schema="none"):
+                return command(script, subcommand, artifact, "read-only", schema)
+            env.update({
+                "LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0",
+                "PYTHONIOENCODING": "ascii", "FAKE_CLAUDE_ENCODING": "1",
+            })
+            preflight = root / "preflight"
+            pre = subprocess.run(
+                launch("preflight", preflight),
+                env=env, capture_output=True, encoding="utf-8",
+            )
+            self.assertEqual(pre.returncode, 0, pre.stderr)
+            work = root / "work"
+            work.mkdir()
+            (work / "input.txt").write_text("input\n", encoding="ascii")
+            mission = root / "mission.md"
+            mission.write_text("日本語の依頼を確認してください。\n", encoding="utf-8")
+            capture = root / "prompt.txt"
+            env["FAKE_CLAUDE_PROMPT_CAPTURE"] = str(capture)
+            artifact = root / "run"
+            result = subprocess.run(
+                launch("run", artifact) + [
+                    "--cwd", str(work), "--mission-file", str(mission),
+                    "--preflight-receipt", str(preflight / "receipt.json"),
+                    "--print-last-message", "--print-full-receipt",
+                ],
+                env=env, capture_output=True, encoding="utf-8",
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            full = json.loads(result.stdout)
+            self.assertEqual(full["last_message_text"], "日本語\ufffd")
+            self.assertTrue(full["ok"])
+            receipt = json.loads((artifact / "receipt.json").read_text(encoding="utf-8"))
+            self.assertTrue(receipt["ok"])
+            self.assertIn("日本語の依頼", capture.read_text(encoding="utf-8"))
+            self.assertIn("診断\ufffd", (artifact / "run" / "stderr.txt").read_text(encoding="utf-8"))
+            self.assertIn("日本語\ufffd", (artifact / "run" / "stdout.json").read_text(encoding="utf-8"))
+
     def test_run_parser_exposes_closed_and_mission_task_inputs(self):
         actions = M.build_parser()._subparsers._group_actions[0].choices["run"]._actions
         destinations = {action.dest for action in actions}
@@ -280,6 +394,15 @@ class ClaudeDelegateTests(unittest.TestCase):
         ]
         for stderr, timed, exit_code, expected in cases:
             self.assertEqual(M.classify_failure(stderr, timed_out=timed, exit_code=exit_code, receipt_ok=False), expected)
+
+    def test_windows_fingerprint_records_the_fixed_environment_names(self):
+        with mock.patch.object(M.sys, "platform", "linux"):
+            self.assertNotIn("windows_env_names", M.fingerprint(args(), "fake"))
+        with mock.patch.object(M.sys, "platform", "win32"):
+            self.assertEqual(
+                M.fingerprint(args(), "fake")["windows_env_names"],
+                ["LOCALAPPDATA", "SYSTEMDRIVE", "SYSTEMROOT", "TEMP", "TMP"],
+            )
 
     def test_fingerprint_covers_measured_runtime_profile(self):
         fp = M.fingerprint(args(), "2.1.223")

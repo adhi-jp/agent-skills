@@ -13,6 +13,16 @@ use `[Repository] - YYYY-MM-DD`.
 
 ### Changed
 
+- vibe-orchestrate: delegation preflights now require the worker to return
+  a fresh value read from the checkout. Both helpers handle UTF-8 across
+  locales. On Windows, the Codex helper uses an unelevated MXC sandbox for
+  checkout tasks and refuses review-source requests before creating artifacts.
+  Native containment and a Japanese text-only mission passed on Codex CLI
+  0.179.0. MXC assigns its own temporary directory to shell commands.
+  Windows temporary directory errors are recorded in `workspace_temp_errors`
+  and fail an otherwise successful operation with `workspace_temp_failed`.
+  Prior failures retain their cause. Unrelated schema errors and conflicting
+  results retain `receipt_mismatch` when marker proof is also missing.
 - vibe-commit: after recovery changes the index, repeat the final staged-set
   check and message reconciliation before committing or amending, comparing
   both the staged increment and the full replacement on amend. Verify

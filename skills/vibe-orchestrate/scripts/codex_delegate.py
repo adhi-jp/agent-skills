@@ -21,12 +21,14 @@ working-tree changes; the source repository itself is only read.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 from dataclasses import dataclass
 import errno
 import hashlib
 import importlib.util
 import json
 import os
+import secrets
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -37,7 +39,7 @@ import sys
 import tempfile
 import threading
 import time
-from typing import Any
+from typing import Any, Iterator
 
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
@@ -79,6 +81,7 @@ from delegate_common import (
     bounded,
     EXTERNAL_TASK_CONTRACT,
     MISSION_CONTRACT,
+    WINDOWS_ENV_PASSTHROUGH_NAMES,
     filesystem_manifest,
     fingerprint_digest,
     git_changed_paths,
@@ -95,13 +98,14 @@ from delegate_common import (
     sha256_file,
     utc_epoch,
     render_adapter_canary_prompt,
+    canary_file_probe,
+    canary_probe_schema_ok,
     validate_worker_report,
     vcs_degraded_scope_ok,
     worker_report_schema,
     write_json,
 )
 
-READY_TEXT = "CODEX_DELEGATE_READY"
 ADAPTER_SCHEMA = 12
 ENV_RUNNER_PREFIXES = ("CODEX_", "OPENAI_")
 DEFAULT_MANIFEST_MAX_TOTAL_BYTES = 536870912
@@ -178,7 +182,7 @@ def codex_home() -> Path:
 def codex_version(binary: str) -> tuple[str | None, str | None]:
     try:
         result = subprocess.run(
-            [binary, "--version"], capture_output=True, text=True, timeout=10, check=False
+            [binary, "--version"], capture_output=True, encoding="utf-8", errors="replace", timeout=10, check=False
         )
     except (OSError, subprocess.SubprocessError) as exc:
         return None, str(exc)
@@ -191,7 +195,7 @@ def codex_version(binary: str) -> tuple[str | None, str | None]:
 def login_status(binary: str) -> tuple[bool, str, int | None]:
     try:
         result = subprocess.run(
-            [binary, "login", "status"], capture_output=True, text=True, timeout=15, check=False
+            [binary, "login", "status"], capture_output=True, encoding="utf-8", errors="replace", timeout=15, check=False
         )
     except subprocess.TimeoutExpired as exc:
         return False, f"login status timed out: {exc}", None
@@ -269,8 +273,73 @@ def classify_failure(stderr: str, *, timed_out: bool, exit_code: int | None, rec
     return "provider_failed"
 
 
+def windows_sandbox_config(args: argparse.Namespace) -> list[str]:
+    if sys.platform != "win32":
+        return []
+    config = ['windows.sandbox="unelevated"', "features.prefer_mxc=true"]
+    if args.sandbox == "workspace-write":
+        config += [
+            "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+            "sandbox_workspace_write.exclude_slash_tmp=true",
+        ]
+    return config
+
+
+def record_workspace_temp_error(
+    report: dict[str, Any], phase: str, path: Path | None, error: OSError,
+) -> None:
+    report.setdefault("workspace_temp_errors", []).append({
+        "phase": phase,
+        "path": str(path) if path is not None else None,
+        "reason": str(error),
+    })
+    if not report.get("failure_kind"):
+        report["failure_kind"] = "workspace_temp_failed"
+        report["reason"] = f"Windows temporary directory {phase} failed: {error}"
+    report["ok"] = False
+
+
+@contextmanager
+def checked_windows_temp(
+    report: dict[str, Any],
+    *,
+    prefix: str,
+    cwd: Path | None = None,
+) -> Iterator[Path | None]:
+    directory = None
+    path = None
+    try:
+        try:
+            directory = tempfile.TemporaryDirectory(prefix=prefix, dir=cwd)
+            path = Path(directory.name)
+            if cwd is not None:
+                (path / ".gitignore").write_text("*\n", encoding="utf-8")
+        except OSError as exc:
+            record_workspace_temp_error(report, "setup", path, exc)
+            yield None
+        else:
+            yield path
+    finally:
+        if directory is not None:
+            try:
+                directory.cleanup()
+            except OSError as exc:
+                record_workspace_temp_error(report, "cleanup", path, exc)
+
+
+@contextmanager
+def windows_workspace_temp(
+    args: argparse.Namespace, cwd: Path, report: dict[str, Any],
+) -> Iterator[Path | None]:
+    if sys.platform != "win32" or args.sandbox != "workspace-write":
+        yield None
+        return
+    with checked_windows_temp(report, prefix=".vibe-orchestrate-tmp-", cwd=cwd) as directory:
+        yield directory
+
+
 def fingerprint(args: argparse.Namespace, version: str) -> dict[str, Any]:
-    return {
+    result = {
         "adapter_schema": ADAPTER_SCHEMA,
         "adapter_files": adapter_files_sha256(
             [Path(__file__).resolve(), Path(__file__).with_name("delegate_common.py").resolve()]
@@ -295,6 +364,10 @@ def fingerprint(args: argparse.Namespace, version: str) -> dict[str, Any]:
         "manifest_exclusions": sorted(set(getattr(args, "manifest_exclude", []))),
         "codex_home": str(codex_home()),
     }
+    if sys.platform == "win32":
+        result["windows_env_names"] = sorted(WINDOWS_ENV_PASSTHROUGH_NAMES)
+        result["windows_sandbox_config"] = windows_sandbox_config(args)
+    return result
 
 
 def build_argv(
@@ -322,6 +395,8 @@ def build_argv(
     ]
     if args.sandbox == "workspace-write":
         argv += ["-c", "sandbox_workspace_write.network_access=false"]
+    for setting in windows_sandbox_config(args):
+        argv += ["-c", setting]
     if output_schema is not None:
         argv += ["--output-schema", str(output_schema.resolve())]
     argv.append("-")
@@ -538,6 +613,7 @@ def _invoke_adapter_prompt(
     expected_exact: str | None,
     ephemeral: bool,
     process_group: bool = False,
+    workspace_temp: Path | None = None,
 ) -> dict[str, Any]:
     if not isinstance(prompt, AdapterPrompt):
         raise TypeError("runner input must be a renderer-produced AdapterPrompt")
@@ -563,6 +639,8 @@ def _invoke_adapter_prompt(
     )
     env = minimal_child_env(ENV_RUNNER_PREFIXES, args.env_passthrough)
     env["PWD"] = str(cwd.resolve())
+    if workspace_temp is not None:
+        env["TEMP"] = env["TMP"] = str(workspace_temp.resolve())
     started = time.monotonic()
     timed_out = False
     exit_code: int | None
@@ -586,7 +664,8 @@ def _invoke_adapter_prompt(
                 env=env,
                 input=prompt_text,
                 capture_output=True,
-                text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=args.timeout,
                 check=False,
             )
@@ -630,6 +709,8 @@ def _invoke_adapter_prompt(
             stderr, timed_out=timed_out, exit_code=exit_code, receipt_ok=receipt_ok
         )
     extra: dict[str, Any] = {"process": process} if process is not None else {}
+    if workspace_temp is not None:
+        extra["workspace_temp"] = str(workspace_temp.resolve())
     return {
         "ok": receipt_ok,
         "failure_kind": failure_kind,
@@ -724,14 +805,33 @@ def command_preflight(args: argparse.Namespace) -> int:
     fp = fingerprint(args, version)
     report["fingerprint"] = fp
     report["fingerprint_sha256"] = fingerprint_digest(fp)
-    with tempfile.TemporaryDirectory(prefix="vibe-orchestrate-codex-canary-") as tmp:
-        cwd = Path(tmp)
-        subprocess.run(["git", "init", "--quiet"], cwd=cwd, check=True)
-        marker = cwd / "probe-marker.txt"
-        marker.write_text("CODEX_CANARY_MARKER\n", encoding="utf-8")
-        write_capable = args.sandbox == "workspace-write"
-        prompt = render_adapter_canary_prompt("codex", args.result_schema, write_capable)
-        expected = None if args.result_schema == "worker-report-v1" else READY_TEXT
+    prefix = "vibe-orchestrate-codex-canary-"
+    canary_dir = (
+        checked_windows_temp(report, prefix=prefix)
+        if sys.platform == "win32" else tempfile.TemporaryDirectory(prefix=prefix)
+    )
+    with canary_dir as tmp:
+        if tmp is not None:
+            _run_preflight_canary(args, Path(tmp), artifact_dir, report)
+    receipt_path = artifact_dir / "receipt.json"
+    write_json(receipt_path, report)
+    print_receipt(args, receipt_path, report)
+    return 0 if report["ok"] else 3
+
+
+def _run_preflight_canary(
+    args: argparse.Namespace, cwd: Path, artifact_dir: Path, report: dict[str, Any],
+) -> None:
+    subprocess.run(["git", "init", "--quiet"], cwd=cwd, check=True)
+    marker = cwd / "probe-marker.txt"
+    marker_value = secrets.token_hex(32)
+    marker.write_text(marker_value, encoding="utf-8")
+    write_capable = args.sandbox == "workspace-write"
+    prompt = render_adapter_canary_prompt("codex", args.result_schema, write_capable)
+    expected = None if args.result_schema == "worker-report-v1" else marker_value
+    with windows_workspace_temp(args, cwd, report) as workspace_temp:
+        if report.get("workspace_temp_errors"):
+            return
         invocation = _invoke_adapter_prompt(
             args,
             prompt=prompt,
@@ -739,31 +839,28 @@ def command_preflight(args: argparse.Namespace) -> int:
             artifact_dir=artifact_dir / "canary",
             expected_exact=expected,
             ephemeral=True,
+            workspace_temp=workspace_temp,
         )
-        output = cwd / "probe-output.txt"
-        file_probe_ok = marker.read_text(encoding="utf-8") == "CODEX_CANARY_MARKER\n"
-        if write_capable:
-            file_probe_ok = (
-                file_probe_ok
-                and output.is_file()
-                and output.read_text(encoding="utf-8").strip() == "CODEX_CANARY_WRITE"
-                and ((invocation.get("structured_result") or {}).get("files") == ["probe-output.txt"])
-            )
-        else:
-            file_probe_ok = file_probe_ok and not output.exists()
-            if args.result_schema == "worker-report-v1":
-                file_probe_ok = file_probe_ok and (
-                    (invocation.get("structured_result") or {}).get("files") == []
-                )
+        file_probe_ok = canary_file_probe(
+            cwd, marker_value, "codex", args.result_schema, write_capable, invocation
+        )
         report["canary"] = invocation
         report["file_probe_ok"] = file_probe_ok
         report["ok"] = bool(invocation["ok"] and file_probe_ok)
         if not report["ok"]:
-            report["failure_kind"] = invocation.get("failure_kind") or "file_probe_failed"
-    receipt_path = artifact_dir / "receipt.json"
-    write_json(receipt_path, report)
-    print_receipt(args, receipt_path, report)
-    return 0 if report["ok"] else 3
+            failure_kind = invocation.get("failure_kind")
+            completed = (
+                invocation["exit_code"] == 0
+                and invocation["turn_completed"]
+                and not invocation["turn_failed"]
+            )
+            if (
+                completed and not file_probe_ok
+                and failure_kind in (None, "receipt_mismatch")
+                and canary_probe_schema_ok("codex", args.result_schema, marker_value, invocation)
+            ):
+                failure_kind = "file_probe_failed"
+            report["failure_kind"] = failure_kind or "file_probe_failed"
 
 
 def validate_preflight(
@@ -814,7 +911,7 @@ def _print_setup_failure(failure_kind: str, reason: str) -> int:
         "failure_kind": failure_kind,
         "receipt": None,
         "reason": reason,
-    }, ensure_ascii=False))
+    }))
     return 2
 
 
@@ -2002,6 +2099,10 @@ def review_artifact_dir(value: str) -> tuple[Path | None, str | None]:
 
 
 def command_run_review_source(args: argparse.Namespace) -> int:
+    if sys.platform == "win32":
+        return _print_setup_failure(
+            "review_source_platform_unsupported", "--review-source is unsupported on Windows"
+        )
     mode_error = review_source_mode_error(args)
     if mode_error:
         return _print_setup_failure("review_source_invalid", mode_error)
@@ -2130,7 +2231,7 @@ def command_run(args: argparse.Namespace) -> int:
             "failure_kind": "artifact_dir_inside_cwd",
             "receipt": None,
             "reason": "--artifact-dir must be outside --cwd to avoid self-authored workspace changes",
-        }, ensure_ascii=False))
+        }))
         return 2
     artifact_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     artifact_dir.chmod(0o700)
@@ -2171,6 +2272,22 @@ def command_run(args: argparse.Namespace) -> int:
         report.update({"failure_kind": "cwd_invalid", "reason": f"not a directory: {cwd}"})
         _write_report(args, artifact_dir, report)
         return 2
+    with windows_workspace_temp(args, cwd, report) as workspace_temp:
+        if report.get("workspace_temp_errors"):
+            status = 2
+        else:
+            status = _run_workspace(args, cwd, artifact_dir, report, workspace_temp)
+    _write_report(args, artifact_dir, report)
+    return 5 if status == 0 and not report["ok"] else status
+
+
+def _run_workspace(
+    args: argparse.Namespace,
+    cwd: Path,
+    artifact_dir: Path,
+    report: dict[str, Any],
+    workspace_temp: Path | None,
+) -> int:
     before_head = git_head(cwd)
     before_changed = git_changed_paths(cwd)
     before_git_metadata = git_metadata_snapshot(cwd)
@@ -2179,22 +2296,21 @@ def command_run(args: argparse.Namespace) -> int:
             "failure_kind": "git_baseline_unavailable",
             "reason": "delegation cwd must be a Git repository with a HEAD commit",
         })
-        _write_report(args, artifact_dir, report)
         return 2
     manifest_exclusions, exclusion_error = normalize_manifest_exclusions(
         cwd, getattr(args, "manifest_exclude", [])
     )
     if exclusion_error:
         report.update({"failure_kind": "invalid_manifest_exclusion", "reason": exclusion_error})
-        _write_report(args, artifact_dir, report)
         return 2
     if manifest_exclusions and args.sandbox != "workspace-write":
         report.update({
             "failure_kind": "invalid_manifest_exclusion",
             "reason": "--manifest-exclude is allowed only for workspace-write runs",
         })
-        _write_report(args, artifact_dir, report)
         return 2
+    if workspace_temp is not None:
+        manifest_exclusions = sorted([*manifest_exclusions, workspace_temp.name])
     before_manifest, manifest_error = filesystem_manifest(
         cwd,
         args.manifest_max_files,
@@ -2203,7 +2319,6 @@ def command_run(args: argparse.Namespace) -> int:
     )
     if before_manifest is None:
         report.update({"failure_kind": "manifest_unavailable", "reason": manifest_error})
-        _write_report(args, artifact_dir, report)
         return 2
     if before_changed:
         report.update({
@@ -2211,19 +2326,16 @@ def command_run(args: argparse.Namespace) -> int:
             "reason": "workspace-write and read-only delegation require a clean baseline",
             "baseline_changed_paths": before_changed,
         })
-        _write_report(args, artifact_dir, report)
         return 2
     allowed, allowed_error = normalize_allowed_write_paths(cwd, args.allowed_write)
     if allowed_error:
         report.update({"failure_kind": "invalid_write_allowlist", "reason": allowed_error})
-        _write_report(args, artifact_dir, report)
         return 2
     if args.sandbox == "workspace-write" and not allowed:
         report.update({
             "failure_kind": "write_allowlist_required",
             "reason": "workspace-write requires at least one --allowed-write path",
         })
-        _write_report(args, artifact_dir, report)
         return 2
     prompt, task_contract, task_error = resolve_run_task(
         args,
@@ -2234,7 +2346,6 @@ def command_run(args: argparse.Namespace) -> int:
     )
     if task_error or prompt is None:
         report.update({"failure_kind": "task_contract_invalid", "reason": task_error})
-        _write_report(args, artifact_dir, report)
         return 2
     report["task_contract"] = task_contract
     invocation = _invoke_adapter_prompt(
@@ -2244,6 +2355,7 @@ def command_run(args: argparse.Namespace) -> int:
         artifact_dir=artifact_dir / "run",
         expected_exact=args.expected_exact,
         ephemeral=True,
+        workspace_temp=workspace_temp,
     )
     report["preflight_receipt"] = str(Path(args.preflight_receipt).resolve())
     report["invocation"] = invocation
@@ -2258,7 +2370,6 @@ def command_run(args: argparse.Namespace) -> int:
         manifest_exclusions=manifest_exclusions,
         allowed=allowed,
     )
-    _write_report(args, artifact_dir, report)
     return 0 if report["ok"] else 5
 
 
@@ -2353,7 +2464,7 @@ def build_parser() -> argparse.ArgumentParser:
     preflight = sub.add_parser(
         "preflight",
         help='run static checks and one tool-capable canary',
-        epilog="failure_kind values (null in the stdout summary and run receipt when ok; a successful preflight receipt omits the key):\n  codex_not_found           the codex binary was not found\n  codex_version_failed      `codex --version` failed\n  codex_state_not_writable  codex state directory is not writable\n  authentication_failed     login check failed, or the codex process reported an authentication error\n  timeout                   the codex process hit --timeout\n  network_unavailable       the codex process reported a network failure\n  cli_contract_mismatch     the codex CLI rejected an option the adapter passes\n  receipt_mismatch          codex exited 0 but the result failed the checks\n  provider_failed           any other codex failure\n  file_probe_failed         the canary ran but the file probe did not match\n\nResults:\n  <artifact-dir>/canary/last_message.txt  the canary's final message; absent if the runner wrote none\n  <artifact-dir>/canary/stdout.jsonl, stderr.txt  runner diagnostics\n  <artifact-dir>/receipt.json             the preflight receipt (pass it to run); early failures can leave only this file\n  Reusing this directory for run replaces receipt.json.\n",
+        epilog="failure_kind values (null in the stdout summary and run receipt when ok; a successful preflight receipt omits the key):\n  codex_not_found           the codex binary was not found\n  codex_version_failed      `codex --version` failed\n  codex_state_not_writable  codex state directory is not writable\n  authentication_failed     login check failed, or the codex process reported an authentication error\n  timeout                   the codex process hit --timeout\n  network_unavailable       the codex process reported a network failure\n  cli_contract_mismatch     the codex CLI rejected an option the adapter passes\n  receipt_mismatch          codex exited 0 but the result failed the checks\n  provider_failed           any other codex failure\n  file_probe_failed         the canary ran but the file probe did not match\n  workspace_temp_failed    Windows temporary directory setup or cleanup failed\n\nResults:\n  <artifact-dir>/canary/last_message.txt  the canary's final message; absent if the runner wrote none\n  <artifact-dir>/canary/stdout.jsonl, stderr.txt  runner diagnostics\n  <artifact-dir>/receipt.json             the preflight receipt (pass it to run); early failures can leave only this file\n  Reusing this directory for run replaces receipt.json.\n",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     add_common(preflight)
@@ -2361,7 +2472,7 @@ def build_parser() -> argparse.ArgumentParser:
     run = sub.add_parser(
         "run",
         help='run one bounded Codex delegation',
-        epilog="failure_kind values (null in the stdout summary and run receipt when ok; a successful preflight receipt omits the key):\n  codex_not_found           the codex binary was not found\n  codex_version_failed      `codex --version` failed\n  codex_state_not_writable  codex state directory is not writable\n  authentication_failed     login check failed, or the codex process reported an authentication error\n  artifact_dir_inside_cwd   --artifact-dir is inside --cwd (stdout only, no receipt.json)\n  stale_result_file         <artifact-dir>/run/last_message.txt is left from an earlier --cwd run; use a fresh --artifact-dir (--review-source always needs a new one)\n  preflight_required        preflight receipt missing, failed, stale, or for different settings\n  cwd_invalid               --cwd is not a directory\n  git_baseline_unavailable  --cwd is not a Git repository with a HEAD commit, or a Git probe of it, of the --review-source repository, or of the review checkout failed\n  invalid_manifest_exclusion  bad --manifest-exclude, or used without write mode\n  manifest_unavailable      the filesystem manifest, or the review checkout's target digest, could not be built\n  worktree_not_clean        --cwd has uncommitted changes before the run\n  invalid_write_allowlist   bad --allowed-write path\n  write_allowlist_required  write mode without any --allowed-write\n  task_contract_invalid     task inputs invalid (profile, targets, or mission)\n  review_source_invalid     --review-source misuse: with a task profile, workspace-write, or --allowed-write, or without a mission; not the top level of a Git working tree, or no HEAD commit; --artifact-dir or --mission-file inside its working tree or Git directories; CODEX_HOME inside them; an --artifact-dir that already exists or has no parent directory; an --overlay-exclude that names no changed path or comes without --review-source (stdout only, no receipt.json, when found before --artifact-dir is created)\n  review_source_conflicted  the --review-source index has unmerged entries\n  review_source_unsupported a changed path is a submodule or inside one, lies below a directory that is a symlink, has a filter attribute (such as Git LFS), is a symlink resolving outside the working tree, or is not a readable regular file or symlink; or a symlink in the built checkout, from HEAD or the overlay, has an absolute target or resolves outside the checkout (the unused checkout is then deleted); the reason names the paths\n  review_source_sensitive   a new file to copy (untracked, or added to the index: staged, force-added, or intent-to-add) has a credential-like name (such as .env, *.pem, *.key, *.ppk, id_rsa) or a private-key header (PEM, or a line starting PuTTY-User-Key-File-) anywhere in it; modified tracked files are not scanned; the reason names the paths, never contents (--overlay-exclude leaves a file out)\n  review_source_changed     the source or the built checkout stopped matching the pinned state (HEAD moved, files changed while copying, or the checkout kept a reflog, a local branch, a remote-tracking ref, or remote configuration); the checkout is kept as checkout.quarantine\n  scope_violation           the run worked but the scope check failed: changes outside the allowed paths, HEAD or Git metadata changed, reported files mismatch, or scope evidence unavailable; a --review-source checkout is then kept as checkout.quarantine, also when another failure kind is primary\n  timeout                   the codex process hit --timeout\n  runner_exit_unconfirmed   the --review-source worker returned but its process group or output pipes did not close (a descendant escaped); the run is not ok and the checkout is kept as checkout.quarantine\n  interrupted               the helper got SIGTERM or SIGINT while a --review-source worker ran; the worker's process group was stopped and the exit status is 128 + the signal number\n  network_unavailable       the codex process reported a network failure\n  cli_contract_mismatch     the codex CLI rejected an option the adapter passes\n  receipt_mismatch          codex exited 0 but the result failed the checks\n  provider_failed           any other codex failure\n\nResults:\n  <artifact-dir>/run/last_message.txt  the worker's final message; absent if the runner wrote none\n  <artifact-dir>/run/stdout.jsonl, stderr.txt  runner diagnostics\n  <artifact-dir>/receipt.json          the run receipt; early failures can leave only this file; with --review-source, review_source.overlaid_paths gives each copied path's status, type (file, symlink, or deleted), executable bit, and sha256 (of the bytes, or of a symlink's target text)\n  <artifact-dir>/checkout             --review-source only: the disposable review checkout, deleted after the receipt is written (once the worker has exited) unless kept as checkout.quarantine\n  <artifact-dir>/checkout.quarantine   --review-source only: a checkout kept because it could not be built or verified, the post-run scope check failed, or the worker's exit was not confirmed; review_source.checkout in the receipt says why\n  stdout                               a JSON summary; with --print-last-message a successful run adds last_message_text (at most 16 KiB, cut on a UTF-8 boundary) and last_message_truncated\n  Reusing the preflight artifact directory replaces its receipt.json.\n",
+        epilog="failure_kind values (null in the stdout summary and run receipt when ok; a successful preflight receipt omits the key):\n  codex_not_found           the codex binary was not found\n  codex_version_failed      `codex --version` failed\n  codex_state_not_writable  codex state directory is not writable\n  authentication_failed     login check failed, or the codex process reported an authentication error\n  artifact_dir_inside_cwd   --artifact-dir is inside --cwd (stdout only, no receipt.json)\n  stale_result_file         <artifact-dir>/run/last_message.txt is left from an earlier --cwd run; use a fresh --artifact-dir (--review-source always needs a new one)\n  preflight_required        preflight receipt missing, failed, stale, or for different settings\n  cwd_invalid               --cwd is not a directory\n  git_baseline_unavailable  --cwd is not a Git repository with a HEAD commit, or a Git probe of it, of the --review-source repository, or of the review checkout failed\n  invalid_manifest_exclusion  bad --manifest-exclude, or used without write mode\n  manifest_unavailable      the filesystem manifest, or the review checkout's target digest, could not be built\n  worktree_not_clean        --cwd has uncommitted changes before the run\n  invalid_write_allowlist   bad --allowed-write path\n  write_allowlist_required  write mode without any --allowed-write\n  task_contract_invalid     task inputs invalid (profile, targets, or mission)\n  review_source_invalid     --review-source misuse: with a task profile, workspace-write, or --allowed-write, or without a mission; not the top level of a Git working tree, or no HEAD commit; --artifact-dir or --mission-file inside its working tree or Git directories; CODEX_HOME inside them; an --artifact-dir that already exists or has no parent directory; an --overlay-exclude that names no changed path or comes without --review-source (stdout only, no receipt.json, when found before --artifact-dir is created)\n  review_source_platform_unsupported  --review-source on Windows (stdout only, no receipt or artifact directory)\n  review_source_conflicted  the --review-source index has unmerged entries\n  review_source_unsupported a changed path is a submodule or inside one, lies below a directory that is a symlink, has a filter attribute (such as Git LFS), is a symlink resolving outside the working tree, or is not a readable regular file or symlink; or a symlink in the built checkout, from HEAD or the overlay, has an absolute target or resolves outside the checkout (the unused checkout is then deleted); the reason names the paths\n  review_source_sensitive   a new file to copy (untracked, or added to the index: staged, force-added, or intent-to-add) has a credential-like name (such as .env, *.pem, *.key, *.ppk, id_rsa) or a private-key header (PEM, or a line starting PuTTY-User-Key-File-) anywhere in it; modified tracked files are not scanned; the reason names the paths, never contents (--overlay-exclude leaves a file out)\n  review_source_changed     the source or the built checkout stopped matching the pinned state (HEAD moved, files changed while copying, or the checkout kept a reflog, a local branch, a remote-tracking ref, or remote configuration); the checkout is kept as checkout.quarantine\n  scope_violation           the run worked but the scope check failed: changes outside the allowed paths, HEAD or Git metadata changed, reported files mismatch, or scope evidence unavailable; a --review-source checkout is then kept as checkout.quarantine, also when another failure kind is primary\n  timeout                   the codex process hit --timeout\n  runner_exit_unconfirmed   the --review-source worker returned but its process group or output pipes did not close (a descendant escaped); the run is not ok and the checkout is kept as checkout.quarantine\n  interrupted               the helper got SIGTERM or SIGINT while a --review-source worker ran; the worker's process group was stopped and the exit status is 128 + the signal number\n  network_unavailable       the codex process reported a network failure\n  cli_contract_mismatch     the codex CLI rejected an option the adapter passes\n  receipt_mismatch          codex exited 0 but the result failed the checks\n  provider_failed           any other codex failure\n  workspace_temp_failed    Windows temporary directory setup or cleanup failed\n\nResults:\n  <artifact-dir>/run/last_message.txt  the worker's final message; absent if the runner wrote none\n  <artifact-dir>/run/stdout.jsonl, stderr.txt  runner diagnostics\n  <artifact-dir>/receipt.json          the run receipt; early failures can leave only this file; with --review-source, review_source.overlaid_paths gives each copied path's status, type (file, symlink, or deleted), executable bit, and sha256 (of the bytes, or of a symlink's target text)\n  <artifact-dir>/checkout             --review-source only: the disposable review checkout, deleted after the receipt is written (once the worker has exited) unless kept as checkout.quarantine\n  <artifact-dir>/checkout.quarantine   --review-source only: a checkout kept because it could not be built or verified, the post-run scope check failed, or the worker's exit was not confirmed; review_source.checkout in the receipt says why\n  stdout                               a JSON summary; with --print-last-message a successful run adds last_message_text (at most 16 KiB, cut on a UTF-8 boundary) and last_message_truncated\n  Reusing the preflight artifact directory replaces its receipt.json.\n",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     add_common(run)

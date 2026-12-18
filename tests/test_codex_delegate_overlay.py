@@ -61,7 +61,9 @@ if (cwd / 'probe-marker.txt').exists():
     if not read_only and 'create probe-output.txt' in prompt:
         (cwd / 'probe-output.txt').write_text('CODEX_CANARY_WRITE\n')
         report['files'] = ['probe-output.txt']
-    message = json.dumps(report) if '--output-schema' in a else 'CODEX_DELEGATE_READY'
+    marker = (cwd / 'probe-marker.txt').read_text(encoding='utf-8').strip()
+    report['compile']['detail'] = marker
+    message = json.dumps(report) if '--output-schema' in a else marker
 else:
     if env.get('FAKE_CODEX_PROMPT_CAPTURE'):
         pathlib.Path(env['FAKE_CODEX_PROMPT_CAPTURE']).write_text(prompt)
@@ -933,6 +935,22 @@ def test_reviewer_git_metadata_change_is_a_scope_violation(harness: Harness):
     assert receipt["change_manifest"]["actual_changed_paths"] == []
     assert json.loads(completed.stdout)["scope_ok"] is False
     assert snapshot(src) == before
+
+
+def test_windows_review_source_refuses_before_creating_artifacts(tmp_path, monkeypatch, capsys):
+    artifact = tmp_path / "artifacts"
+    args = M.build_parser().parse_args([
+        "run", "--model", "fake-model", "--artifact-dir", str(artifact),
+        "--review-source", str(tmp_path / "source"),
+        "--mission-stdin",
+    ])
+    monkeypatch.setattr(M.sys, "platform", "win32")
+    assert M.command_run(args) == 2
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["failure_kind"] == "review_source_platform_unsupported"
+    assert summary["receipt"] is None
+    assert "Windows" in summary["reason"]
+    assert not artifact.exists()
 
 
 def test_review_source_rejects_invalid_combinations_before_any_work(harness: Harness):

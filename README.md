@@ -31,7 +31,7 @@ how an existing feature works.
 | --- | --- |
 | [`vibe-coding`](skills/vibe-coding/SKILL.md) | Take a coding task through multiple phases, such as investigation, planning, and implementation. |
 | [`vibe-goal-alignment`](skills/vibe-goal-alignment/SKILL.md) | Confirm or correct the agent's understanding before ambiguous or risky work begins. |
-| [`vibe-orchestrate`](skills/vibe-orchestrate/SKILL.md) | Coordinate subagents for research, implementation, debugging, or review, with execution evidence matching any runtime and isolation constraints. |
+| [`vibe-orchestrate`](skills/vibe-orchestrate/SKILL.md) | Coordinate subagents for research, implementation, debugging, or review, with execution evidence matching any runtime and isolation constraints. On Windows the Codex helper supports checkout tasks, with `--review-source` unavailable. |
 | [`vibe-brainstorm`](skills/vibe-brainstorm/SKILL.md) | Explore implementation ideas, alternatives, or project conventions. |
 | [`vibe-requirements-spec`](skills/vibe-requirements-spec/SKILL.md) | Turn a rough or ambiguous goal into requirements. |
 | [`vibe-code-research`](skills/vibe-code-research/SKILL.md) | Locate, trace, or assess existing code in read-only mode. |

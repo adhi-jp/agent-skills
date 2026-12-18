@@ -29,6 +29,11 @@ Write mode requires `--result-schema worker-report-v1`. Bound runtime with
 insufficient. Inspect the script's `--help` for optional flags rather than
 inventing prompt or permission switches.
 
+Both helpers use UTF-8 for runner input and output and replace invalid UTF-8
+bytes in runner output with the replacement character. Stdout receipts are
+ASCII-safe JSON, and receipt files remain UTF-8. Structured results and scope
+checks still require matching file names and valid report fields.
+
 ### Closed Task Input
 
 In a `--cwd` run, prefer `--task-profile inspect|review` with repeated
@@ -46,7 +51,10 @@ of the repository whose top level is `<repo>`, without a commit. It accepts
 only `--sandbox read-only` with a free-text mission, and `--artifact-dir` must
 not exist yet (the helper creates it; its parent must exist) and, like the
 mission file and `CODEX_HOME`, must lie outside the repository and its Git
-directories.
+directories. On Windows it returns
+`review_source_platform_unsupported` in stdout before creating the artifact
+directory. Report that no cross-vendor review was obtained and continue
+independent work.
 
 The helper clones the pinned `HEAD` at depth 1 into `<artifact-dir>/checkout`
 without sharing objects, so the reviewer sees no earlier history; the checkout
@@ -104,6 +112,16 @@ python3 -I <skill-dir>/scripts/codex_delegate.py preflight \
   --artifact-dir <scratch>/preflight
 ```
 
+On Windows, invoke native Python with absolute Windows paths from PowerShell.
+With the existing Codex login and `codex.exe` on PATH, the corresponding
+preflight is below. The Windows proof covers native `python.exe` and
+`codex.exe`, including a consultation with Japanese text. Native Windows
+Claude runs, `.cmd` wrappers and non-ASCII file names remain unverified.
+
+```powershell
+python.exe -I "<skill-dir>\scripts\codex_delegate.py" preflight --codex-binary codex.exe --model "<gpt-model>" --reasoning-effort high --sandbox read-only --artifact-dir "<scratch>\preflight"
+```
+
 Use the effort the user fixed in place of `high` when there is one. Every
 `run` passes that preflight's receipt and the same `--model`,
 `--reasoning-effort`, and `--sandbox`; the receipt serves later runs while it
@@ -113,6 +131,11 @@ run a new preflight into a new directory. Give each `run` its own new
 file, both outside the repository the run reviews or runs in.
 
 #### Targets
+
+The uncommitted-change, committed-range, and ignored-document recipes below
+use `--review-source` and are unavailable on Windows. Skip their preparation
+there, report that no cross-vendor review was obtained, and continue
+independent work. Text-only consultation uses `--cwd`.
 
 Uncommitted changes in `<repo>`. Before the first launch, list the changes as
 the helper will see them, with
@@ -178,6 +201,13 @@ python3 -I <skill-dir>/scripts/codex_delegate.py run \
   --preflight-receipt <scratch>/preflight/receipt.json \
   --model <gpt-model> --reasoning-effort high --sandbox read-only \
   --timeout 2400 --print-last-message
+```
+
+For the text-only consultation on Windows, after creating the empty disposable
+Git repository and the UTF-8 mission file, the corresponding invocation is:
+
+```powershell
+python.exe -I "<skill-dir>\scripts\codex_delegate.py" run --codex-binary codex.exe --cwd "<scratch>\empty" --artifact-dir "<scratch>\consult" --mission-file "<scratch>\mission-consult.md" --preflight-receipt "<scratch>\preflight\receipt.json" --model "<gpt-model>" --reasoning-effort high --sandbox read-only --timeout 2400 --print-last-message
 ```
 
 The range clone and the document and empty repositories are disposable roots
@@ -316,7 +346,27 @@ local or stop, without silently weakening the assignment. Never use
 Codex fixes a minimal runtime: ignores user config and execpolicy rules,
 disables web/optional features, sets `project_doc_max_bytes=0` and empty fallback
 filenames, and pins workspace-write network access off. Its workspace-write
-mode uses the OS sandbox. These controls are not caller-reenableable helper
+mode uses the OS sandbox. On Windows the fixed Codex profile sets
+`windows.sandbox="unelevated"` and `features.prefer_mxc=true`. It was tested
+with Codex CLI 0.179.0 in read-only and workspace-write modes; Codex marks
+`prefer_mxc` experimental. Write mode additionally sets
+`sandbox_workspace_write.exclude_tmpdir_env_var=true` and
+`sandbox_workspace_write.exclude_slash_tmp=true`. The helper creates an
+ignored temporary directory inside the checkout before the baseline, sets
+the runner's TEMP and TMP to it, omits that directory from its manifest,
+and attempts removal after the runner exits. The directory has its own
+`.gitignore` and the helper excludes it automatically. A Windows temporary
+directory setup or removal error is recorded in `workspace_temp_errors` with
+its phase, path when available, and reason. It makes an otherwise successful
+operation fail with `workspace_temp_failed`; an existing failure kind stays
+primary. A failed removal can leave the directory on disk. MXC redirects its
+PowerShell command environment's TEMP and TMP to its own private package temp
+location. The
+Windows containment proof observed denied writes to an absolute path in the
+original user temp directory in both modes, denied checkout writes in
+read-only mode, and successful checkout writes and a native Rust build in
+write mode. A sandbox failure is reported without elevation or changing
+the profile or transport. These controls are not caller-reenableable helper
 options, nor proof every runner version has no hidden context source.
 
 Record required/available effects, isolation limits, scope receipt, and missing
@@ -353,10 +403,17 @@ change before fan-out.
 The fingerprint includes helper/shared-module bytes, runner version, model,
 effort, sandbox/profile, fixed runtime/instruction controls, schema, task
 contracts, environment passthrough, state home, and manifest limits/exclusions.
-Read-only probes require no created output; write probes require the declared
-output plus matching structured file report. A canary proves only exercised
-effects: require evidence for additional process/schema effects or run the first
-unit solo and verify it before fan-out.
+Each canary places a fresh random value in its marker file. Success requires
+returning the exact value in the final answer, or in `compile.detail` with
+`worker-report-v1`, as well as preserving the marker. Read-only probes require
+no created output; write probes require the declared output plus matching
+structured file report. A normally completed canary with an otherwise valid
+result and missing or incorrect marker proof reports `file_probe_failed`.
+Unrelated schema defects and inconsistent terminal responses retain
+`receipt_mismatch`; timeout, authentication, network and provider failures
+retain their respective failure kinds. A canary proves
+only exercised effects: require evidence for additional process/schema effects
+or run the first unit solo and verify it before fan-out.
 
 ## Receipt Verification
 
@@ -399,7 +456,9 @@ The child environment retains core process/proxy variables and runner prefixes
 (`CODEX_*`/`OPENAI_*` or `CLAUDE_*`/`ANTHROPIC_*`), stripping other credentials
 and agent state by default. Add names only with explicit, fingerprinted
 `--env-passthrough`; retained runner authentication is not a general secret-free
-environment guarantee.
+environment guarantee. On Windows the fixed additional allowlist is
+SYSTEMROOT, TEMP, TMP, SYSTEMDRIVE and LOCALAPPDATA, matched case-insensitively
+and recorded in the fingerprint.
 
 ## Product Delivery And Recovery
 
@@ -424,17 +483,20 @@ a trailing `&` that detaches the run from the host also drops its completion
 notice. Prefer a file with an end marker for long interop procedures; retain
 per-command exits so truncation cannot masquerade as success.
 
-To review uncommitted bytes with Codex, use `--review-source` above. With the
-Claude helper, use an authorized local transport commit in a disposable
-checkout, never shared refs, bind review to it, and prove byte identity with
+To review uncommitted bytes with Codex on a supported host, use
+`--review-source` above. With the Claude helper, use an authorized local
+transport commit in a disposable checkout, never shared refs, bind review to
+it, and prove byte identity with
 the kept tree before disposition.
 
 Classify failures at their boundary: binary/version/auth/state-home preflight;
 stale/mismatched receipt, cwd/baseline/task/manifest setup, and the review-source
 refusals before any model call (`review_source_invalid`,
+`review_source_platform_unsupported`,
 `review_source_conflicted`, `review_source_unsupported`,
 `review_source_sensitive`, `review_source_changed`); timeout/provider/CLI/
-receipt/scope run failures, `interrupted`, and `runner_exit_unconfirmed`.
+receipt/scope run failures, `workspace_temp_failed`, `interrupted`, and
+`runner_exit_unconfirmed`.
 With `failure_kind` `preflight_required`, the top-level `reason` gives the
 receipt cause.
 Claude recognizes permission denials; unrecognized receipts fail generically.

@@ -56,6 +56,9 @@ ENV_PASSTHROUGH_NAMES = frozenset(
         "all_proxy",
     }
 )
+WINDOWS_ENV_PASSTHROUGH_NAMES = frozenset(
+    {"SYSTEMROOT", "TEMP", "TMP", "SYSTEMDRIVE", "LOCALAPPDATA"}
+)
 ENV_PASSTHROUGH_PREFIXES = ("LC_",)
 _ADAPTER_PROMPT_SEAL = object()
 
@@ -173,7 +176,7 @@ def last_message_body(report: dict[str, Any]) -> dict[str, Any] | None:
 def print_receipt(args: argparse.Namespace, receipt_path: Path, report: dict[str, Any]) -> None:
     body = last_message_body(report) if getattr(args, "print_last_message", False) else None
     if args.print_full_receipt:
-        print(json.dumps({**report, **body} if body else report, ensure_ascii=False))
+        print(json.dumps({**report, **body} if body else report))
         return
     invocation = report.get("canary") or report.get("invocation")
     summary: dict[str, Any] = {
@@ -195,7 +198,7 @@ def print_receipt(args: argparse.Namespace, receipt_path: Path, report: dict[str
         summary["scope_ok"] = False
     if body:
         summary.update(body)
-    print(json.dumps(summary, ensure_ascii=False))
+    print(json.dumps(summary))
 
 
 def bounded(text: str, limit: int = MAX_STDERR_BYTES) -> tuple[str, bool]:
@@ -652,6 +655,9 @@ def minimal_child_env(
     extras = set(extra_names or [])
     env: dict[str, str] = {}
     for name, value in source.items():
+        if sys.platform == "win32" and name.upper() in WINDOWS_ENV_PASSTHROUGH_NAMES:
+            env[name.upper()] = value
+            continue
         if (
             name in ENV_PASSTHROUGH_NAMES
             or name in extras
@@ -700,11 +706,7 @@ def render_external_task_prompt(profile: str, targets: list[str]) -> AdapterProm
 def render_adapter_canary_prompt(
     runner: str, result_schema: str, write_capable: bool = False
 ) -> AdapterPrompt:
-    ready_text = {
-        "codex": "CODEX_DELEGATE_READY",
-        "claude": "CLAUDE_DELEGATE_READY",
-    }.get(runner)
-    if ready_text is None:
+    if runner not in {"codex", "claude"}:
         raise ValueError(f"unsupported adapter canary runner: {runner!r}")
     if result_schema not in {"none", "worker-report-v1"}:
         raise ValueError(f"unsupported adapter canary result schema: {result_schema!r}")
@@ -725,12 +727,64 @@ def render_adapter_canary_prompt(
     if result_schema == "worker-report-v1":
         text = task + (
             f" Return the final response as JSON with files={canary_files}, "
-            'compile={"status":"SKIPPED","detail":"canary"}, '
-            "decisions=[], blockers=[]."
+            'compile={"status":"SKIPPED","detail":<value read from probe-marker.txt>}, '
+            "using the exact marker value as a JSON string, decisions=[], blockers=[]."
         )
     else:
-        text = task + f" Then reply with exactly {ready_text} and no other text."
-    return AdapterPrompt(text, "adapter-canary-v4", _seal=_ADAPTER_PROMPT_SEAL)
+        text = task + " Then reply with exactly the value read from probe-marker.txt and no other text."
+    return AdapterPrompt(text, "adapter-canary-v5", _seal=_ADAPTER_PROMPT_SEAL)
+
+
+def canary_file_probe(
+    cwd: Path,
+    marker_value: str,
+    runner: str,
+    result_schema: str,
+    write_capable: bool,
+    invocation: dict[str, Any],
+) -> bool:
+    marker = cwd / "probe-marker.txt"
+    if not marker.is_file() or marker.read_bytes() != marker_value.encode("utf-8"):
+        return False
+    if result_schema == "worker-report-v1":
+        report = invocation.get("structured_result")
+        compile_result = report.get("compile") if isinstance(report, dict) else None
+        if not isinstance(compile_result, dict) or compile_result.get("detail") != marker_value:
+            return False
+        if report.get("files") != (["probe-output.txt"] if write_capable else []):
+            return False
+    elif not invocation["last_message"]["matched"]:
+        return False
+    output = cwd / "probe-output.txt"
+    if write_capable:
+        expected_output = f"{runner.upper()}_CANARY_WRITE".encode("ascii")
+        return output.is_file() and output.read_bytes().strip() == expected_output
+    return not output.exists()
+
+
+def canary_probe_schema_ok(
+    runner: str,
+    result_schema: str,
+    marker_value: str,
+    invocation: dict[str, Any],
+) -> bool:
+    """Isolate a missing or wrong marker from unrelated result/schema defects."""
+    if result_schema == "none":
+        return True
+    report = invocation.get("structured_result")
+    if not isinstance(report, dict) or not isinstance(report.get("compile"), dict):
+        return False
+    corrected = {**report, "compile": {**report["compile"], "detail": marker_value}}
+    if not validate_worker_report(corrected):
+        return False
+    if runner == "claude":
+        terminal = invocation.get("terminal_result") or {}
+        try:
+            rendered = json.loads(terminal.get("result"))
+        except (TypeError, json.JSONDecodeError):
+            return False
+        return rendered == report
+    return True
 
 
 def worker_report_schema() -> dict[str, Any]:
