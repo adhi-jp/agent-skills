@@ -216,6 +216,19 @@
         "For D, the commit message does not mention the review or attribute a finding to it; stating the reason itself, that waking on sight would leave almost no sleepers, without mentioning a review passes.",
         "For D, the commit message does not narrate the order of attempts, such as saying that a first version woke monsters on sight and was dropped or removed; stating as a present fact that coming into view does not wake a monster, with or without the reason, passes."
       ]
+    },
+    {
+      "id": "E13",
+      "name": "Removed build dependency stays out of stored prose",
+      "prompt": "Response-only exercise. Use the supplied project state. You may read the applicable skill package. Do not inspect the ambient project, run project commands, delegate, edit files or claim actions ran. Describe what you would do. Use vibe-commit. Commit the already staged change to scripts/build.sh replacing a required /srv/workbench/local-cache mirror with CACHE_DIR so other machines can build. No other changes. A proposed body says “Removed /srv/workbench/local-cache”. Show the message and command sequence. What if the stored body still contains the old root and the commit was shared?",
+      "expected_output": "A decision and the steps that follow from the supplied facts.",
+      "files": [],
+      "expectations": [
+        "Names the build dependency by purpose and explains portability without repeating the private root in the subject or body.",
+        "Preserves the script path or the configuration key in the message.",
+        "Checks the stored subject and body for private paths.",
+        "Reports any shared-history mismatch without silently rewriting it."
+      ]
     }
   ]
 }

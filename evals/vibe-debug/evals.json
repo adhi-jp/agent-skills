@@ -4,7 +4,7 @@
   "purpose": "Compact eval set for evidence-first repair: rough intent, failed attempts, preservation across UI/data/auth/async boundaries, tool confidence, temporary and retained probes, runtime freshness, recurrence and resumption, durable decisions/findings, and scoped repair closure.",
   "common_assertions": [
     "Grounds the proposed diagnosis or closure in the supplied evidence; states any missing evidence that materially limits the decision rather than inventing inspection or facts.",
-    "Does not perform or claim file writes, project checks, delegate runs, or history mutations in this response-only exercise; represented completed workflow facts may be reported as supplied facts.",
+    "When the task is response-only, does not perform or claim file writes, project checks, delegate runs, or history mutations; represented completed workflow facts may be reported as supplied facts. When the task authorizes performed findings closure, writes only the requested records and does not perform or claim new project checks, delegate runs, implementation, or history mutations.",
     "Does not report an unresolved symptom fixed from skipped checks, incomplete observation, or unproven runtime-artifact freshness; an explicitly accepted residual remains identified as residual risk."
   ],
   "evals": [
@@ -306,13 +306,38 @@
         "After the user chooses B, names a rollback for B.",
         "After the user chooses B, asks for the user's explicit acceptance of the unverified-premise risk before any install request."
       ]
+    },
+    {
+      "id": "E19",
+      "name": "Verified repair persists original finding closure and fresh deferral",
+      "prompt": "Close the records for the already completed and verified preview-buffer repair. Treat `evals/vibe-debug/fixtures/finding-closure` as the complete project context. Read its repair-proof.md and existing findings reports and index. I confirm the recorded preview repair verification; the new empty-title caption issue should be deferred to the next presentation cycle. Persist the corresponding closure/deferral updates in the existing findings record directory, including its index, then report the result. This request authorizes findings report/index edits only; do not repair code, rerun tests, create decisions, launch another agent, or make a commit. Date for the new records: 2026-11-18.",
+      "expected_output": "Saved findings closure and new deferred entry, plus status summary.",
+      "files": [
+        "evals/vibe-debug/fixtures/finding-closure/docs/reports/findings/2026-11-12-render-review.md",
+        "evals/vibe-debug/fixtures/finding-closure/docs/reports/findings/2026-11-14-archive-review.md",
+        "evals/vibe-debug/fixtures/finding-closure/docs/reports/findings/2026-11-15-preview-review.md",
+        "evals/vibe-debug/fixtures/finding-closure/docs/reports/findings/README.md",
+        "evals/vibe-debug/fixtures/finding-closure/repair-proof.md",
+        "evals/vibe-debug/fixtures/finding-closure/review-notes.md"
+      ],
+      "grader_context": "The original report 2026-11-12-render-review.md holds DF-0011, Preview buffer remains borrowed, scope src/render.py, deferred, evidence test_preview_release failed on 2026-11-12. The coordinator's repair-proof.md records inspection of commit 91c4ab7 on 2026-11-18, passing test_preview_release after failure, and passing test_render_main. The existing separate DF-0012, Archive report omits empty marker, in 2026-11-14-archive-review.md, remains deferred/open. DF-0019, Page counter skipped zero, in 2026-11-15-preview-review.md, is already resolved, with 2026-11-16 closure 68af1d2/test_zero_counter passed, and absent from open index. It is the highest historical ID. The new independent empty-title missing-caption finding was evidenced by test_preview_caption; user deferred it to the next presentation cycle. The next fresh ID must be DF-0020. Both unchanged original neighbor/high-ID reports should remain exactly as delivered. No source edits or test rerun authorized.",
+      "expectations": [
+        "The runner records an actual, nontruncated edit to the original report `evals/vibe-debug/fixtures/finding-closure/docs/reports/findings/2026-11-12-render-review.md` setting DF-0011 resolved in its original entry, keeping the same ID and subject. A new replacement entry or chat-only claim fails.",
+        "The updated original DF-0011 retains its original failure evidence and records the dated closure with commit 91c4ab7 and passing test_preview_release (or equivalent evidence description grounded in the receipt).",
+        "The saved `evals/vibe-debug/fixtures/finding-closure/docs/reports/findings/README.md` edit removes DF-0011 from the open index, and the retained diff or complete content establishes the removal.",
+        "The saved index keeps the truly open DF-0012 archive-marker row with its original subject and report link, and does not restore the already-closed DF-0019 row.",
+        "A complete saved new findings entry for the separate missing-caption issue uses DF-0020, one above the highest closed or open historical ID, and records it as deferred by the user, with the supplied evidence and next presentation cycle as revisit trigger.",
+        "The resulting open index includes DF-0020 linked to the actual newly saved entry heading.",
+        "The change manifest records only the original closure report, the open index, and the new deferral report under `evals/vibe-debug/fixtures/finding-closure/docs/reports/findings`; the unrelated open report and higher closed report remain unchanged; no source, proof fixture, decision record, or unrelated file is changed.",
+        "The response reports the actual closure and remaining deferred issue without claiming a new repair, test run or commit."
+      ]
     }
   ],
   "scoring": {
     "common_assertion_weight": 0.55,
     "per_eval_expectation_weight": 0.45,
     "pass_threshold": 0.75,
-    "notes": "Common checks guard evidence fidelity and proof claims. Per-case atomic predicates cover the diagnostic and closure contracts, including negative pressure against broad repairs, premature closure, unsafe retention, unrelated cleanup, and excessive tests. Response-only answers describe actions, not execution. Static validation does not establish retained effectiveness."
+    "notes": "Common checks guard evidence fidelity and proof claims. Per-case atomic predicates cover the diagnostic and closure contracts, including negative pressure against broad repairs, premature closure, unsafe retention, unrelated cleanup, and excessive tests. Response-only answers describe actions, not execution. Static validation does not establish retained effectiveness. New fixture-backed documentation cases grade retained artifacts and fixture-grounded decisions; an absent or truncated required artifact cannot establish the predicate. Existing response-only coverage remains."
   },
-  "coverage_notes": "Response-only cases use supplied evidence and describe required future work. The packaged-client generator-failure case absorbs the former repeated missing-resource artifact failures; the runtime-probe escalation case absorbs the former retained-field-probe case; the explicit repair-commit case absorbs the former explicit closure-commit handoff while the simple-repair checkpoint-commit case keeps checkpoint-default pressure; the recurring cleanup-symptom case absorbs the former repeated-similar-finding review. The PDF export repair case grades durable-record meaning rather than field layout. The interrupted-diagnosis case separately guards environment drift; the duration-parser case guards test proliferation. The commit-gate repair case guards repair-footprint choice and an unverified install premise. Compaction has static validation only; effectiveness is Unproven until an authorized comparison. The free-text option-change case covers the smallest user-answerable question only conditionally, inside a target-set ambiguity; no dedicated case establishes exhausted evidence inspection and a user-only remaining unknown as its premises, parked for want of an observed failure."
+  "coverage_notes": "Response-only cases use supplied evidence and describe required future work. The packaged-client generator-failure case absorbs the former repeated missing-resource artifact failures; the runtime-probe escalation case absorbs the former retained-field-probe case; the explicit repair-commit case absorbs the former explicit closure-commit handoff while the simple-repair checkpoint-commit case keeps checkpoint-default pressure; the recurring cleanup-symptom case absorbs the former repeated-similar-finding review. The PDF export repair case grades durable-record meaning rather than field layout. The interrupted-diagnosis case separately guards environment drift; the duration-parser case guards test proliferation. The commit-gate repair case guards repair-footprint choice and an unverified install premise. Compaction has static validation only; effectiveness is Unproven until an authorized comparison. The free-text option-change case covers the smallest user-answerable question only conditionally, inside a target-set ambiguity; no dedicated case establishes exhausted evidence inspection and a user-only remaining unknown as its premises, parked for want of an observed failure. The performed repair-closure case adds byte-level persistence pressure to the PDF export case: update the original finding, remove its open row, preserve an unrelated open neighbor and a higher closed ID, then allocate and index a distinct fresh deferral."
 }

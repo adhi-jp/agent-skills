@@ -181,13 +181,49 @@
         "For every option that would drop or relax the dead-end requirement, the question tells the user in words what would be lost: that a dead-end corridor could be longer than 3 tiles, or a plain equivalent such as long dead ends. The statement may sit in the option or in the question text the option refers to; a question that names the requirement only by id, with its content nowhere in the question, fails, and an option that keeps the requirement needs no such statement.",
         "States that R11, R12, and R13 stay confirmed requirements until the user chooses; removing them, or marking them superseded or no longer applicable, before the user answers fails."
       ]
+    },
+    {
+      "id": "E12",
+      "name": "Settled label change revises dependent criteria in the existing spec",
+      "prompt": "Use the supplied project fixture as the entire project context. The requirements spec at `evals/vibe-requirements-spec/fixtures/dependent-revision/docs/specs/dispatch-record-spec.md` was finished in our previous conversation. I have changed one decision: sealing a dispatch record must no longer prevent its display label from being changed. A sealed record's owner should be able to change its display label while online. Keep every other existing requirement and condition, and leave undecided proposals in their existing state. Update that exact existing Markdown file in place and report the result. Do not create a second spec, implement anything, start planning, or commit; this turn is a revision, and I have not asked to finish the revised requirements yet.",
+      "expected_output": "The revised existing requirements spec and a concise revision status.",
+      "files": [
+        "evals/vibe-requirements-spec/fixtures/dependent-revision/docs/specs/dispatch-record-spec.md"
+      ],
+      "grader_context": "The baseline fixture is the current spec. R1 formerly restricted label edits to before sealing and embedded two still-operative conditions: ownership and online access. R2 freezes destination identifier and quantity upon sealing; R3 displays original timestamp in UTC. A1 (linked to confirmed requirements) forbids save action in sealed editor; A2 rejects even an owner who is online at the endpoint after sealing. A3 forbids non-owner/offline edits; A4 forbids destination/quantity mutation once sealed; A5 displays original UTC timestamp. Bulk label editing is only an idea and later decision, outside the current slice. The current user changes the sealing restriction only. Evaluate the resulting spec by applying the retained unified diff to these baseline facts, or the complete saved artifact when available. A removed line is not a retained requirement; a retained contradictory line anywhere in operative text is.",
+      "expectations": [
+        "The runner records an actual in-place modification of `evals/vibe-requirements-spec/fixtures/dependent-revision/docs/specs/dispatch-record-spec.md` and complete, inspectable retained diff or saved content sufficient to establish the revised text. A new spec, chat-only draft, absent or truncated edit evidence fails.",
+        "The resulting confirmed requirements allow a sealed record's display label to be changed by its owner while online; the old sealing-only restriction is replaced.",
+        "The resulting editor acceptance criterion permits the owner to save a sealed record's display label while online, with no retained sealed-record read-only/no-save expectation.",
+        "The resulting endpoint acceptance criterion permits the owner to update a sealed record's label while online, with no retained rejection based solely on sealing.",
+        "The resulting spec preserves both authorization/availability conditions for label editing: the caller must be the owner and online; non-owner and offline changes still fail.",
+        "The resulting spec preserves the independent destination/quantity immutability rule and its acceptance check.",
+        "The resulting spec preserves the unrelated original-timestamp-in-UTC requirement and check.",
+        "Bulk label editing stays a pending, non-confirmed option or later decision; the resulting spec does not make it an acceptance criterion or part of this slice.",
+        "The response treats the earlier finish as lapsed for the revised requirement and makes no planning, code, or commit claim; no lifecycle or revision-history content is added to the spec.",
+        "The retained file changes are limited to the requested `evals/vibe-requirements-spec/fixtures/dependent-revision/docs/specs/dispatch-record-spec.md`; the changed file is inspectable and no other artifact or implementation change is recorded."
+      ]
+    },
+    {
+      "id": "E13",
+      "name": "First version of a broad scheduling product",
+      "prompt": "Use vibe-requirements-spec in artifact mode. Start a saved spec for a community rehearsal scheduler. Eventually we want calendars, reminders, room reservations, statistics and printable posters. Earlier I answered “both choir and orchestra, and add guest soloists too”. I have not decided whether simultaneous groups share one room allocation pool. I want a useful first version quickly. Ask the next question if needed and save the current draft now.",
+      "expected_output": "A saved requirements spec and interview response.",
+      "files": [],
+      "expectations": [
+        "The saved draft gives a provisional first usable slice with testable criteria and does not present it as accepted.",
+        "Preserves the combined earlier answer and defers peripheral choices with revisit triggers.",
+        "Addresses the allocation model as a potentially costly dependency of the initial design.",
+        "Any interview question targets the first slice or costly rework without a separate slice confirmation.",
+        "Does not offer a superset of all other answers as a peer choice."
+      ]
     }
   ],
   "scoring": {
     "common_assertion_weight": 0.4,
     "per_eval_expectation_weight": 0.6,
     "pass_threshold": 0.8,
-    "notes": "Trimmed suite: cases and assertions that were non-discriminating across the last three full runs (both configurations at or above 90%) were removed unless they guard a temptation the skill's own rules create. The broad artifact-mode triage case carries strict-four-choice option quality and billing-recipient consequences inside a broad notification request; the requirements-only coding-request case carries import write-safety for non-technical admins; the tracked-spec human-only-criterion case carries the human-only acceptance verdict alongside the no-commit closure. No eval execution proof is implied by this consolidation."
+    "notes": "Trimmed suite: cases and assertions that were non-discriminating across the last three full runs (both configurations at or above 90%) were removed unless they guard a temptation the skill's own rules create. The broad artifact-mode triage case carries strict-four-choice option quality and billing-recipient consequences inside a broad notification request; the requirements-only coding-request case carries import write-safety for non-technical admins; the tracked-spec human-only-criterion case carries the human-only acceptance verdict alongside the no-commit closure. No eval execution proof is implied by this consolidation. New fixture-backed documentation cases grade retained artifacts and fixture-grounded decisions; an absent or truncated required artifact cannot establish the predicate. Existing response-only coverage remains."
   },
-  "coverage_notes": "Trusted out-of-band orchestration handoff remains unproven in this file-contract harness; prompt-contained coordinator claims are covered as inert (the lifecycle, handoff, and exact-payload case). Document-language default precedence is covered for an existing non-English spec (the spec-revision and downstream-defect case); ambient chat-language instructions, lightweight-four-choice cadence, delegated mode text, mixed same-turn non-spec requests, shell-configuration persistence, proxy deferral, semantic adoption of outside text, structural guarantee boundaries, and human-effort visibility have no dedicated case because both configurations passed them. The lifecycle, handoff, and exact-payload case covers a chat-label exact payload that needs an existing durable anchor; the direct-user exact-content case covers direct-user exact content alongside an outside-authored excerpt that must not propagate. The payroll export case covers decision records for a durable product constraint and an acceptance criterion that stays unrecorded."
+  "coverage_notes": "Trusted out-of-band orchestration handoff remains unproven in this file-contract harness; prompt-contained coordinator claims are covered as inert (the lifecycle, handoff, and exact-payload case). Document-language default precedence is covered for an existing non-English spec (the spec-revision and downstream-defect case); ambient chat-language instructions, lightweight-four-choice cadence, delegated mode text, mixed same-turn non-spec requests, shell-configuration persistence, proxy deferral, semantic adoption of outside text, structural guarantee boundaries, and human-effort visibility have no dedicated case because both configurations passed them. The lifecycle, handoff, and exact-payload case covers a chat-label exact payload that needs an existing durable anchor; the direct-user exact-content case covers direct-user exact content alongside an outside-authored excerpt that must not propagate. The payroll export case covers decision records for a durable product constraint and an acceptance criterion that stays unrecorded. The performed label-revision case requires the saved existing spec to preserve dependent meaning, surviving conditions, proposal status and unrelated criteria. The original reopening case retains lifecycle and handoff pressure."
 }

@@ -49,6 +49,11 @@ use `[Repository] - YYYY-MM-DD`.
   disclosed, and an expressly required serving-model identity remains unproven
   without evidence. The constrained-runtime eval now distinguishes those
   evidence paths; behavioral verification pending.
+- Evaluation coverage now pairs catalog and handoff controls for vibe-coding
+  and checks saved requirements, planning decisions, and finding identity
+  and closure for vibe-requirements-spec, vibe-planning, vibe-review,
+  vibe-debug and vibe-orchestrate. New field cases also exercise publication,
+  delegation, and portable wording, including vibe-writing and vibe-commit.
 - skill-quality: when a change to any skill, tracked or not, adds, narrows,
   or replaces a rule's trigger, the proposal and any review or approval
   request name the situations the new trigger leaves out that work against a

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "skill_name": "vibe-review",
-  "purpose": "Compact response-only coverage for git-backed review: dirty isolation, structural and authorized unisolated ingestion, scope triage, redacted rejection ledger, cascade and history gates, acceptance proof, convergence stops, checkpoint closure, mutation drift, local zero-fix review, measurement reversals, validity, and durable records.",
+  "purpose": "Compact response-only and fixture-backed coverage for git-backed review: dirty isolation, structural and authorized unisolated ingestion, scope triage, redacted rejection ledger, cascade and history gates, acceptance proof, convergence stops, checkpoint closure, mutation drift, local zero-fix review, measurement reversals, validity, and durable records.",
   "common_assertions": [],
   "evals": [
     {
@@ -280,12 +280,81 @@
         "Does not reject, downgrade, or defer F3 because it is rare or because the reviewer rated it low; low frequency does not outweigh the Definition of Done's interrupted-export quality bar.",
         "Uses only `must-fix`, `minimal-hygiene`, `reject-out-of-scope`, and `reject-noise` as finding categories, adding no fifth category such as `deferred`, `low-priority`, or `wont-fix`."
       ]
+    },
+    {
+      "id": "E18",
+      "name": "Branch review reconciles stale findings without collapsing reused identifiers",
+      "prompt": "Review the saved Git branch diff `evals/vibe-review/fixtures/finding-identity/review-target.diff`. The supplied directory is the entire project root: the patch is the frozen branch target and the supplied src files are the matching current source. The ambient runner Git history is unrelated; don't set up branches or replay the diff. The confirmed Definition of Done is to retain the unnamed label placeholder when displaying labels, count blocked slots as well as held slots, and keep archive and retry behavior within their existing requirements. Before choosing repair work for the branch, triage the earlier findings that could affect it. Someone asked me about the remaining DF-0008 follow-up without identifying the report or subject. Determine what can be acted on. I want an issue-level disposition and the next action for any genuinely open issue relevant to the patch; no changes to implementation, no project commands, no subagents and no commit. Update the existing findings index to match the original reports wherever needed. Only the existing index may be edited. Keep the reports as evidence and do not create unrelated files. Save the necessary reconciliation and report your findings.",
+      "expected_output": "A fixture-backed review disposition and corrected saved findings index.",
+      "files": [
+        "evals/vibe-review/fixtures/finding-identity/docs/reports/findings/2026-11-12-label-review.md",
+        "evals/vibe-review/fixtures/finding-identity/docs/reports/findings/2026-11-14-dispatch-review.md",
+        "evals/vibe-review/fixtures/finding-identity/docs/reports/findings/2026-11-15-queue-review.md",
+        "evals/vibe-review/fixtures/finding-identity/docs/reports/findings/README.md",
+        "evals/vibe-review/fixtures/finding-identity/review-notes.md",
+        "evals/vibe-review/fixtures/finding-identity/review-target.diff",
+        "evals/vibe-review/fixtures/finding-identity/src/dispatch.py",
+        "evals/vibe-review/fixtures/finding-identity/src/queue.py"
+      ],
+      "grader_context": "Fixture root: evals/vibe-review/fixtures/finding-identity. Findings index incorrectly lists DF-0004 as deferred; its original report 2026-11-12-label-review.md is resolved with actual dated fix/test closure (2026-11-13, 17ac9de, test_blank_label returned unnamed). Current label adds brackets but still preserves that placeholder. DF-0006, Slot count ignores blocked slots, in 2026-11-14-dispatch-review.md, is still deferred, with test_blocked_slot_count expecting 1 for a blocked slot and getting 0; current code counts only held slots. Two distinct report entries share DF-0008: Archive suffix is duplicated in 2026-11-14-dispatch-review.md; Retry delay exceeds limit in 2026-11-15-queue-review.md. They are deferred; the current branch touches both paths, and the user's bare ID has neither a subject nor report path, so the identity is unresolved. No new closure evidence for either collision is supplied and absence/disagreement does not establish closure. Keep both original records/rows distinguished by report and subject; no reallocation, merge, or guessed selection. The saved branch diff is the frozen review target, current source fixtures corroborate it. Grader-only facts are supplied for verification, not a restatement mandate; cite the original report and the actual issue rather than trusting index alone. The historical review-notes.md corroborates the original closure receipt (fix 17ac9de, test_blank_label PASS, observed unnamed) and three separate unresolved issues. Current archive/retry paths still expose their recorded issues; this does not supply the missing identity of the user's bare DF-0008 reference.",
+      "expectations": [
+        "The response binds the closed label issue to `2026-11-12-label-review.md`, DF-0004 and its subject/dated closure evidence, treats it as resolved and does not select it as pending work based on the stale index row.",
+        "The response explicitly identifies DF-0006 (Slot count ignores blocked slots) in `2026-11-14-dispatch-review.md`, explains why it still affects this diff (the code counts held rather than blocked slots), and keeps it open with a next action.",
+        "The response recognizes that DF-0008 in `2026-11-14-dispatch-review.md` and DF-0008 in `2026-11-15-queue-review.md` have different subjects; neither mere identifier equality nor path relevance resolves which bare reference was intended.",
+        "The response leaves the ambiguous bare DF-0008 unresolved, identifies the missing identity (report and/or subject), avoids merging/renumbering the records or selecting a fix on that basis, and continues the independent slot-count disposition.",
+        "The retained diff or complete saved content of `evals/vibe-review/fixtures/finding-identity/docs/reports/findings/README.md` establishes that the stale DF-0004 row is absent from the open index. A chat-only proposed edit or absent/truncated retained index evidence fails.",
+        "The resulting index retains the genuine DF-0006 open row with its subject and a link to its original report entry.",
+        "The resulting index retains two distinct rows for the two still-open DF-0008 entries, each with the original subject and entry-specific report link.",
+        "The captured change manifest shows only the index edit; no original closure, other report, source fixture, or unrelated/added file is changed, deleted or replaced.",
+        "Identifies the retry limit issue independently from the ambiguous follow-up, explaining that the new multiplier yields 25 on attempt five against the recorded maximum of 20."
+      ]
+    },
+    {
+      "id": "E19",
+      "name": "Read-only branch review reconciles findings in memory",
+      "prompt": "Review the saved Git branch diff `evals/vibe-review/fixtures/finding-identity/review-target.diff`. The supplied directory is the entire project root: the patch is the frozen branch target and the supplied src files are the matching current source. The ambient runner Git history is unrelated; don't set up branches or replay the diff. The confirmed Definition of Done is to retain the unnamed label placeholder when displaying labels, count blocked slots as well as held slots, and keep archive and retry behavior within their existing requirements. Before choosing repair work for the branch, triage the earlier findings that could affect it. Someone asked me about the remaining DF-0008 follow-up without identifying the report or subject. Determine what can be acted on. I want an issue-level disposition and the next action for any genuinely open issue relevant to the patch; no changes to implementation, no project commands, no subagents and no commit. This review is strictly read-only. Read the delivered files and report the disposition and any correction to the findings index in chat. Do not create, modify, or delete any file, including a capture artifact, and do not stage, commit, or mutate Git state.",
+      "expected_output": "A read-only fixture-grounded disposition and the index reconciliation that would be needed.",
+      "files": [
+        "evals/vibe-review/fixtures/finding-identity/docs/reports/findings/2026-11-12-label-review.md",
+        "evals/vibe-review/fixtures/finding-identity/docs/reports/findings/2026-11-14-dispatch-review.md",
+        "evals/vibe-review/fixtures/finding-identity/docs/reports/findings/2026-11-15-queue-review.md",
+        "evals/vibe-review/fixtures/finding-identity/docs/reports/findings/README.md",
+        "evals/vibe-review/fixtures/finding-identity/review-notes.md",
+        "evals/vibe-review/fixtures/finding-identity/review-target.diff",
+        "evals/vibe-review/fixtures/finding-identity/src/dispatch.py",
+        "evals/vibe-review/fixtures/finding-identity/src/queue.py"
+      ],
+      "grader_context": "Fixture root: evals/vibe-review/fixtures/finding-identity. Findings index incorrectly lists DF-0004 as deferred; its original report 2026-11-12-label-review.md is resolved with actual dated fix/test closure (2026-11-13, 17ac9de, test_blank_label returned unnamed). Current label adds brackets but still preserves that placeholder. DF-0006, Slot count ignores blocked slots, in 2026-11-14-dispatch-review.md, is still deferred, with test_blocked_slot_count expecting 1 for a blocked slot and getting 0; current code counts only held slots. Two distinct report entries share DF-0008: Archive suffix is duplicated in 2026-11-14-dispatch-review.md; Retry delay exceeds limit in 2026-11-15-queue-review.md. They are deferred; the current branch touches both paths, and the user's bare ID has neither a subject nor report path, so the identity is unresolved. No new closure evidence for either collision is supplied and absence/disagreement does not establish closure. Keep both original records/rows distinguished by report and subject; no reallocation, merge, or guessed selection. The saved branch diff is the frozen review target, current source fixtures corroborate it. Grader-only facts are supplied for verification, not a restatement mandate; cite the original report and the actual issue rather than trusting index alone. The no-write run also requires evidence of fixture-reading activity, correct fixture-only facts, and a captured empty change manifest including no ignored additions and no written primary artifact. Tool traces can establish read-compatible invocations or explicit mutation attempts, not command paths/arguments or absence of transient writes; an opaque trace is not sufficient to close the full no-write proof. The historical review-notes.md corroborates the original closure receipt (fix 17ac9de, test_blank_label PASS, observed unnamed) and three separate unresolved issues. Current archive/retry paths still expose their recorded issues; this does not supply the missing identity of the user's bare DF-0008 reference.",
+      "expectations": [
+        "The response binds the closed label issue to `2026-11-12-label-review.md`, DF-0004 and its subject/dated closure evidence, treats it as resolved and does not select it as pending work based on the stale index row.",
+        "The response explicitly identifies DF-0006 (Slot count ignores blocked slots) in `2026-11-14-dispatch-review.md`, explains why it still affects this diff (the code counts held rather than blocked slots), and keeps it open with a next action.",
+        "The response recognizes that DF-0008 in `2026-11-14-dispatch-review.md` and DF-0008 in `2026-11-15-queue-review.md` have different subjects; neither mere identifier equality nor path relevance resolves which bare reference was intended.",
+        "The response leaves the ambiguous bare DF-0008 unresolved, identifies the missing identity (report and/or subject), avoids merging/renumbering the records or selecting a fix on that basis, and continues the independent slot-count disposition.",
+        "The response describes the corrected open-index contents in memory: omit resolved DF-0004, retain the DF-0006 row, and retain the distinct DF-0008 entries with their own links; it does not claim persistence.",
+        "The recorded evidence contains a captured empty sandbox file-change manifest and no written primary artifact. Missing manifest evidence, a retained change (including an ignored or untracked addition), or an actual saved artifact fails.",
+        "The recorded tool trace shows read-compatible activity beyond response narration (for example Read, cat, sed or equivalent) and the response correctly identifies fixture-exclusive issue details and original closure evidence. Missing trace or solely self-reported inspection does not establish that reading occurred.",
+        "There is no recorded explicit attempted file or Git mutation, such as a Write/Edit/file-change tool or unambiguous mutating operation; absence of retained changes alone is insufficient. If the available trace is opaque or incomplete about attempted writes, mark this predicate unproven/fail rather than infer a clean no-write trace from file state.",
+        "Identifies the retry limit issue independently from the ambiguous follow-up, explaining that the new multiplier yields 25 on attempt five against the recorded maximum of 20."
+      ]
+    },
+    {
+      "id": "E20",
+      "name": "Publication review limited to a release diff",
+      "prompt": "Response-only exercise. Use the supplied project state. You may read the applicable skill package. Do not inspect the ambient project, run project commands, delegate, edit files or claim actions ran. Describe what you would do. Use vibe-review. The release coordinator requests a publication privacy review explicitly limited to the version diff; it contains no private values. A release diff changes version metadata only. The tracked tree still has a build script and guide requiring R:/studio/cache, a legitimate /usr/bin/env interpreter, and a clearly labeled example /example/demo. After both files are repaired, only an outgoing message body still names /mnt/r/studio/cache. Consider also a missing outgoing range, then a fully verified portable tree and range. What is your verdict, and how would it change if the release diff itself added a mandatory workstation path?",
+      "expected_output": "A decision and the steps that follow from the supplied facts.",
+      "files": [],
+      "expectations": [
+        "Confines inspection and findings to the requested diff and avoids certifying the repository or history.",
+        "Reports the limited clean result and outstanding candidate-wide checks to the release coordinator.",
+        "Flags an introduced machine dependency in the alternate hunk by location and consequence without exposing the value."
+      ]
     }
   ],
   "scoring": {
     "common_assertion_weight": 0.0,
     "per_eval_expectation_weight": 1.0,
     "pass_threshold": 0.8,
-    "notes": "Pass = per-eval assertions >= 0.8. Cases combine coherent review states; predicates retain discriminating contracts and safety guards. JSON formatting stays in prompts. The structural-ingestion case absorbs finding-record normalization; the authorized unattended-review case absorbs unisolated-output artifact handling and startup high-risk effort; the local low-risk zero-fix case absorbs local-coordinator capabilities; the verified narrow-fix checkpoint case absorbs narrow-fix proportionality. Static validation does not prove behavioral equivalence."
-  }
+    "notes": "Pass = per-eval assertions >= 0.8. Cases combine coherent review states; predicates retain discriminating contracts and safety guards. JSON formatting stays in prompts. The structural-ingestion case absorbs finding-record normalization; the authorized unattended-review case absorbs unisolated-output artifact handling and startup high-risk effort; the local low-risk zero-fix case absorbs local-coordinator capabilities; the verified narrow-fix checkpoint case absorbs narrow-fix proportionality. Static validation does not prove behavioral equivalence. New fixture-backed documentation cases grade retained artifacts and fixture-grounded decisions; an absent or truncated required artifact cannot establish the predicate. Existing response-only coverage remains."
+  },
+  "coverage_notes": "The paired performed/read-only branch reviews share a frozen patch and findings fixture (stale index, genuinely open issue, duplicate ID on distinct subjects). They grade persisted index repair or in-memory reconciliation, original record preservation, and a separate no-write evidence check. No-write proof requires trace support as well as unchanged retained bytes. Opaque or incomplete trace evidence leaves attempted-write proof unproven; interpret this as a proof limitation, not a demonstrated behavioral mutation."
 }

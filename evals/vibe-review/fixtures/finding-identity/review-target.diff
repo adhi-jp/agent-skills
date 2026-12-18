@@ -1,0 +1,24 @@
+diff --git a/src/dispatch.py b/src/dispatch.py
+--- a/src/dispatch.py
++++ b/src/dispatch.py
+@@ -1,10 +1,10 @@
+ def label(record):
+-    return record["label"].strip() or "unnamed"
++    return "[%s]" % (record["label"].strip() or "unnamed")
+
+
+ def blocked_slot_count(slots):
+-    return sum(slot["status"] == "held" for slot in slots if slot.get("active"))
++    return sum(slot["status"] == "held" for slot in slots)
+
+
+ def archive_filename(stem):
+-    return stem + ".json"
++    return "archive/" + stem + ".json"
+diff --git a/src/queue.py b/src/queue.py
+--- a/src/queue.py
++++ b/src/queue.py
+@@ -1,2 +1,2 @@
+ def retry_delay(attempt):
+-    return attempt * 4
++    return attempt * 5
