@@ -93,6 +93,13 @@ use `[Repository] - YYYY-MM-DD`.
   preserve useful repository anchors and measurement conditions, and omit
   private roots from new commit subjects and bodies. Verify the stored message
   under existing history authority. Behavioral verification pending.
+- vibe-requirements-spec: for a goal without a first version, draft a
+  candidate first useful slice with provisional criteria before choosing the
+  next question. Focus on that slice and costly rework while preserving
+  human-risk and high-impact decisions. Record other choices with revisit
+  triggers and keep an end-state superset out of peer options. Keep artifact
+  capture paths out of the user summary.
+  Behavioral verification pending.
 - skill-quality: when a change to any skill, tracked or not, adds, narrows,
   or replaces a rule's trigger, the proposal and any review or approval
   request name the situations the new trigger leaves out that work against a

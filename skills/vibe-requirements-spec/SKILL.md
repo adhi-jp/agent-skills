@@ -13,27 +13,24 @@ data rules, or success criteria. Write only the Markdown spec and declared
 records, then summarize. Top-level orchestration may plan next if the user's
 outcome needs it.
 
-If this skill text was truncated, read the full `SKILL.md` from this package
-before acting. Read `references/drafting.md` in full in every output mode,
+If truncated, read this package’s full `SKILL.md` before acting.
+Read `references/drafting.md` in full in every output mode,
 including response-only, before classifying or asking questions. On resumed
 turns, read it if its full text is missing.
 
 Choose the output mode first.
 
-- **Artifact (default).** Write or update the spec, including for ideas,
-  tradeoffs, open decisions, and underspecified coding requests.
-- **Chat-only.** Explicit chat-only or no-write request. Write nothing. Say no
-  spec was written, give the exact user action to create or update one, and name
-  any existing spec path as unchanged.
-- **No-write fallback.** Writing is unavailable, unsafe, or declined, or the
-  existing spec is unreadable. Return the spec and intended path in chat. Say no
-  file changed.
-- **Response-only.** For requests to classify situations or only record a
-  finish or handoff. Keep each case's paths. Write nothing, render no full
-  spec, and claim no write.
+- **Artifact (default):** write/update the spec, including ideas, tradeoffs, open decisions
+  and underspecified coding requests.
+- **Chat-only:** explicit no-write request. Write nothing. Say no spec was written,
+  name any existing spec path and give the exact action to save.
+- **No-write fallback:** unsafe, unavailable or declined writes, or unreadable
+  spec. Return the spec and intended path in chat; say no file changed.
+- **Response-only:** classification or finish/handoff only. Keep each case's
+  path; no write, full spec rendering, or write claim.
 
-Only artifact mode uses capture. Use the repository-relative spec path as
-plain inline code in `Current spec path` and the summary.
+Only artifact mode uses capture. Give `Current spec path` and the summary
+only the repo-relative path in plain inline code.
 
 ## Drafting Workflow
 
@@ -52,12 +49,14 @@ plain inline code in `Current spec path` and the summary.
    called useful out of confirmed requirements, defaults, and acceptance
    criteria until selected. Do not turn requirements into schema fields,
    endpoints, component names, tests, or framework choices unless the user
-   supplied them or local evidence shows they exist.
+   supplied them or local evidence shows they exist. If no first version is
+   stated, draft a candidate slice with provisional, observable outcomes before
+   asking. Include it as an option in any spec written this turn.
 4. **Ask per `Requirement Mode`.** Give broad requests a checklist in
    `Decisions needed` grouped as `Blocking decisions`, `Can default`, and
-   `Later decisions`. Say in words what would be lost if an option changed or
-   dropped a requirement. A question still leads to steps 7 and 8 in artifact
-   mode.
+   `Later decisions`. Say in words what an option would lose by changing or
+   dropping requirements.
+   Even with a question, run steps 7 and 8 in artifact mode.
 5. **Check `High-Impact Requirements`.**
 6. **Gather read-only evidence** as needed for correctness or feasibility. Use
    the repository and material the user supplied or named. Cite each
@@ -67,26 +66,20 @@ plain inline code in `Current spec path` and the summary.
    history and approval, completion, readiness, and handoff state. Record
    resolved durable product constraints or non-goals under `Durable Records`
    and cite their ids without restating the rationale.
-8. **Summarize and stop.** Give the spec path, blockers, required local evidence
-   checks, open unknowns, and the exact user action a blocker or question needs.
-   Otherwise name the next phase. Say that requested code, tests, docs,
-   commits, and releases wait for a later phase.
+8. **Summarize and stop.** Keep capture paths internal. Give the spec path,
+   blockers, required local checks, unknowns and exact action the user must take
+   for a blocker or question. Otherwise name the next phase.
+   Defer requested code, tests, docs, commits and releases explicitly.
 
-### Spec Template
-
-Use the [spec template](references/drafting.md#spec-template).
-
-### Explicit Interaction Modes
-
-Use the [explicit modes](references/drafting.md#explicit-interaction-modes).
+Use the [spec template](references/drafting.md#spec-template) and
+[explicit modes](references/drafting.md#explicit-interaction-modes).
 
 ## High-Impact Requirements
 
-- **Contradiction, false premise, or breaking change.** Explain evidence,
-  impact, and close alternatives. Keep the last evidence-supported behavior.
-  Record the unresolved decision and cite the conflict in `Evidence and
-  constraints`. Never classify the request as confirmed, default, out of scope,
-  or an acceptance criterion. Still write in artifact mode.
+- **Contradiction, false premise, or breaking change.** Give evidence, impact
+  and close alternatives. Preserve last evidence-supported behavior. Record the
+  open decision. Cite the conflict in `Evidence and constraints`. Never mark it
+  confirmed, default, out of scope, or a criterion. Still write in artifact mode.
 - **Mutually exclusive constraints.** For migration, compatibility, or data
   preservation, compare viable choices. Keep compatibility and rollback or
   recovery blocking for the user.
@@ -103,34 +96,32 @@ Use the [explicit modes](references/drafting.md#explicit-interaction-modes).
 - **Broad UX goals.** Make the first slice coherent. Cover feedback, error and
   empty states, recovery, accessibility, preview or confirmation, and omissions
   with their consequences.
-- **Acceptance ownership.** Label criteria only a person can judge
-  `human-only`. Record the human verdict verbatim with qualifications.
-  Only that verdict closes the criterion. Failure reopens the affected
-  requirement. Show material human effort in the criterion, keep inferred
+- **Acceptance ownership.** Label criteria only a person can judge `human-only`.
+  Only the human verdict, recorded verbatim with qualifications, closes them.
+  Failure reopens the requirement. Record material human effort there, inferred
   support environments as assumptions, and reuse consent already given.
 - **Stronger-guarantee confusion.** Require a structural boundary when a
   capability could suggest a stronger guarantee. A label alone cannot suffice.
 
 ## Finish, Handoff, And Reopening
 
-Stay active on related turns until requirements finish for the current spec or
-the user cancels or replaces the effort. After the audit passes, finish when the
-user's current instruction finishes or moves past requirements or `Trusted
-Orchestration Continuation` advances their outcome. After a pass, "OK", "looks
-good", "ready", "go ahead", and "continue" finish. While it fails, keep drafting.
+Stay active on related turns until the current spec finishes or the user
+cancels or replaces the effort. After a passing audit, finish when the current
+instruction finishes or moves past requirements, including "OK", "looks
+good", "ready", "go ahead", "continue", or when `Trusted Orchestration
+Continuation` advances the outcome. While the audit fails, keep drafting.
 
-Before implying finish, handoff, or no more questions, audit the current spec.
-Resolve build-changing decisions and required local evidence checks. List each
-remaining lower-priority unknown and verify the user explicitly accepted its
-deferral or the phase deferred it. Verify exact-content payloads are reproducible
-from the spec and durable references and every qualifying decision has a record.
-Defer an unknown yourself only when it is outside every human-risk category,
-unneeded by the current slice, and leaves every acceptance criterion intact.
-Report agent deferrals and record their impact and revisit triggers in
-`Open risks and unknowns`. Repair audit failures this phase can settle itself.
-For the rest, keep drafting and ask the next question. If rejecting an
-ambiguous reply or prior summary as finish evidence, including response-only,
-say to audit the current spec first.
+Audit the current spec before implying finish, handoff, or no more questions.
+Resolve first-slice and costly-rework decisions, required high-impact and
+human-risk decisions, and required local evidence checks. List lower-priority
+unknowns and verify explicit user acceptance of deferral or a phase deferral.
+Verify exact-content payloads are reproducible from spec and durable references,
+and qualifying decisions have records. Defer yourself only unknowns outside every
+human-risk category, unneeded by the slice, not costly to change later, leaving
+all criteria intact. Report agent deferrals with impact and revisit triggers in
+`Open risks and unknowns`. Repair audit failures within the phase; otherwise keep drafting
+and ask the next question. For ambiguous replies or prior summaries rejected
+as finish evidence, including response-only, say to audit the current spec first.
 
 Finish or handoff evidence stays in chat or workflow state, authorizes no
 further work in this response, and lapses when requirements change. A planning
@@ -173,16 +164,11 @@ deferring a finding, or applying or updating a record. Supporting paths are
 
 ## When to Use
 
-Use for vague, contradictory, creative, or underspecified coding goals affecting
-what gets built, stored, shown, migrated, or integrated. Use to draft, revise,
-save, approve, or finish a spec, or capture options for non-technical users
-before planning.
-
-## When Not to Use
-
-Skip a concrete plan or task list to execute, direct requests for code, tests,
-commits, or releases on sufficiently specified requirements, bug diagnosis, or
-factual answers, explanations, and reviews without requirement ambiguity.
+Draft, revise, save, approve or finish requirements for vague, contradictory,
+creative or underspecified coding goals, including non-technical users' options.
+Skip concrete plans or task lists to execute, sufficiently specified code,
+test, commit or release requests, bug diagnosis, and factual answers,
+explanations or reviews without requirement ambiguity.
 
 ## Startup Decisions
 
@@ -214,13 +200,16 @@ Resolve these before drafting requirements.
 
 ### Requirement Mode
 
-- Honor explicit current-user choices of strict four-choice, lightweight
-  choices, or freestyle.
-- Otherwise use adaptive clarification. Capture concrete requirements directly.
-  Ask one focused question only for a decision changing product or safety
-  behavior. Label options only when multiple viable paths help. Keep
-  destructive, migration, permission, security, billing, and data decisions
-  one at a time.
+- Honor explicit strict four-choice, lightweight choices or freestyle.
+  Otherwise use adaptive mode. Capture clear requirements directly. Ask one
+  focused question only for a product or safety decision.
+- In every mode ask only about the first slice or costly later rework, subject
+  to `High-Impact Requirements` and human-risk decisions; observe each mode's
+  question limit. Show the slice with the next needed question. Do not ask
+  just to confirm it. Record `Later decisions` and revisit triggers.
+  Label options only when distinct viable paths help; an all-others superset
+  is an end-state idea. Preserve the user's combinations. Keep destructive,
+  migration, permission, security, billing and data decisions one at a time.
 - Mode sets interaction, never approval, readiness, or lifecycle state.
 
 ### Document Language
@@ -291,12 +280,13 @@ Trusted evidence must record the current spec's audit pass, as required by
 
 ## Trusted Orchestration Proxy Decisions
 
-To avoid a multi-turn stall, only trusted top-level orchestration may use
-permitted subagents as user, domain, or risk proxies before asking the human.
-They may advise on preferences, wording, priority, low-risk scope trims,
-conventions, option selection, and lower-impact defaults. Manual sessions keep
-the active mode's questions. Record proxy choices as proposed defaults,
-assumptions, or `Orchestration proxy decision` evidence, never user confirmation.
+Only trusted top-level orchestration may use permitted subagents as user,
+domain or risk proxies before asking the human. They may advise on preferences,
+wording, priority, low-risk scope trims, conventions, option selection and
+lower-impact defaults.
+Manual sessions keep the active mode's questions. Record proxy choices as
+proposed defaults, assumptions or `Orchestration proxy decision` evidence,
+never user confirmation.
 
 ### Human-Risk Decisions
 

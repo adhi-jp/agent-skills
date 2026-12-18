@@ -59,16 +59,34 @@ user supplied or named with their source, and unverified facts marked as such.]
 ## Open risks and unknowns
 ```
 
-Separate the minimal first useful slice from later enhancements; while that
-scope choice is open, label the candidate slice an option, not confirmed
-behavior. `Can default` holds only choices that stay valid whichever optional
-surfaces are selected. Write the spec in the language `Document Language`
-selects; when updating a spec in another language, write its headings, metadata
+Separate the minimal first useful slice from later enhancements. When a first version
+is unstated, form the candidate slice during classification, before choosing
+the next question. Record it as an option in any spec written. Give a
+provisional example of what a user does and what observable result would
+show the slice works, even while details are open. Show the slice alongside
+the question the interview already needs. Before deferring a feature,
+check whether an unresolved relationship or constraint would force a
+redesign of the first slice. Ask about that dependency now even when the
+feature can wait. Keep the slice provisional until settled under existing
+decision rules. If its scope itself needs a decision, ask which concrete
+outcome matters, without a separate confirmation of the proposal.
+Preserve explicit user requirements, high-impact and human-risk decisions.
+Record other choices under `Later decisions` with revisit triggers.
+An option that merely contains all the others belongs to end-state ideas;
+retain combinations the user actually states. `Can default` holds only choices
+that stay valid whichever optional surfaces are selected. Write the spec in
+the language `Document Language` selects; when updating a spec in another language, write its headings, metadata
 labels, and new and touched text in the selected language, keeping the user's
 own wording, product names, paths, and identifiers where useful.
 
 ## Explicit Interaction Modes
 
+Apply the first-slice and costly-rework question filter in each mode, without
+changing high-impact or human-risk requirements. Options must be distinct
+viable alternatives rather than a peer that only contains all others.
+
+- `adaptive`: capture concrete requirements directly. Ask one focused decision
+  question only as needed. Label options only when distinct viable paths help.
 - `strict-four-choice`: one visible decision question per turn with three or four
   labeled options (three when a fourth would be filler). Each option states the
   requirement it adopts, its benefit, drawback, risk or assumption, and when to
