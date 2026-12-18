@@ -42,9 +42,9 @@ how an existing feature works.
 | [`vibe-plan-execution`](skills/vibe-plan-execution/SKILL.md) | Implement an existing plan, specification, acceptance criteria, or task list. |
 | [`vibe-debug`](skills/vibe-debug/SKILL.md) | Diagnose and repair bugs or runtime mismatches, test recurrence against specific observations, and disclose unverified permission risks and rollback before asking for installation. |
 | [`vibe-review`](skills/vibe-review/SKILL.md) | Review a diff, working tree, branch, or document change tracked in Git. Report the frozen scope and limits of publication-related reviews. |
-| [`vibe-writing`](skills/vibe-writing/SKILL.md) | Draft or revise development documentation, changelogs, PR descriptions, or UI copy. |
+| [`vibe-writing`](skills/vibe-writing/SKILL.md) | Draft or revise development documentation, changelogs, PR descriptions, or UI copy. Preserve verified portable commands and measurement conditions. |
 | [`vibe-agent-instructions`](skills/vibe-agent-instructions/SKILL.md) | Create, update, or localize agent instruction files such as `AGENTS.md` and `CLAUDE.md`. Invoke this skill explicitly. |
-| [`vibe-commit`](skills/vibe-commit/SKILL.md) | Select and stage changes, verify the final staged set, and create or repair scoped commits. |
+| [`vibe-commit`](skills/vibe-commit/SKILL.md) | Select and stage changes, verify the final staged set, and create or repair scoped commits with durable message wording. |
 | [`skill-eval`](skills/skill-eval/SKILL.md) | Validate, run, grade, and report skill evaluations, including comparisons with and without a skill. |
 | [`skill-quality`](skills/skill-quality/SKILL.md) | Decide what to improve in a skill or eval suite using benchmark results and review feedback, including safety findings whose affected content needs a confirmed non-secret replacement before reflection or persistence. |
 | [`minecraft-modding-workbench`](skills/minecraft-modding-workbench/SKILL.md) | Build, debug, port, or inspect Minecraft Java Edition mods for Fabric, NeoForge, or Architectury using the `minecraft-modding` MCP server. |

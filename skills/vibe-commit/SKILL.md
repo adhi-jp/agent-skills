@@ -173,7 +173,9 @@ deeper on the judgment calls.
 7. **Reconcile message to the exact target diff (mandatory internal gate).**
    Read the complete final staged patch (step 6's proof stands in only for the
    proven paths) and map every material concern to the proposed type, scope,
-   outcome, body coverage, and one-commit or split decision. Source drift,
+   outcome, body coverage, and one-commit or split decision. Check both subject
+   and body for machine-local dependency values; describe the removed
+   dependency by function and keep repository paths and rationale. Source drift,
    including a recovery index edit, requires both gates again before the next
    commit or amend. If an accepted decision record binds the changed path,
    judge the diff against the records as the staged commit
@@ -199,7 +201,9 @@ deeper on the judgment calls.
    the subject and diff do not carry why the change exists, reason first, even
    under a rule that allows subject-only messages. Keep routine verification
    out as above; `references/history-and-trailers.md` (Compact message rules)
-   lists the verification facts a body may state. Detect the repo's trailer
+   lists the verification and durable-reference rules. Preserve applicable
+   measurement conditions and omit private machine-local values from both
+   subject and body. Detect the repo's trailer
    convention first: `git log -5 --format='%H%n%B'`.
 10. **Transport the message safely.** For any multi-line body, use a heredoc
    (`git commit -F - <<'EOF' … EOF`, single-quoted delimiter) or `git commit -F
@@ -211,7 +215,8 @@ deeper on the judgment calls.
 11. **Post-verify the stored commit.** Read `git show -s --format=%B HEAD` and
     the committed patch; after a fold, read the folded target's message and
     combined patch under its new SHA instead, and confirm later commits and the
-    final tree match the verified state. Use `git status --short` to confirm
+    final tree match the verified state. Verify both stored subject and body
+    exclude the removed machine-local values. Use `git status --short` to confirm
     only intended files remain. Repair a mismatch only while the commit is still
     eligible to fold; otherwise stop and report it.
 12. **Recover reversibly if wrong.** Prefer the least-destructive fix:

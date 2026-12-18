@@ -517,7 +517,13 @@ skill must satisfy these minimums:
   constraint or reason itself.
 - Keep durable references (issue IDs, error codes, commands the change affects,
   committed paths, SHAs); drop local-only provenance (private branch names,
-  temp paths, session labels). Git-unmanaged local generated artifacts, ignored
+  temp paths, session labels). In new or reworded messages, replace a removed
+  machine-specific dependency's value with its function in both subject and
+  body, even when the diff itself contains the removed value. Keep the useful
+  repository anchors, why it changed, and measurement conditions that support
+  any claim. Verify the stored subject and body under the existing history
+  authority rules; discovering an older message with that value authorizes no
+  history rewrite. Git-unmanaged local generated artifacts, ignored
   result files, temporary run output, local-only run IDs, and private
   tool-session records are not durable proof. Translate them into a durable
   outcome or an explicit absence status such as `raw local report not

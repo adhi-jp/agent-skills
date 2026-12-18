@@ -88,6 +88,11 @@ use `[Repository] - YYYY-MM-DD`.
   necessary proof prevents a clean verdict under the existing release
   condition. Limited diff reviews report their own coverage and leave broader
   checks to the release coordinator. Behavioral verification pending.
+- vibe-writing and vibe-commit: verify replacement commands against the actual
+  supported script. Report fixed machine-local dependencies by function,
+  preserve useful repository anchors and measurement conditions, and omit
+  private roots from new commit subjects and bodies. Verify the stored message
+  under existing history authority. Behavioral verification pending.
 - skill-quality: when a change to any skill, tracked or not, adds, narrows,
   or replaces a rule's trigger, the proposal and any review or approval
   request name the situations the new trigger leaves out that work against a

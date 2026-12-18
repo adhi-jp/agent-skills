@@ -50,7 +50,11 @@ commands the change affects, error codes, release artifacts, or remote metadata.
 Do not use ignored reports, temporary output, local run labels, private tool
 sessions, unpublished paths, or chat context as proof. Translate useful local
 signal to a durable fact or an explicit absence such as `not measured` or
-`benchmark not durably recorded`, never to a check record.
+`benchmark not durably recorded`, never to a check record. When removing a
+machine-specific dependency, describe its function in the subject and body
+without reproducing the old private root, preserving the changed repository
+paths, rationale and any measurement conditions. A replacement command must
+match the script's verified behavior.
 
 Routine verification (commands run, checks or suites passed, test counts,
 reviewer or model credits) is not message content under any heading or label, in
