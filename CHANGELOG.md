@@ -24,6 +24,11 @@ use `[Repository] - YYYY-MM-DD`.
   operations (the existing human-risk condition (a)). Distinguish observations
   from hypotheses and planned checks, and bind recurrence checks to a specific
   trigger and observable falsifying result. Behavioral verification pending.
+- vibe-coding: require a completed requirements spec with a passing audit and
+  a satisfied plan proceed condition at the respective handoffs. A failed
+  audit, unresolved human-risk decision, or material departure suspends the
+  dependent route while independent work continues. Behavioral verification
+  pending.
 - skill-quality: when a change to any skill, tracked or not, adds, narrows,
   or replaces a rule's trigger, the proposal and any review or approval
   request name the situations the new trigger leaves out that work against a

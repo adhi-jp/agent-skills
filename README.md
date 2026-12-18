@@ -17,7 +17,9 @@ request. These examples assume the skill is already available in your host.
 `vibe-coding` carries the request through the phases it needs. It pauses the
 affected work when it needs your decision on a risky or materially different
 course of action, hits a blocker it cannot resolve, or reaches a checkpoint
-you asked for.
+you asked for. When chaining requirements to planning, a completed spec and
+passing audit are required. To execute a plan, meet its proceed
+condition. Independent work continues while a dependent route waits.
 
 For a focused task, invoke the corresponding skill directly. For example, use
 `$vibe-code-research` in Codex or `/vibe-code-research` in Claude Code to trace

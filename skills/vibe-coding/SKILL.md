@@ -203,16 +203,16 @@ shape, approach, and a lower-priority unknown that no human-risk category
 covers, the current work does not need, and no acceptance criterion depends on
 — as recorded AI-selected defaults or assumptions, and report them.
 
-Record each phase you start and the next one in routing state; that record is
-the coordinator phase invocation the trusted-orchestration block below counts,
-so the phase starts under trusted top-level orchestration. The request
-authorizes the next phase but never shows that one finished: continuing past a
-finished phase without a new user turn needs the record of its artifact path
-with identity or revision and its completion-audit or proceed outcome. Each
-specialist still ends its own response at its boundary; the next phase is a
-separate route in the same outer turn. A new user turn to proceed with or
-execute a known bound plan routes to `plan-execution`, which checks the proceed
-condition; ask for no routing record, artifact revision, or further request.
+Record each phase and its successor in routing state. This is the trusted
+coordinator invocation below. A request alone never proves completion.
+To continue in this turn, record the artifact path, identity or revision and
+audit or proceed outcome. Require a finished spec and passing audit to move
+from requirements to planning. To execute a plan, meet its proceed condition. A failed
+audit, unresolved human risk, material departure, or other stop suspends
+dependent work. Each specialist ends its response at its boundary; the router
+starts the next route separately. A new turn to execute or proceed with a known
+bound plan routes to `plan-execution`, which checks the proceed condition without
+asking for a routing record, artifact revision, or further request.
 
 ## Commit selection
 

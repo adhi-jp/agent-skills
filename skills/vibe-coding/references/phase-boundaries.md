@@ -28,8 +28,9 @@ or planning response.
 
 Requirements to planning: when the requested outcome needs a plan, start a
 separate `implementation-planning` route after the requirements specialist
-returns a spec whose completion audit passes and no stop condition suspends the
-plan. The continuation is the router's: the requirements specialist keeps its
+returns the completed spec with a passing completion audit and no stop condition
+suspends the plan. Check that the recorded outcome is a pass.
+The continuation is the router's: the requirements specialist keeps its
 same-response stop.
 
 Planning to execution: when the requested outcome needs implementation, start
@@ -39,6 +40,13 @@ accepted risk the human user already recorded. Stop instead when the plan is
 blocked, discovery-first, contradicted by local evidence, missing required
 review, or dependent on a human-risk acceptance (the human-risk decisions in
 `SKILL.md`) the user has not recorded.
+
+At either transition, a failed audit, unresolved human-risk decision, material
+departure from the request, or other stop condition suspends dependent work.
+Proceed automatically after the gate passes if the requested outcome needs the
+next phase and no other stop condition applies. Keep authorized independent
+work moving while the dependent route waits. Delegates cannot supply the
+user's decision.
 
 ## Leaving The Review Phase
 
