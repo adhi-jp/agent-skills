@@ -17,11 +17,15 @@ tests, docs, metadata, or changelog support for that owner's one contract. If
 two peer contracts have no honest shared owner or outcome, split or stop before
 the commit command.
 
-Bind the reconciliation to its source epoch. Any unexpected change to the base,
-parent, index tree, exact patch, concern set, or intended contract invalidates
-the decision and requires staged-diff and message reconciliation again. The new
-commit identity created by an authorized commit is a separate output epoch, not
-source drift.
+Bind the reconciliation to its source epoch. Any change to the base, parent,
+index tree, exact patch, concern set, or intended contract invalidates the
+decision and requires staged-diff and message reconciliation again. After the
+last index edit in a recovery, repeat both gates (`SKILL.md` steps 6–7) before
+running or showing the next commit or amend. Check the increment against HEAD
+(empty for message-only changes). For an amend also read the replacement
+against its base before settling the message. For a fixup check the combined
+patch after autosquash. Check retained local hunks separately with `git diff -- <file>`. A new commit identity created by an
+authorized commit is a separate output epoch, not source drift.
 
 After the commit, compare `git show -s --format=%B HEAD` and the exact committed
 patch, such as `git diff HEAD^ HEAD`, with the reconciliation; after a fold,
@@ -56,7 +60,7 @@ a squash that needs consent; reword the target's message when it no longer
 states what the commit does.
 
 An ahead count against a base does not prove a commit is unpublished. Record the
-pre-fold HEAD (`git rev-parse HEAD`), stage only the fix, then:
+pre-fold HEAD (`git rev-parse HEAD`), stage only the fix, pass steps 6–7, then:
 
 - HEAD: run `git commit --amend --no-edit`; edit the message only if the fix
   changes what it states.

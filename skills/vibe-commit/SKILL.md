@@ -151,11 +151,17 @@ deeper on the judgment calls.
 5. **Stage explicitly.** `git add -- <path1> <path2> …` by full name. Avoid `git
    add .` / `-A` / globs in a dirty tree — they silently sweep in strays. For a
    file with mixed in-scope and out-of-scope hunks, `git add -p <file>`.
-6. **Re-verify the staged set (mandatory gate).** Before committing, confirm
-   what you are about to commit: `git diff --cached --name-only` (exact files),
+6. **Re-verify the staged set (mandatory gate).** After the last index edit,
+   including recovery or retry, inspect the final candidate before committing
+   or amending (even just the message): `git diff --cached --name-only` (exact files),
    `git diff --cached --stat` (volume sanity), `git diff --cached` (read the
    hunks), `git diff --cached --check` (whitespace/line-ending errors). In-scope
    files present, out-of-scope/ignored files absent, and the diff matches intent.
+   Check the increment against HEAD, including for fixups. A message-only
+   amend needs an empty increment. For an amend also inspect the full replacement
+   against its base (e.g. `git diff --cached HEAD^` for a single-parent HEAD)
+   and reconcile the message to that patch.
+   Verify any retained local hunks separately with `git diff -- <file>`.
    A declared verification prerequisite must cover candidate bytes; an incidental
    test report creates no new prerequisite. Skip re-reading a path's hunks only
    after you yourself read its full patch this turn and prove its staged patch,
@@ -167,9 +173,10 @@ deeper on the judgment calls.
 7. **Reconcile message to the exact target diff (mandatory internal gate).**
    Read the complete final staged patch (step 6's proof stands in only for the
    proven paths) and map every material concern to the proposed type, scope,
-   outcome, body coverage, and one-commit or split decision. Source drift
-   requires reconciliation again. If an accepted decision record binds the
-   changed path, judge the diff against the records as the staged commit
+   outcome, body coverage, and one-commit or split decision. Source drift,
+   including a recovery index edit, requires both gates again before the next
+   commit or amend. If an accepted decision record binds the changed path,
+   judge the diff against the records as the staged commit
    leaves them, a superseding record it carries included. Stop for the user to
    resolve a departure from a rule a user decided or ratified that no History
    line records for this unit. A departure a History line records for this

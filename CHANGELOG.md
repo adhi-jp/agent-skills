@@ -13,6 +13,10 @@ use `[Repository] - YYYY-MM-DD`.
 
 ### Changed
 
+- vibe-commit: after recovery changes the index, repeat the final staged-set
+  check and message reconciliation before committing or amending, comparing
+  both the staged increment and the full replacement on amend. Verify
+  retained local hunks separately. Behavioral verification pending.
 - skill-quality: when a change to any skill, tracked or not, adds, narrows,
   or replaces a rule's trigger, the proposal and any review or approval
   request name the situations the new trigger leaves out that work against a

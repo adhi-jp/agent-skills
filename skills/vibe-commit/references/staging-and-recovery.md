@@ -8,8 +8,9 @@ least-destructive fix.
 
 ## The mandatory re-verify gate
 
-After staging and before every commit, confirm what you are actually about to
-commit. Looking from several angles catches different failures:
+After the final staging or recovery edit and before committing or amending,
+even for a trailer, confirm what you are actually about to commit. Looking from several
+angles catches different failures:
 
 ```sh
 git diff --cached --name-only   # exact file list — are the right files in, strays out?
@@ -25,6 +26,11 @@ a path whose full patch you read yourself earlier this turn and whose staged
 patch, metadata included, you then prove identical on the same base (`SKILL.md`
 step 6). Read the gate output before invoking `git commit`; hooks or
 exit-status checks never replace that read.
+
+After restaging, repeat this gate and reconcile the message before committing
+or amending. For an amend inspect both the increment against HEAD (empty
+for a message-only amend) and the full replacement against its base. Check
+retained local hunks separately.
 
 When the final command will use pathspecs, `--only`, or another option that
 could change what `git commit` records, add a command-shape dry run after the
@@ -76,7 +82,8 @@ git reset --soft HEAD~1          # uncommit, changes stay staged
 git reset HEAD~1                 # uncommit, changes stay in working tree (unstaged)
 
 # 3. Fix a just-made local commit in place (only if eligible to fold)
-git commit --amend --no-edit                 # re-stage fix, keep message
+# After final restaging and steps 6–7, amend; keep the message if it still fits.
+git commit --amend --no-edit
 git commit --amend --no-edit --trailer '…'   # add/repair a trailer
 
 # 4. Full restart of UNPUSHED work only — destructive, last resort

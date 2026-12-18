@@ -40,7 +40,7 @@ how an existing feature works.
 | [`vibe-review`](skills/vibe-review/SKILL.md) | Review a diff, working tree, branch, or document change tracked in Git. |
 | [`vibe-writing`](skills/vibe-writing/SKILL.md) | Draft or revise development documentation, changelogs, PR descriptions, or UI copy. |
 | [`vibe-agent-instructions`](skills/vibe-agent-instructions/SKILL.md) | Create, update, or localize agent instruction files such as `AGENTS.md` and `CLAUDE.md`. Invoke this skill explicitly. |
-| [`vibe-commit`](skills/vibe-commit/SKILL.md) | Select changes, stage them, and create or repair scoped commits. |
+| [`vibe-commit`](skills/vibe-commit/SKILL.md) | Select and stage changes, verify the final staged set, and create or repair scoped commits. |
 | [`skill-eval`](skills/skill-eval/SKILL.md) | Validate, run, grade, and report skill evaluations, including comparisons with and without a skill. |
 | [`skill-quality`](skills/skill-quality/SKILL.md) | Decide what to improve in a skill or eval suite using benchmark results and review feedback. |
 | [`minecraft-modding-workbench`](skills/minecraft-modding-workbench/SKILL.md) | Build, debug, port, or inspect Minecraft Java Edition mods for Fabric, NeoForge, or Architectury using the `minecraft-modding` MCP server. |
