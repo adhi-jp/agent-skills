@@ -36,7 +36,7 @@ how an existing feature works.
 | [`vibe-planning`](skills/vibe-planning/SKILL.md) | Create or revise an implementation plan from agreed requirements or other concrete inputs. |
 | [`vibe-plan-review`](skills/vibe-plan-review/SKILL.md) | Walk through a saved implementation plan one item at a time before coding. |
 | [`vibe-plan-execution`](skills/vibe-plan-execution/SKILL.md) | Implement an existing plan, specification, acceptance criteria, or task list. |
-| [`vibe-debug`](skills/vibe-debug/SKILL.md) | Diagnose and repair bugs, regressions, or runtime mismatches. |
+| [`vibe-debug`](skills/vibe-debug/SKILL.md) | Diagnose and repair bugs or runtime mismatches, test recurrence against specific observations, and disclose unverified permission risks and rollback before asking for installation. |
 | [`vibe-review`](skills/vibe-review/SKILL.md) | Review a diff, working tree, branch, or document change tracked in Git. |
 | [`vibe-writing`](skills/vibe-writing/SKILL.md) | Draft or revise development documentation, changelogs, PR descriptions, or UI copy. |
 | [`vibe-agent-instructions`](skills/vibe-agent-instructions/SKILL.md) | Create, update, or localize agent instruction files such as `AGENTS.md` and `CLAUDE.md`. Invoke this skill explicitly. |

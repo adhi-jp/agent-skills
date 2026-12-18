@@ -17,6 +17,11 @@ repository, its runtime, or an authoritative source named in
 specialist capabilities only when helpful. Greenfield work, pure review, and
 history-only operations belong elsewhere.
 
+Keep observations, hypotheses, and planned checks distinct. A reported recurrence
+triggers the recurrence gate even without proof of a prior fix or its coverage.
+Never claim to have inspected a file, run a check, or seen history
+that the available evidence does not establish.
+
 ## Core Rule
 
 Inspect available evidence before asking questions; ask only what changes the
@@ -37,8 +42,10 @@ components. Leave out additional guards and fixes unless their case is required,
 reachable in normal use, or a data-loss, security, or core-path risk, naming any
 you leave out in the report. When another candidate's footprint differs
 materially, present both with impact and ask before starting the larger;
-recommend the smaller by default. Consultant or reviewer agreement informs that
-question; it does not answer it.
+recommend the smaller by default. When offering a candidate whose load-bearing
+permission premise is unverified, include that premise, its impact if false,
+and the rollback in the option itself. Consultant or reviewer agreement
+informs the choice without deciding it.
 
 ## Effect And Write Boundaries
 
@@ -168,11 +175,12 @@ same-class review findings after a correction, apply the stop rule in
 
 This covers a change the user will apply. When verifying its load-bearing
 premise is blocked (tool denial, classifier refusal, missing access), the change
-is `blocked`: present the premise, its impact if false, and the rollback, and get
-explicit acceptance before asking the user to install it. A changed tool
-invocation across a permission or sandbox boundary is proven only with
-representative real inputs in its real invocation context, never a proxy
-harness; prefer a repair that adds none.
+is `blocked`: present the premise, its impact if false, and the rollback. Ask
+only for explicit acceptance of that risk. Choosing the repair does not accept
+the risk, and the installation request must wait for the separate acceptance.
+A changed tool invocation across a permission or sandbox boundary is proven
+only with representative real inputs in its real invocation context, never a
+proxy harness; prefer a repair that adds none.
 
 ## Finish Gate
 

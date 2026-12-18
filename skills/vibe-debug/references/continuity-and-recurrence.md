@@ -21,8 +21,10 @@ change is a mitigation, not a proven root-cause fix.
 
 When a bug class occurs at least twice, name the shared contract, scan adjacent
 surfaces, and choose the most likely missed neighbor. Add a disconfirming check
-or record why that neighbor is outside scope; do not broaden into unrelated
-hardening.
+with its specific trigger and the observable result that would disprove the
+fix, or record why that neighbor is outside scope. If the scan is still
+planned, distinguish the candidate neighbor and proposed check from any
+observed result. Do not broaden into unrelated hardening.
 
 When a symptom returns after a verified fix, rerun the prior layer's discriminator.
 Reopen it only if it regressed; otherwise preserve it and open a new cause layer.

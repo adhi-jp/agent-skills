@@ -17,6 +17,13 @@ use `[Repository] - YYYY-MM-DD`.
   check and message reconciliation before committing or amending, comparing
   both the staged increment and the full replacement on amend. Verify
   retained local hunks separately. Behavioral verification pending.
+- vibe-debug: when offering a repair with an unverified permission premise,
+  give its impact and rollback with the option. Request risk acceptance
+  separately before asking the user to install it, since choosing the repair
+  does not accept the risk that an unverified allow rule could block legitimate
+  operations (the existing human-risk condition (a)). Distinguish observations
+  from hypotheses and planned checks, and bind recurrence checks to a specific
+  trigger and observable falsifying result. Behavioral verification pending.
 - skill-quality: when a change to any skill, tracked or not, adds, narrows,
   or replaces a rule's trigger, the proposal and any review or approval
   request name the situations the new trigger leaves out that work against a
