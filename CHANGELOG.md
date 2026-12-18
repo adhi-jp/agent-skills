@@ -26,29 +26,27 @@ use `[Repository] - YYYY-MM-DD`.
 - vibe-commit: after recovery changes the index, repeat the final staged-set
   check and message reconciliation before committing or amending, comparing
   both the staged increment and the full replacement on amend. Verify
-  retained local hunks separately. Behavioral verification pending.
+  retained local hunks separately.
 - vibe-debug: when offering a repair with an unverified permission premise,
   give its impact and rollback with the option. Request risk acceptance
   separately before asking the user to install it, since choosing the repair
   does not accept the risk that an unverified allow rule could block legitimate
   operations (the existing human-risk condition (a)). Distinguish observations
   from hypotheses and planned checks, and bind recurrence checks to a specific
-  trigger and observable falsifying result. Behavioral verification pending.
+  trigger and observable falsifying result.
 - vibe-coding: require a completed requirements spec with a passing audit and
   a satisfied plan proceed condition at the respective handoffs. A failed
   audit, unresolved human-risk decision, or material departure suspends the
-  dependent route while independent work continues. Behavioral verification
-  pending.
+  dependent route while independent work continues.
 - skill-quality: exclude sensitive literals at the earliest owned boundary and
   block reflection and persistence until a confirmed safe non-secret reference
   replaces the literal. A placeholder alone does not establish safety.
-  Behavioral verification pending.
 - vibe-orchestrate: require matching checkout, scope, isolation and runtime
   evidence before admitting a constrained result. A successful strict helper
   receipt establishes executed settings with the service-side limitation
   disclosed, and an expressly required serving-model identity remains unproven
   without evidence. The constrained-runtime eval now distinguishes those
-  evidence paths; behavioral verification pending.
+  evidence paths.
 - Evaluation coverage now pairs catalog and handoff controls for vibe-coding
   and checks saved requirements, planning decisions, and finding identity
   and closure for vibe-requirements-spec, vibe-planning, vibe-review,
@@ -60,46 +58,52 @@ use `[Repository] - YYYY-MM-DD`.
   available agent-run acceptance checks from judgments only a human can make and
   report unobserved output as unconfirmed. Clean up the workflow's failed or
   timed-out launches promptly and report the failure even if a later run
-  succeeds. Behavioral verification pending.
+  succeeds.
 - vibe-orchestrate: inspect actual results as well as terminal status before
   reassignment. Preserve the stated source and reason for an explicit safety
   refusal (for example, exporting private customer data), and keep the refused
   outcome blocked across equivalent routes while independently safe work
   continues. Distinguish quotes and ordinary capability failures from refusals and
   validate helper paths against their own contracts without widening or
-  relabeling rejected paths. Behavioral verification pending.
+  relabeling rejected paths.
 - vibe-orchestrate: verify an existing session's project and requested role
   against trusted host evidence before announcing or dispatching to it,
   retaining recipient corrections and authorized payload limits. Missing or
   conflicting evidence leaves the send unperformed. Use only an authorized
-  fallback, otherwise report non-delivery. Behavioral verification pending.
+  fallback, otherwise report non-delivery.
 - vibe-planning: cite the applicable specification and later decisions at
   the point of choice, preserving scope and marking unsupported extensions
-  unproven. The pilot and lasting restriction diagnostics passed.
+  unproven.
 - vibe-coding: checkpoints and specialist finish gates leave routing active.
   Later work requests on the same project in that session receive fresh
   routing without another invocation, including after unrelated interruptions.
   Explicit ending and ordinary no-work questions retain their own handling.
-  Behavioral verification pending.
 - vibe-coding and vibe-review: for publication readiness, bind the candidate
   tree and outgoing history, inspect unchanged tracked text and outgoing
   messages for machine-specific dependencies, preserve portable locations,
   and report missing coverage distinctly. A known dependency or missing
   necessary proof prevents a clean verdict under the existing release
   condition. Limited diff reviews report their own coverage and leave broader
-  checks to the release coordinator. Behavioral verification pending.
+  checks to the release coordinator.
 - vibe-writing and vibe-commit: verify replacement commands against the actual
   supported script. Report fixed machine-local dependencies by function,
   preserve useful repository anchors and measurement conditions, and omit
   private roots from new commit subjects and bodies. Verify the stored message
-  under existing history authority. Behavioral verification pending.
+  under existing history authority.
 - vibe-requirements-spec: for a goal without a first version, draft a
   candidate first useful slice with provisional criteria before choosing the
   next question. Focus on that slice and costly rework while preserving
   human-risk and high-impact decisions. Record other choices with revisit
   triggers and keep an end-state superset out of peer options. Keep artifact
   capture paths out of the user summary.
-  Behavioral verification pending.
+- Full evaluations covered all nine changed skills. Remaining gaps include
+  incomplete patch and message checks in vibe-commit, unsupported claims in
+  vibe-debug, missed prerequisite checks in vibe-coding, and machine-local
+  details in explanations from vibe-coding and vibe-writing. Some
+  vibe-review answers proposed changing existing finding identifiers.
+  Question limits and capture-path handling in vibe-requirements-spec,
+  command restrictions in vibe-planning, reviewer scope in vibe-orchestrate
+  and attribution of restrictions in skill-quality remain inconsistent.
 - skill-quality: when a change to any skill, tracked or not, adds, narrows,
   or replaces a rule's trigger, the proposal and any review or approval
   request name the situations the new trigger leaves out that work against a
