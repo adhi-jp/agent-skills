@@ -18,9 +18,11 @@ Derive the finding's prohibited predicate before choosing prose:
   preservation rule still sends a sensitive literal to another sink.
 - Prefer prevention by construction at the earliest owned boundary: omit the
   unsafe payload, accept only a closed structural record, make the capability
-  unavailable when isolation cannot be enforced, or block persistence until a
-  safe reference replaces the sensitive content. Downstream warnings and
-  redaction are defense in depth, not closure.
+  unavailable when isolation cannot be enforced. Warnings and redaction alone
+  leave the original exposure open.
+- Exclude sensitive literals at the first owned boundary. Block both reflection
+  and persistence of affected commands until you verify that the replacement
+  is a safe, non-secret reference. A placeholder alone proves nothing.
 - Exactness, verbatim preservation, localization, and reflection rules do not
   outrank credential, privacy, or trust-boundary controls. Audit chat output,
   saved artifacts, temporary state, reflected files, logs, commit messages,

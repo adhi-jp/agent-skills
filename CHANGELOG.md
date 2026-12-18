@@ -29,6 +29,10 @@ use `[Repository] - YYYY-MM-DD`.
   audit, unresolved human-risk decision, or material departure suspends the
   dependent route while independent work continues. Behavioral verification
   pending.
+- skill-quality: exclude sensitive literals at the earliest owned boundary and
+  block reflection and persistence until a confirmed safe non-secret reference
+  replaces the literal. A placeholder alone does not establish safety.
+  Behavioral verification pending.
 - skill-quality: when a change to any skill, tracked or not, adds, narrows,
   or replaces a rule's trigger, the proposal and any review or approval
   request name the situations the new trigger leaves out that work against a
