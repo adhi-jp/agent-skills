@@ -1,5 +1,5 @@
 ---
-version: 2.3.0
+version: 3.0.0
 name: minecraft-modding-workbench
 description: >
   Use when building, debugging, porting, or inspecting Minecraft Java Edition

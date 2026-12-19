@@ -11,40 +11,29 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
-### Changed
-
-- `minecraft-modding-workbench` follows the catalog tools that replaced the
-  earlier `minecraft-modding` MCP tool set, which the server no longer
-  registers by default. Recipes, guardrails, fallbacks, and the delegation
-  contract name only catalog tools, with one `target` object, `mapping` where
-  a tool requires it, and `{ result, meta }` replies read through
-  `meta.warnings`, `meta.nextActions`, `meta.pagination`, and
-  `meta.truncation`. A host that exposes the catalog tools counts as
-  available even when it lists no earlier tool name, an earlier name recalled
-  from memory is replaced by its catalog tool rather than reported as version
-  skew, and `ERR_INVALID_INPUT` is corrected once from `error.fieldErrors`. A
-  host that exposes only earlier tools is reported once, after a rejected
-  call, as older or filtering its tools, with an update recommended; the skill
-  no longer guides calls to the earlier tools. `source-export`,
-  `artifact-index`, and `mod-remap` or `cache-manage` deletes with
-  `apply: true` stay out of read-only work. Stale guidance is corrected: a
-  token-index fragment miss now comes with a warning naming
-  `queryMode: "literal"`, `cache-manage` `olderThan` takes an ISO 8601
-  duration, and `nbt-patch` accepts the root pointer `""`.
-- Verification for `minecraft-modding-workbench`: full-suite eval run with a
-  Claude `opus` executor and three runs per configuration, `with_skill` 95.2%
-  against `without_skill` 69.3%, with no runner anomalies; no recipe was run
-  against a live catalog server.
+## [minecraft-modding-workbench 3.0.0] - 2026-12-19
 
 ### Deprecated
 
-- `minecraft-modding-workbench` is superseded by the skills that the
-  `minecraft-modding` MCP server serves itself, and is frozen: it receives no
-  further updates. When the host lists the server's skills
-  (`minecraft-mod-development` and `minecraft-nbt-editing`, from versions of
-  the server that declare the `io.modelcontextprotocol/skills` extension), use
-  those instead. Keep `minecraft-modding-workbench` only for hosts without
-  MCP-served skills.
+- The workbench is frozen. Use `minecraft-mod-development` and
+  `minecraft-nbt-editing` when the host lists them. Keep the frozen workbench
+  only for hosts without MCP-served skills.
+
+### Changed
+
+- **Breaking:** The workbench now guides calls only to the `minecraft-modding`
+  catalog tools. If a host exposes only earlier tools and reports a catalog
+  tool as unknown, the workbench recommends updating the server and uses
+  the host's published schemas or falls back to workspace sources.
+- Calls use a single `target` and specify `mapping` where required.
+  The workbench reads warnings, next actions, pagination and truncation
+  from `meta` and corrects invalid input once using `error.fieldErrors`.
+  Read-only tasks exclude exports,
+  `artifact-index` calls, applied remaps and cache deletions.
+- The workbench recommends literal search for missed token fragments, uses
+  ISO 8601 durations for `olderThan` and accepts `""` for the whole NBT document.
+- The full evaluation suite ran without runner anomalies. The recipes remain
+  unverified against a live catalog server.
 
 ## [vibe-coding 7.0.0] - 2026-12-19
 
