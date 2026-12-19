@@ -9,9 +9,19 @@ description: >
   source lookup, GameTest wiring, client screens, HUD rendering, or runtime
   logs. Also use as a side reference when another planning, execution, or
   review skill is active and the work depends on Minecraft API facts.
+  Superseded: when the minecraft-modding MCP server itself provides the
+  minecraft-mod-development or minecraft-nbt-editing skills, use those
+  instead; this copy is for hosts without MCP-served skills.
 ---
 
 # Minecraft Modding Workbench
+
+> **Frozen and superseded.** This skill receives no further updates. Versions
+> of the `minecraft-modding` MCP server that serve their own skills (they
+> declare the `io.modelcontextprotocol/skills` extension) provide
+> `minecraft-mod-development` and `minecraft-nbt-editing`. If the host lists
+> those skills, prefer them. Otherwise this copy still matches the server's
+> catalog tools.
 
 Support fast, version-aware Minecraft modding. Treat the `minecraft-modding`
 MCP server as the primary source of truth, then turn verified findings into
@@ -22,16 +32,17 @@ working code and assets.
 - Supports Fabric, NeoForge, and Architectury.
 - Requires the `minecraft-modding` MCP server from `@adhisang/minecraft-modding-mcp`.
 - Prefer project-aware MCP calls when a workspace exists. Reuse the repository root as `projectPath`.
-- Use the high-level MCP workflow tools first: `inspect-minecraft`,
-  `analyze-symbol`, `compare-minecraft`, `validate-project`, `analyze-mod`,
-  and `manage-cache`.
-- Also use the MCP validation and batch helpers when they fit:
-  `verify-mixin-target` for one-call Mixin owner/member checks and
-  accessor/invoker advice, and `batch-class-source`, `batch-class-members`,
-  `batch-symbol-exists`, or `batch-mappings` for fixed shortlists that share
-  one resolved artifact or Minecraft version.
-- Covers Forge-style access transformers through `validate-project` (task `access-transformer`) for NeoForge, in addition to Fabric-style access wideners.
-- Use the NBT helpers (`nbt-to-json`, `json-to-nbt`, `nbt-apply-json-patch`)
+- Call the one MCP catalog tool that answers each fact, preferring a read-only
+  one: for example `source-read` for code, `symbol-map` for mappings,
+  `version-compare` for migrations, `project-validate` for validation,
+  `mod-inspect` for mod JARs, and `cache-manage` for cache diagnosis.
+- Use `mixin-verify-target` for one-call Mixin owner/member checks and
+  accessor/invoker advice. For a fixed shortlist that shares one target, send
+  one `classes` list to `source-read` or `member-list`, or one `symbols` list
+  to `symbol-check` or `symbol-map` (1–50 entries), instead of repeated single
+  calls.
+- Covers Forge-style access transformers through `access-validate` (`format: "access-transformer"`) for NeoForge, in addition to Fabric-style access wideners.
+- Use the NBT helpers (`nbt-decode`, `nbt-encode`, `nbt-patch`)
   when working with level.dat, chunk, playerdata, or command-driven NBT. Stay
   in typed JSON while editing and re-encode once at the end. Back up the
   original binary before editing live save data. The helpers read raw NBT
@@ -78,17 +89,18 @@ visible before giving version-sensitive recommendations:
    If the workspace is absent, record the missing profile facts before making
    version-, loader-, mapping-, or Java-sensitive claims.
 2. Run MCP preflight before assuming `minecraft-modding` tools are callable.
-3. Use one high-level MCP call first for the relevant fact.
+3. Call the one catalog tool that answers the relevant fact first.
 4. Choose narrow internal reference context before loading bundled references. Once the
    task shape is known, start with its checklist section and add loader, MCP
    recipe, fallback, or task-specific references only when their conditions match.
 5. If a worker restart, timeout, or transport failure occurs, retry once with a
-   narrower high-level payload, then switch to the matching fallback playbook.
-   A validator that restarts once is not retried: record it as unavailable for
-   this task and use `references/validator-fallbacks.md`.
-6. For invalid payloads, consult only the relevant `references/mcp-recipes.md`
-   recipe, correct the shape once, and retry the same high-level tool before
-   changing tools.
+   narrower payload of the same tool, then switch to the matching fallback
+   playbook. A validator that restarts once is not retried, even when the
+   restart reply offers the same call in `meta.nextActions`: record it as
+   unavailable for this task and use `references/validator-fallbacks.md`.
+6. For `ERR_INVALID_INPUT`, read `error.fieldErrors[]` and, only when needed,
+   the relevant `references/mcp-recipes.md` recipe; correct the payload once
+   and retry the same tool before changing tools.
 7. For Mixins, access wideners, and access transformers, record owner, name,
    descriptor, namespace, config declaration, and side before editing.
 8. For resources, worldgen, loot, models, codecs, HUD, screens, and runtime
@@ -100,22 +112,40 @@ visible before giving version-sensitive recommendations:
 Run this once near the start of a Minecraft modding task, before the first MCP-dependent claim:
 
 1. Check whether the host exposes `minecraft-modding` tools and inspect the
-   callable schema before the first request, especially `inspect-minecraft`,
-   `analyze-symbol`, and their transformed callable names.
-2. Record the available high-level tool names, workspace root to use as
-   `projectPath`, detected Minecraft version, loader, mapping, and Java version.
-3. If neither `inspect-minecraft` nor `analyze-symbol` is available, say
-   `minecraft-modding MCP unavailable` once and switch to
+   callable schema of the catalog tools the task needs (such as
+   `artifact-resolve` or `source-read`) and their transformed callable names
+   before the first request; a host that defers its tools may list them only
+   on search.
+2. Record the catalog tool names the host exposes, the workspace root to use
+   as `projectPath`, detected Minecraft version, loader, mapping, and Java
+   version.
+3. If the host exposes no `minecraft-modding` tools, say `minecraft-modding
+   MCP unavailable` once and switch to
    `references/mcp-unavailable-fallback.md`.
-4. If a tool or argument this skill names is rejected as unknown, first rule
-   out a failed start after an MCP upgrade
-   (`references/mcp-unavailable-fallback.md`); otherwise treat the installed
-   MCP as older than the MCP surface these recipes target or version-skewed
-   and use the nearest older-compatible path or workspace fallback. Do not
-   keep guessing tool names.
-5. If MCP is available, prefer project-aware calls with `projectPath`,
-   `preferProjectVersion`, and `preferProjectMapping` when the current tool
-   accepts those fields.
+4. If the host exposes the catalog tools, MCP is available, whether or not it
+   lists any earlier tool name. An earlier tool name recalled from memory fails
+   as an unknown tool: call the listed catalog tool instead, and do not report
+   version skew.
+5. If the host exposes `minecraft-modding` tools but not the catalog tools
+   these recipes name (for example, it lists `inspect-minecraft` or
+   `analyze-symbol` and no `source-read`), first rule out a failed start after
+   an MCP upgrade (`references/mcp-unavailable-fallback.md`), then confirm that
+   the host rejects a call to a catalog tool the task needs as an unknown or
+   unavailable tool (a timeout or an input rejection is not that evidence); do
+   not conclude this from a partial or deferred listing alone. Then say once that the host is older
+   than these recipes or filters its tool list, recommend updating the server,
+   and for this task call only tools the host lists, through their own
+   published schemas, or use the workspace fallback in
+   `references/mcp-unavailable-fallback.md`. Never guess tool names.
+6. `ERR_INVALID_INPUT` from a catalog tool is neither unavailability nor skew:
+   read `error.fieldErrors[].path` and `suggestions`, correct the payload once,
+   and retry the same tool.
+7. If MCP is available, prefer project-aware calls: a `workspace` target with
+   `projectPath`, and `target: { "kind": "artifact", "artifactId": ... }` with
+   the returned `result.artifact.artifactId` for later reads of that artifact.
+   Resolution options (`preferProjectVersion`, `strictVersion`,
+   `sourcePriority`, `gradleUserHome`) are `artifact-resolve` inputs only: send
+   them there and reuse the `artifactId` it returns.
 
 ## First Pass
 
@@ -129,8 +159,8 @@ Run this once near the start of a Minecraft modding task, before the first MCP-d
    - Prefer workspace-aware MCP resolution before manual version or mapping selection.
 3. Load only the relevant references using the Reference Routing section below.
 4. Find the closest vanilla example before implementing behavior.
-   - Start with `inspect-minecraft` or `analyze-symbol`.
-   - Drop to low-level tools only when the high-level answer still leaves the implementation ambiguous.
+   - Start with the catalog tool that answers the question: `class-find` or `source-search` to locate it, `source-read` or `member-list` to read it, `symbol-check` or `symbol-map` for names and mappings.
+   - Add a further call only when the first answer still leaves the implementation ambiguous.
 
 If no project exists yet, ask only for loader, Minecraft version, modid, and package name.
 For explanation-only tasks with no workspace access, list those facts as missing
@@ -143,7 +173,7 @@ Bundled references are optional, conditional context. Do not read or restate the
 whole reference bundle just because this skill triggered.
 
 - Default route:
-  - Use `SKILL.md`, the project profile, MCP preflight, and one high-level MCP
+  - Use `SKILL.md`, the project profile, MCP preflight, and one catalog MCP
     lookup when available.
   - Read only the matching section of `references/task-checklists.md` once the
     task shape is known.
@@ -158,18 +188,19 @@ whole reference bundle just because this skill triggered.
   - Read multiple loader references only when the workspace is multi-loader and
     the changed slice touches those loaders.
 - MCP recipe route:
-  - Read `references/mcp-recipes.md` only for payload shape, high-level tool
-    error recovery, `ERR_INVALID_INPUT`, old-shape/current-shape mismatch, or a
-    supporting utility not covered by the high-level call.
-  - If a high-level MCP answer is sufficient, do not restate unrelated recipes.
+  - Read `references/mcp-recipes.md` only for a catalog tool's payload shape
+    or error recovery, an `ERR_INVALID_INPUT` whose `fieldErrors` do not settle
+    the correction, or a further tool the first answer did not cover.
+  - If one MCP answer is sufficient, do not restate unrelated recipes.
 - Fallback route:
-  - Read `references/mcp-unavailable-fallback.md` only after preflight shows no
-    MCP tools, a named tool or argument is rejected as older MCP, or the failure
-    budget routes to fallback.
-  - Read `references/validator-fallbacks.md` only after `validate-project`,
-    `validate-mixin`, `validate-access-widener`, or
-    `validate-access-transformer` is unavailable, restarts, times out, cannot
-    answer, refuses for runtime-jar context, or returns an approximate verdict.
+  - Read `references/mcp-unavailable-fallback.md` during preflight to rule out
+    a failed start after an MCP upgrade, or only after preflight shows no MCP
+    tools or a host older than these recipes or filtering its tool list, or the
+    failure budget routes to fallback.
+  - Read `references/validator-fallbacks.md` only after `project-validate`,
+    `mixin-validate`, or `access-validate` is unavailable, restarts, times out,
+    cannot answer, refuses for runtime-jar context, or returns an approximate
+    verdict.
 - Task-specific route:
   - Read `references/dependency-jars.md` for dependency API source lookup.
   - Read `references/rendering-hud.md` for HUD overlays, screens, projection,
@@ -188,23 +219,38 @@ or provenance limitation materially affects the recommendation.
 ## MCP Guardrails
 
 Read `references/mcp-guardrails.md` before detailed MCP payload construction,
-expert/batch-tool selection, response-field interpretation, retry or fallback
-decisions, or version/mapping-sensitive recommendations. Keep these invariants
-visible:
+tool selection, response-field interpretation, retry or fallback decisions, or
+version/mapping-sensitive recommendations. Keep these invariants visible:
 
-- start with the highest-level read-only tool that can answer the fact;
-- inspect callable schema and correct invalid input once before changing tools;
-- retry one narrower high-level request only for bounded transport/restart
-  failures, never an identical deterministic server fault; a validator that
-  restarts once is not retried;
-- keep project version, mapping, artifact, and workspace provenance explicit;
+- call the one catalog tool that answers the fact, preferring a read-only one,
+  with one `classes` or `symbols` list for a shortlist that shares one target;
+- inspect callable schema and correct `ERR_INVALID_INPUT` once from
+  `error.fieldErrors[]` before changing tools;
+- retry one narrower request only for bounded transport/restart failures,
+  never an identical deterministic server fault; a validator that restarts
+  once is not retried, even when the restart reply offers the same call;
+- keep project version, mapping, artifact, and workspace provenance explicit:
+  send `mapping` where a tool requires it, read the served namespace from
+  `result.artifact.mappingApplied` (or an item's own `mappingApplied`) instead
+  of assuming a default, and treat `versionApproximated: true` with a
+  `version-mismatch` warning as not exact;
+- a `version` target before 26.1 without `projectPath` defaults to Mojang
+  names from the vanilla jar, and its first call remaps and decompiles that
+  jar: a slow first reply is not a hang or an unavailable MCP;
+- read `status` where each tool's reply puts it, and send a `meta.nextActions`
+  entry as given unless it is `template: true`, whose `<placeholder>` values
+  are filled first;
+- use no writing tool for read-only work: `source-export` writes files and
+  `artifact-index` can rebuild an index, while `mod-remap` and
+  `cache-manage` `delete` only preview until `apply: true`; preview before
+  applying, and keep mutating calls serial;
 - mark fallback facts as fallback-verified, not MCP-verified.
 
 ## Unsupported or Risky Requests
 
 - Do not silently treat Quilt or legacy Forge as Fabric, NeoForge, or Architectury.
 - For legacy Forge-only or other unsupported loaders, limit help to verified workspace facts, logs, and migration boundaries. Say that full guidance is outside this skill.
-- If MCP is unavailable, misconfigured, or stale, say so immediately, fall back to workspace and log inspection, and keep any fix narrow. The same rule covers version skew: if a tool, task, response-shaping argument, or input shape this skill names (for example, `detail` / `include[]`, `manage-cache` `action: "verify"`, `validate-project` task `access-transformer`, `analyze-symbol` lifecycle range controls, `get-class-source` / `get-class-members` `target.kind`, or the NBT helpers) is rejected as unknown, apply MCP Preflight step 4, including its post-upgrade check, before calling it version skew; say which conclusion applies, and route the request through the nearest older-compatible tool or a workspace-only fallback rather than fabricating a different payload shape.
+- If MCP is unavailable, misconfigured, or stale, say so immediately, fall back to workspace and log inspection, and keep any fix narrow. The same rule covers an older or filtered host: if a catalog tool this skill names is missing or rejected as unknown, apply MCP Preflight, including its post-upgrade check, before calling the host older than these recipes; say which conclusion applies, and use only tools the host lists, through their own published schemas, or a workspace-only fallback rather than fabricating a different payload shape. A catalog tool's `ERR_INVALID_INPUT` is not skew: follow MCP Preflight step 6.
 - On a download size-cap refusal, ask the user to raise
   `MCP_MAX_DOWNLOAD_BYTES` and restart MCP; ask to raise
   `MCP_MAX_NESTED_JAR_ENTRY_BYTES` and restart only with evidence that the

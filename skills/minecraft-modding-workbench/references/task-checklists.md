@@ -2,9 +2,9 @@
 
 Use this file after building the project profile and running MCP preflight. Read
 only the section that matches the requested slice. Consult `references/mcp-recipes.md`
-only when you need payload shape, high-level tool recovery, invalid-input
+only when you need payload shape, recovery from a failed call, invalid-input
 correction, or a supporting utility that is not already covered by the first
-high-level MCP call.
+catalog tool call.
 
 ## Table of Contents
 
@@ -100,9 +100,9 @@ Common misses:
 
 Recipe:
 
-- Start with `validate-project`. Pass `discover: ["mixins", "access-wideners", "access-transformers"]` when you want a whole-workspace read, and drop entries that do not apply to the loader.
-- For Fabric workspaces, drop to `validate-mixin` or `validate-access-widener` only when you need exact issue detail.
-- For NeoForge workspaces, drop to `validate-access-transformer` with an explicit `atNamespace` when the project-level summary flags an AT entry.
+- Start with `project-validate`. Pass `discover: ["mixins", "access-wideners", "access-transformers"]` when you want a whole-workspace read, and drop entries that do not apply to the loader.
+- For Fabric workspaces, call `mixin-validate` or `access-validate` (`format: "access-widener"`) only when you need exact issue detail.
+- For NeoForge workspaces, call `access-validate` with `format: "access-transformer"`, an explicit `version`, and `mapping` when the project-level summary flags an AT entry.
 
 Checklist:
 
@@ -111,7 +111,7 @@ Checklist:
 - Record the exact owner, method name, descriptor, and mapping namespace before writing the change.
 - Update the mixin config, access widener, or `neoforge.mods.toml` access transformer declaration together with the code change.
 - Read the target class source to confirm the injection point or member still exists in this Minecraft version.
-- For access transformers, match `atNamespace` to the actual file (`mojang` on modern NeoForge, `srg` on legacy Forge projects). Mixed-namespace files are a frequent cause of silent AT no-ops.
+- For access transformers, match `mapping` to the actual file (`mojang` on modern NeoForge, `srg` on legacy Forge projects). Mixed-namespace files are a frequent cause of silent AT no-ops.
 
 Common misses:
 
@@ -145,10 +145,12 @@ Vanilla anchors:
 
 Verification:
 
-- Run MCP project or resource validation when available.
-- If MCP is unavailable, compare against same-version vanilla resources and run
-  the lightest resource-load path available: existing GameTest, configured
-  datagen/resource validation, platform run task, or `runClient`.
+- MCP supplies same-version vanilla resource and registry evidence
+  (`file-read`, `registry-read`); it does not validate workspace resources.
+- Compare against same-version vanilla resources, then prove workspace
+  resource and codec behavior with the lightest resource-load path available:
+  existing GameTest, configured datagen/resource validation, platform run
+  task, or `runClient`.
 - Do not mark natural generation, loot, item model definitions, biome modifiers,
   or registry resources as working from `./gradlew build` alone.
 - Treat runtime log lines such as `Failed to parse either`, `No key ...`, and
@@ -237,8 +239,8 @@ Common misses:
 
 Recipe:
 
-- Start with `compare-minecraft` or `analyze-symbol`.
-- Use lower-level diffs only for the class or symbol that actually broke.
+- Start with `version-compare` or `symbol-map`.
+- Use `class-diff` or `symbol-trace` only for the class or symbol that actually broke.
 
 Checklist:
 
@@ -258,8 +260,8 @@ Common misses:
 
 Recipe:
 
-- Start with `analyze-mod` summary.
-- Use search, decompile, class source, or remap preview only after metadata confirms the JAR is the right target.
+- Start with `mod-inspect`.
+- Use `mod-search`, `source-read` or `member-list` with a `jar` target, or a `mod-remap` preview only after metadata confirms the JAR is the right target.
 
 Checklist:
 
@@ -278,9 +280,9 @@ Common misses:
 
 Recipe:
 
-- Decode with `nbt-to-json` (`compression: "auto"`) to get typed JSON.
-- Edit in typed JSON directly, or apply `nbt-apply-json-patch` with RFC6902 operations for structural changes.
-- Re-encode once with `json-to-nbt`, matching the original compression format.
+- Decode with `nbt-decode` (`compression: "auto"`) to get typed JSON.
+- Edit in typed JSON directly, or apply `nbt-patch` with RFC6902 operations for structural changes.
+- Re-encode once with `nbt-encode`, matching the original compression format.
 
 Checklist:
 
@@ -289,9 +291,9 @@ Checklist:
 - **Stop on `.mca` region containers.** These helpers operate on raw NBT payloads, not Anvil region files. If the target is an `.mca`, extract the chunk payload with a region tool first, or abort and say the input is unsupported.
 - Preserve `DataVersion` unless the edit is a deliberate upgrade. A mismatched `DataVersion` triggers Minecraft's auto-upgrade path, which may rewrite nearby fields.
 - For level.dat and playerdata, expect `gzip` compression. For `/data` command output, expect plain (no compression).
-- Preserve the typed-JSON document `{ "rootName", "root": { "type", "value" } }` returned by `nbt-to-json` (the root is usually a compound). `json-to-nbt` rejects a bare `{ type, value }` node, and `nbt-apply-json-patch` tag edits use paths under `/root/value/...`; see the NBT Helpers section of `mcp-recipes.md` for typed value rules such as `long` values as decimal strings.
+- Preserve the typed-JSON document `{ "rootName", "root": { "type", "value" } }` returned by `nbt-decode` (the root is usually a compound). `nbt-encode` rejects a bare `{ type, value }` node, and `nbt-patch` tag edits use paths under `/root/value/...`; see the NBT Helpers section of `mcp-recipes.md` for typed value rules such as `long` values as decimal strings.
 - When building test fixtures, check in the typed JSON form and re-encode at runtime or build time instead of committing binary NBT blobs.
-- For registry-shaped data (items, blocks, biome feature keys), cross-check against `get-registry-data` for the same version before writing non-trivial values.
+- For registry-shaped data (items, blocks, biome feature keys), cross-check against `registry-read` for the same version before writing non-trivial values.
 
 Common misses:
 

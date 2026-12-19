@@ -13,28 +13,31 @@ Provide:
 - mapping namespace
 - Java version
 - changed modules or files
-- the Minecraft `artifactId` and `mapping` returned by an MCP lookup you ran
-  before delegating, or a statement that MCP was unavailable in the parent task
+- the Minecraft `result.artifact.artifactId` and `mappingApplied` returned by
+  an MCP lookup you ran before delegating, or a statement that MCP was
+  unavailable in the parent task
 - relevant reference files to read
 
 ## Tool Contract
 
 Tell the subagent:
 
-- Use high-level `minecraft-modding` tools first when available.
-- Always pass `projectPath` for workspace-aware facts.
-- Reuse the `artifactId` from Required Context for Minecraft source, member,
-  and search reads; keep `projectPath` for facts that need workspace
-  resolution.
-- Use `preferProjectVersion` and `preferProjectMapping` when the current tool
-  accepts them.
-- If `ERR_INVALID_INPUT` occurs, read `mcp-recipes.md`, correct the payload once,
-  and retry the same high-level tool.
+- Call the one catalog `minecraft-modding` tool that answers each fact when
+  available, preferring a read-only one.
+- Always pass `projectPath` for workspace-aware facts: inside a `workspace` or
+  `dependency` target on lookup tools, top-level on the validators.
+- Reuse the `artifactId` from Required Context as
+  `target: { "kind": "artifact", "artifactId": ... }` for Minecraft source,
+  member, search, and class-find reads (`source-read`, `member-list`,
+  `source-search`, `class-find`); `class-find` takes no `mapping` with that
+  target. Keep a `workspace` target for facts that need workspace resolution.
+- If `ERR_INVALID_INPUT` occurs, correct the payload once from
+  `error.fieldErrors[]`, reading `mcp-recipes.md` when needed, and retry the
+  same tool.
 - If a worker restart, timeout, or transport failure occurs, retry once with a
-  narrower high-level payload, then fall back.
-- If a validator restarts once, do not loop it. Use `validator-fallbacks.md`.
-- Do not pass a bare string `target` where the recipe requires a nested subject
-  or artifact shape.
+  narrower payload of the same tool, then fall back.
+- If a validator restarts once, do not loop it, even when the restart reply
+  offers the same call in `meta.nextActions`. Use `validator-fallbacks.md`.
 - For dependency API facts, use `dependency-jars.md`.
 
 In the handoff, and in any plan or contract you tell the subagent to read, give

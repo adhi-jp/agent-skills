@@ -8,31 +8,39 @@ return an approximate verdict.
 
 Do not loop a failing validator. After one restart or transport failure, record
 the validator as unavailable for the current task and perform the matching
-manual checks. Treat `ERR_TOOL_TIMEOUT` the same way for the timed-out fact after
+manual checks; a restart reply that offers the same call in `meta.nextActions`
+does not change that. Treat `ERR_TOOL_TIMEOUT` (`project-validate`, or
+`mixin-validate` with `discover: true`) the same way for the timed-out fact after
 reading `meta.timeout.phase`, `retryRecommendation`, and `workerRestartInitiated`;
 narrow or split the request if another MCP validation attempt is still useful,
 and do not infer worker replacement completion from `workerRestartInitiated`.
 
-Validator output defaults to `summary-first`. Missing per-result
-`resolvedMembers`, `toolHealth`, or `resolutionTrace` in that default shape is
+Validator output defaults to `detail: "summary"`. Missing per-result
+`resolvedMembers`, `toolHealth`, or resolution trace in that default shape is
 not validator absence. When exact per-result detail matters, retry once before
-using these manual checks: `reportMode: "full"` or `explain: true` returns
-per-result `resolvedMembers` and `toolHealth`, and only `explain: true` collects
-`resolutionTrace`. Access transformer validation does not use `explain`, so it
-provides no per-issue `suggestedCall` hints.
+using these manual checks: `mixin-validate` `detail: "standard"` explains each
+issue and collects the resolution trace in each source's `provenance`, and
+`detail: "full"` also returns per-result `resolvedMembers` and `toolHealth`;
+`project-validate` `detail: "standard"` adds each file's `issues`.
+`access-validate` takes no `detail`: each failed entry carries its `issue` and
+any `suggestions` at every call, and it offers no per-issue lookups.
 
-`validate-access-widener` and `validate-access-transformer` refuse to judge
-entries against a different loader's runtime jar. `ERR_CONTEXT_UNRESOLVED` whose
-`error.hints` say to point `gradleUserHome` at the Gradle home holding the
-workspace's own loader runtime jars is a context problem, not a defect in the
-AW/AT entries: do not edit entries for it. Fix `gradleUserHome` (or generate
-those runtime jars) and re-run once, or run the matching manual checks below.
-`validate-project` `task="project-summary"` counts that refusal as invalid and
-carries its message in warnings, so read the warnings before blaming the
-entries. A verdict marked `approximate: true` was checked against a different
-Minecraft version of the same loader; read `approximationReasons` and report it
-as approximate, not as exact validation for the requested version. Artifact
-provenance (`requestedVersion`, `versionApproximated`, `servedLoader`,
+`access-validate` refuses to judge entries against a different loader's
+runtime jar. `ERR_CONTEXT_UNRESOLVED` whose `error.hints` say to point the
+server's `GRADLE_USER_HOME` at the Gradle home holding the workspace's own
+loader runtime jars is a context problem, not a defect in the AW/AT entries: do
+not edit entries for it. Fix the server's `GRADLE_USER_HOME` (or generate those
+runtime jars) and re-run once, or run the matching manual checks below.
+`project-validate` reports that refusal as an `error` item, not an `invalid`
+one, with its message in `errors`, so read the item before blaming the entries.
+A verdict checked against a different Minecraft version of the same loader
+carries a `version-mismatch` warning in `meta.warnings` at every `detail`,
+with its reasons, and is at best `partial`, on `access-validate` and on the
+`project-validate` item alike. Report it as approximate, not as exact
+validation for the requested version. The structured fields (`approximate`,
+`approximationReasons`, `summary`, `provenance`) sit on `access-validate`'s
+`result.validation`, and on `result.project.items[]` only at `detail: "full"`;
+runtime provenance (`requestedVersion`, `versionApproximated`, `servedLoader`,
 `expectedLoader`, `loaderMismatch`) describes the jar actually served.
 
 ## Mixin Fallback
@@ -49,7 +57,7 @@ Record these facts before editing:
 
 Manual checks:
 
-- Prefer `verify-mixin-target` for a single owner/member existence and accessor/invoker probe when the MCP tool is available and has not timed out for this fact.
+- Prefer `mixin-verify-target` for a single owner/member existence and accessor/invoker probe when the MCP tool is available and has not timed out for this fact.
 - Read the target class source or bytecode for the same Minecraft version.
 - Confirm the method or field exists with the recorded descriptor.
 - Treat `didYouMean[]` candidates from class lookup as hints; verify the selected owner before editing.
@@ -75,8 +83,8 @@ Manual checks:
 
 - Confirm the file is declared in `META-INF/neoforge.mods.toml` or the
   workspace's equivalent metadata.
-- Confirm `atNamespace`: usually `mojang` on modern NeoForge, `srg` on legacy
-  Forge projects.
+- Confirm the entries' namespace, the `access-validate` `mapping`: usually
+  `mojang` on modern NeoForge, `srg` on legacy Forge projects.
 - Confirm target owner, field, method, and descriptor from same-version source or
   bytecode.
 - Re-run compile after editing entries, then launch or test the path that
