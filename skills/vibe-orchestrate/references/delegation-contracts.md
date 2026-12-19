@@ -214,7 +214,8 @@ verified on that epoch, with their results, under `Verified facts`, state what
 the reviewer's sandbox is known not to run, and list the findings already
 dispositioned that need no re-report without new evidence. Replace the
 template's verification clauses (`While editing, run only …` and `Run a build
-or test once …`) with the run limits `SKILL.md` sets for review missions.
+or test once …`) with the review mission check limits in
+`verification-and-review.md`.
 Keep the rule on forcing rebuilds when those limits permit a build or test.
 
 ## Report Review Checklist
