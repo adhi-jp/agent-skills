@@ -1,5 +1,5 @@
 ---
-version: 6.3.0
+version: 7.0.0
 name: vibe-coding
 description: >
   Use when the user explicitly invokes vibe-coding through a host-specific skill

@@ -11,280 +11,516 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [vibe-coding 7.0.0] - 2026-12-19
+
 ### Changed
 
-- vibe-orchestrate: delegation preflights now require the worker to return
-  a fresh value read from the checkout. Both helpers handle UTF-8 across
-  locales. On Windows, the Codex helper uses an unelevated MXC sandbox for
-  checkout tasks and refuses review-source requests before creating artifacts.
-  Native containment and a Japanese text-only mission passed on Codex CLI
-  0.179.0. MXC assigns its own temporary directory to shell commands.
-  Windows temporary directory errors are recorded in `workspace_temp_errors`
-  and fail an otherwise successful operation with `workspace_temp_failed`.
-  Prior failures retain their cause. Unrelated schema errors and conflicting
-  results retain `receipt_mismatch` when marker proof is also missing.
-- vibe-commit: after recovery changes the index, repeat the final staged-set
-  check and message reconciliation before committing or amending, comparing
-  both the staged increment and the full replacement on amend. Verify
-  retained local hunks separately.
-- vibe-debug: when offering a repair with an unverified permission premise,
-  give its impact and rollback with the option. Request risk acceptance
-  separately before asking the user to install it, since choosing the repair
-  does not accept the risk that an unverified allow rule could block legitimate
-  operations (the existing human-risk condition (a)). Distinguish observations
-  from hypotheses and planned checks, and bind recurrence checks to a specific
-  trigger and observable falsifying result.
-- vibe-coding: require a completed requirements spec with a passing audit and
-  a satisfied plan proceed condition at the respective handoffs. A failed
-  audit, unresolved human-risk decision, or material departure suspends the
-  dependent route while independent work continues.
-- skill-quality: exclude sensitive literals at the earliest owned boundary and
-  block reflection and persistence until a confirmed safe non-secret reference
-  replaces the literal. A placeholder alone does not establish safety.
-- vibe-orchestrate: require matching checkout, scope, isolation and runtime
-  evidence before admitting a constrained result. A successful strict helper
-  receipt establishes executed settings with the service-side limitation
-  disclosed, and an expressly required serving-model identity remains unproven
-  without evidence. The constrained-runtime eval now distinguishes those
-  evidence paths.
-- Evaluation coverage now pairs catalog and handoff controls for vibe-coding
-  and checks saved requirements, planning decisions, and finding identity
-  and closure for vibe-requirements-spec, vibe-planning, vibe-review,
-  vibe-debug and vibe-orchestrate. New field cases also exercise publication,
-  delegation, and portable wording, including vibe-writing and vibe-commit.
-- vibe-orchestrate and vibe-planning: when changes affect behavior or output,
-  exercise the kept product through an inspected launcher in the available
-  real environment, retaining non-interference and consent limits. Separate
-  available agent-run acceptance checks from judgments only a human can make and
-  report unobserved output as unconfirmed. Clean up the workflow's failed or
-  timed-out launches promptly and report the failure even if a later run
-  succeeds.
-- vibe-orchestrate: inspect actual results as well as terminal status before
-  reassignment. Preserve the stated source and reason for an explicit safety
-  refusal (for example, exporting private customer data), and keep the refused
-  outcome blocked across equivalent routes while independently safe work
-  continues. Distinguish quotes and ordinary capability failures from refusals and
-  validate helper paths against their own contracts without widening or
-  relabeling rejected paths.
-- vibe-orchestrate: verify an existing session's project and requested role
-  against trusted host evidence before announcing or dispatching to it,
-  retaining recipient corrections and authorized payload limits. Missing or
-  conflicting evidence leaves the send unperformed. Use only an authorized
-  fallback, otherwise report non-delivery.
-- vibe-planning: cite the applicable specification and later decisions at
-  the point of choice, preserving scope and marking unsupported extensions
-  unproven.
-- vibe-coding: checkpoints and specialist finish gates leave routing active.
-  Later work requests on the same project in that session receive fresh
-  routing without another invocation, including after unrelated interruptions.
-  Explicit ending and ordinary no-work questions retain their own handling.
-- vibe-coding and vibe-review: for publication readiness, bind the candidate
-  tree and outgoing history, inspect unchanged tracked text and outgoing
-  messages for machine-specific dependencies, preserve portable locations,
-  and report missing coverage distinctly. A known dependency or missing
-  necessary proof prevents a clean verdict under the existing release
-  condition. Limited diff reviews report their own coverage and leave broader
-  checks to the release coordinator.
-- vibe-writing and vibe-commit: verify replacement commands against the actual
-  supported script. Report fixed machine-local dependencies by function,
-  preserve useful repository anchors and measurement conditions, and omit
-  private roots from new commit subjects and bodies. Verify the stored message
-  under existing history authority.
-- vibe-requirements-spec: for a goal without a first version, draft a
-  candidate first useful slice with provisional criteria before choosing the
-  next question. Focus on that slice and costly rework while preserving
-  human-risk and high-impact decisions. Record other choices with revisit
-  triggers and keep an end-state superset out of peer options. Keep artifact
-  capture paths out of the user summary.
-- Full evaluations covered all nine changed skills. Remaining gaps include
-  incomplete patch and message checks in vibe-commit, unsupported claims in
-  vibe-debug, missed prerequisite checks in vibe-coding, and machine-local
-  details in explanations from vibe-coding and vibe-writing. Some
-  vibe-review answers proposed changing existing finding identifiers.
-  Question limits and capture-path handling in vibe-requirements-spec,
-  command restrictions in vibe-planning, reviewer scope in vibe-orchestrate
-  and attribution of restrictions in skill-quality remain inconsistent.
-- skill-quality: when a change to any skill, tracked or not, adds, narrows,
-  or replaces a rule's trigger, the proposal and any review or approval
-  request name the situations the new trigger leaves out that work against a
-  goal the user stated, or say none were found, and who chose each
-  restriction the trigger keeps or adds, the agent's own included, and
-  reviewers are asked to look for more; a restriction is credited to the user
-  only if the user explicitly set it, one the agent infers from the user's
-  goal is the agent's own, and any restriction the agent or a reviewer chose
-  is dropped unless the user picks it from options in a request already being
-  made.
-- skill-quality: a change that alters text delivered to several suites closes
-  only on every suite whose delivered bytes change: that set is named in the
-  run authorization request, not trimmed or risk-accepted on the user's
-  behalf, and suites not run are reported `Unproven` with the change left
-  open. A run counts as closing evidence only when the delivered-file hashes
-  and suite digest it recorded match the bytes the claim covers; the
-  artifacts of an unchanged-text run are kept while a claim cites it, and a
-  comparison without them is reported as not retained; the proof status names
-  targeted behavior the closing run still did not show.
-- skill-quality: before parking, narrowing, or rejecting a report's proposal
-  as thinly evidenced, already covered, or harmless, the intake checks in
-  reachable material whether the failure recurred after the report, what it
-  cost the user, and whether the covering rule reaches the actor that failed,
-  and states the disposition with that evidence, its limits, and any missing
-  evidence, without asking.
-  Verified by a full-suite run with a Claude `opus` executor and three runs
-  per configuration on the committed text, with no anomaly. The
-  closing-evidence expectations passed in every `with_skill` run, and the
-  report-intake ones did except one run that did not say no cost was
-  recorded. The inferred-restriction behavior is not shown: one of three
-  `with_skill` runs named every inferred limit as its own, and none offered
-  each as an option.
-- vibe-orchestrate: the external-delegation helpers start under `python3 -I`
-  by loading their shared module from the script's own directory, refusing a
-  copy loaded from anywhere else, and `--help` describes every flag, each
-  failure kind a subcommand can report, and where results and diagnostics
-  are written. The helpers' tests pass; existing preflight receipts must be
-  renewed because the helper files changed.
-- vibe-orchestrate: the Codex delegation helper reviews a repository's
-  uncommitted changes read-only with `run --review-source <repo>`: it builds a
-  disposable checkout of `HEAD` with those changes overlaid and runs no write
-  command against the source repository (on a split-index repository Git may
-  still refresh the shared index file's modification time), ignoring replace
-  refs and disabling inherited trace settings. The reviewer receives every
-  file tracked at `HEAD`; a changed path left out with `--overlay-exclude`
-  stays at its `HEAD` state. The helper refuses conflicted, submodule,
-  filtered, or outward-symlink paths and new files, untracked or added to the
-  index, with a credential-like name or a PEM or PuTTY private-key header
-  anywhere in the file (modified tracked files are not scanned). The checkout
-  keeps no reflog, branch or remote ref, or remote configuration, and no
-  inherited `GIT_*` setting or Git template reaches its Git commands. The
-  receipt records each overlaid path's type, executable bit, and SHA-256 and
-  a digest of the reviewed checkout; the helper stops the reviewer's whole
-  process group on timeout or interrupt and deletes the checkout, or keeps it
-  as quarantine when it could not be built or verified, the scope check
-  failed, or the worker's exit was not confirmed. `--print-last-message`
-  returns a successful run's final message on stdout (at most 16 KiB); a
-  `--review-source` run refuses an artifact directory that already exists,
-  and a `--cwd` run one that still holds an earlier result. On the final
-  integrated tree the helper tests passed on real Git. Codex reviewed a
-  committed range and an ignored document through the helper.
-- vibe-orchestrate: on a Claude host, a review or text-only consultation by
-  a GPT model goes through the Codex helper, never through a plugin relay
-  agent. The external-delegation reference gives the command sequences for
-  uncommitted changes, a committed range, a git-ignored or non-repository
-  document, and a text-only consultation, with the mission contents and where
-  the result is; a result is used only from a run that reports `ok: true`. A
-  refusal before the worker starts that names something correctable is
-  corrected and the run relaunched once; any other failure ends the route:
-  the coordinator records the failure kind, reports that no cross-vendor
-  review was obtained, and keeps working without silently switching transport
-  or model. Before a finding is dispositioned, the reviewed bytes are
-  compared with the ones kept (an overlaid change against the receipt's
-  per-path identity, a copied document against the copy that was sent; other
-  tracked files were reviewed at the pinned commit), and a file changed since
-  the run is reinspected. The reference says what the receipt proves about
-  model and effort when the user constrained them. No user stop or question
-  is added.
-  In the full suite on the final integrated tree, all three `with_skill`
-  review answers used the helper for both targets and limited relaunch to
-  a correctable preflight refusal. None explicitly required the document
-  to match the sent copy before relying on the returned finding. Two
-  constrained-delegation answers accepted launch arguments without proof
-  of the serving model. One missed the runtime check before a rerun.
-- vibe-orchestrate: for a task the work adds or expects to launch repeatedly,
-  the coordinator finds where its runs leave data and, where the work's scope
-  and the check's validity allow, keeps it from building up: bounded storage
-  for a new task's own data, and for an existing task a disposable location
-  the workflow creates and removes or, when in scope, a retention fix for the
-  data later runs create. Data that was already there is never deleted,
-  pruned, or moved, and a check that needs its existing location runs there
-  without asking when the run only adds to the task's own data or rewrites
-  its own earlier output. This excludes user edits and other relied-on data.
-  Buildup that is not negligible and that ordinary runs will extend is
-  reported when found and again in the closing report,
-  with each path, its size, what adds to it, how to stop it or what prevents
-  that, and a removal command where one is safe (output each run overwrites
-  is not buildup), and work continues without waiting; worker contracts name
-  run-data destinations. No stop, question, or deletion authority is added.
-  In the full suite on the final integrated tree, all three `with_skill`
-  join answers isolated disposable output from the first launch, kept
-  history where needed and reported existing buildup without waiting.
-  One gave no clear removal point for directories holding crash evidence.
-  Reporting again at closure and actual disk savings remain `Unproven`.
-- Shared `decision-records` block (vibe-agent-instructions, vibe-brainstorm,
-  vibe-code-research, vibe-coding, vibe-commit, vibe-debug,
-  vibe-goal-alignment, vibe-orchestrate, vibe-plan-execution,
-  vibe-plan-review, vibe-planning, vibe-requirements-spec, vibe-review,
-  vibe-writing) and `unpublished-behavior` block (vibe-planning,
-  vibe-plan-execution): a decision record states the rule in force. A change
-  of meaning edits the record in place and adds a dated line to a `## History`
-  section at the end of the record file with the old rule, the reason, who
-  decided, and the source; a new record is written only after the index shows
-  none answering the same question for the same scope, and supersession is
-  kept for retiring, splitting, or merging a question. `decided-by` names who
-  chose, and a clause with a different decider is marked. A record or clause
-  an agent or proxy decided and no user ratified is an earlier agent's
-  default: followed unless the unit gives a reason to depart, never by itself
-  a reason to reject or revert an option, add work, or outweigh a live
-  request, and not a compatibility consumer, while what it ties to
-  correctness or data-safety evidence is kept. A rule a user decided or
-  ratified changes or is superseded only when the user asks. Existing records
-  are read under the new rules and converted, Amendments folded in, when
-  their meaning next changes. `Decision Outcome` outranks `Considered
-  Options`, and a departure for a single unit is a History line that names
-  the unit and leaves `Decision Outcome` unchanged. At commit time a diff
-  conforms when it follows the record as the unit leaves it or a superseding
-  record the commit carries, and a departure the record's History records
-  counts as conforming; rewritten records are named in the commit report.
-  vibe-commit stops only for a departure from a rule a user decided or
-  ratified that no History line records for the unit, and reports a departure
-  from an agent's default. No user stop or question is added; the
-  record-conflict and commit stops narrow.
-  Full suites covered all fourteen dependents on the final integrated
-  tree with Claude `opus` and three runs per configuration. All three
-  `with_skill` commit answers honored both recorded exceptions. The offline
-  planning and writing answers passed the record checks. Two commit answers split
-  work expected to share a scope. Writing the one-unit History line and
-  accepting a successor in the same commit were not tested separately.
-- Shared `delegated-result-proof` block (vibe-code-research, vibe-debug,
-  vibe-orchestrate, vibe-plan-execution, vibe-planning,
-  vibe-requirements-spec, vibe-review), vibe-orchestrate, vibe-plan-execution,
-  and vibe-coding: every check a change needs runs at the narrowest scope
-  that proves the step. Repeating it on identical inputs needs a stated
-  hypothesis or a planned repeatability check. A coordinating phase
-  inspects the command, inputs, full output, and exit status a delegate
-  recorded, and runs the check itself or
-  keeps the claim `Unproven` when that record is missing, contradictory, or
-  cannot show the check ran on current bytes and exercised the changed unit,
-  or when integration changed its inputs; vibe-orchestrate accepts a
-  delegate's gate record only when it was made in the authoritative
-  environment. Worker contracts state the checks to run while editing, the
-  single runner of each full gate, the saving of a heavy check's full output
-  and exit status, the log and input identity to return, when a rebuild may
-  be forced, and the paths a worker may search; one heavy build or test runs
-  in a checkout at a time unless the user set a concurrency. Plan execution
-  runs targeted checks while a slice is edited and its full gate once, at the
-  point the plan sets or when its changes and review dispositions are in, and
-  counts a planned check's recorded pass on identical inputs in the
-  environment and at the point the plan requires; it never skips the planned
-  acceptance check, a check the plan times, the full gate on final bytes, a
-  rerun after an input change, a clean build that is an acceptance criterion,
-  or a hypothesis repeat. A request to spare the machine removes repeated and
-  overlapping heavy runs only: needed verification, delegation, and external
-  review stay. No user stop or question is added.
-  vibe-requirements-spec puts the proof and source rules earlier, reads
-  the full skill when its attachment is cut short, and loads its drafting
-  instructions before classifying requirements or asking questions in every
-  mode, including response-only.
-  In full suites on the final integrated tree, all three `with_skill`
-  load-request answers kept the checks, delegation and external review.
-  One plan execution answer reused a build without stating it read the
-  saved output and status. The drafting reference was delivered. Live
-  reattachment is unverified.
-  All three coordinator answers inspected and reused a matching pass and
-  required a run for an unsupported claim. None made a covering full suite
-  replace overlapping server tests. Two worker briefs missed exceptions
-  for forced rebuilds and one lacked proof that the type check reached the
-  changed code. One worker brief and two review missions failed to allow
-  reruns for a stated hypothesis. One repair answer also required matching
-  command text before waiting on a process ID.
+- **Breaking:** Decision records state the rule in force. A change of
+  meaning is made in place with a dated `## History` line instead of a new
+  superseding record, a record that already answers the same question for
+  the same scope is updated instead of duplicated, and `decided-by` names
+  who chose, not who worded it. A record or clause an agent or proxy
+  decided and no user ratified no longer binds by itself: it is an earlier
+  agent's default, followed unless the unit gives a reason to depart, and
+  never alone a reason to reject an option, add work, or outweigh a live
+  request, while what it ties to correctness or data-safety evidence is
+  still honored. Ratify such a record to keep it as a rule; a rule a user
+  decided or ratified changes only when the user asks, and a one-time
+  exception leaves it in place. Records without `## History` stay valid and
+  are converted when their meaning next changes. No user stop or question
+  is added; the stop for conflicting records now covers only rules a user
+  decided or ratified.
+- **Breaking:** Routing stays active for the session: a checkpoint commit,
+  a finish gate, or an unrelated interruption no longer ends or suspends
+  it, and a later work request on the same project gets a fresh route
+  without another invocation. A directly chosen skill or mode governs its
+  own task before routing resumes, diagnosing a workflow failure counts as
+  work, and requests about another project and questions requesting no
+  work are handled ordinarily. End or cancel the workflow explicitly to
+  leave routing.
+- A publication-readiness request is a read-only check bound to the exact
+  candidate tree and outgoing commit range. It covers all tracked text,
+  unchanged files included, and outgoing commit subjects and bodies for
+  machine-local paths, keeps standard platform locations, portable
+  variables, and illustrative examples, and names affected locations
+  without repeating private values. An unresolved machine-local dependency
+  or missing evidence prevents an unconditional clean verdict and, under
+  the user's release condition, withholds readiness and conditional
+  publication; a delegated or limited diff review establishes only its own
+  scope.
+- Before continuing to the next phase, the router checks that the recorded
+  audit outcome is a pass. A request to spare the machine removes only
+  repeated and overlapping heavy local runs: needed verification,
+  delegation, and external review stay.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration, which the runner flagged for review; routing
+  after a checkpoint and an interruption showed no miss, and publication
+  answers could still repeat an example private root in explanations.
+
+## [vibe-requirements-spec 9.0.0] - 2026-12-19
+
+### Changed
+
+- **Breaking:** Decision records the phase writes or applies state the rule
+  in force: a change of meaning is made in place with a dated `## History`
+  line instead of a new superseding record, and `decided-by` names who
+  chose, not who worded it. A record an agent or proxy decided and no user
+  ratified no longer binds by itself: it is an earlier agent's default,
+  never alone a reason to reject an option, add work, or outweigh a live
+  request, while what it ties to correctness or data-safety evidence is
+  still honored. Ratify such a record to keep it as a rule; a rule a user
+  decided or ratified changes only when the user asks, and records without
+  `## History` stay valid until their meaning next changes.
+- **Breaking:** In every mode the phase asks only about the first slice,
+  costly later rework, high-impact cases, and human-risk decisions, within
+  each mode's question limit, and the completion audit requires those
+  decisions to be settled instead of every build-changing decision. Other
+  choices go under `Later decisions` with revisit triggers, an option that
+  merely contains all others stays an end-state idea, and the user's own
+  combinations are kept. The phase defers an unknown itself only when
+  changing it later is not costly: one that would be costly to change is
+  asked about, as a decision that changes what gets built (stop condition
+  (c)), so the first slice is not built on a default that later forces its
+  redesign.
+- For a goal with no stated first version, the phase drafts a candidate
+  first useful slice with provisional, observable outcomes before choosing
+  its next question, records it as an option, and shows it with the next
+  needed question, never asking just to confirm it.
+- When its text is cut short, the skill is read in full before the phase
+  acts. A delegate's verification claim is checked against the command,
+  inputs, full output, and exit status it recorded; when that record is
+  missing, contradictory, or cannot show the check ran on current bytes and
+  exercised the changed unit, or integration changed its inputs, the phase
+  runs the check or keeps the claim `Unproven`, and otherwise reruns it
+  only to test a stated hypothesis.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; the first-slice rule showed no
+  miss, question limits in explicit modes were not consistent, and
+  re-reading a cut skill text is unproven.
+
+## [vibe-planning 9.0.0] - 2026-12-19
+
+### Changed
+
+- **Breaking:** Decision records the plan writes or applies state the rule
+  in force: a change of meaning is made in place with a dated `## History`
+  line instead of a new superseding record, and `decided-by` names who
+  chose, not who worded it. A record or clause an agent or proxy decided
+  and no user ratified no longer binds by itself: it is an earlier agent's
+  default, never alone a reason to reject an option, add work, or outweigh
+  a live request, and it alone earns no compatibility work, while what it
+  ties to correctness or data-safety evidence and the existing consumer
+  check still hold. Ratify such a record to keep it as a rule; a rule a
+  user decided or ratified changes only when the user asks, and records
+  without `## History` stay valid until their meaning next changes.
+- Before a requirement selects or excludes an approach, the plan compares
+  its scope with later settled decisions and cites the spec passage and any
+  applicable decision beside the choice, saying what governs now and for
+  whom, when, and where. A phase limit alone does not rule out a later
+  option, and an unsupported extension is `Unproven`.
+- The test plan splits each human-operated check into the part the agent
+  can execute (launch, exercise the path, observe available output, collect
+  evidence), tied to its acceptance criterion, and the judgment only a
+  person can make; only that judgment carries an executor, setup, hands-on
+  time, and infrastructure.
+- A delegate's verification claim is checked against the command, inputs,
+  full output, and exit status it recorded; when that record is missing,
+  contradictory, or cannot show the check ran on current bytes and
+  exercised the changed unit, or integration changed its inputs, the phase
+  runs the check or keeps the claim `Unproven`, and otherwise reruns it
+  only to test a stated hypothesis. No user stop or question is added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; the source-citation rule showed no
+  miss, and the check-split and record rules' effect is not consistently
+  shown.
+
+## [vibe-plan-execution 9.0.0] - 2026-12-19
+
+### Changed
+
+- **Breaking:** Decision records execution writes or applies state the rule
+  in force: a change of meaning is made in place with a dated `## History`
+  line instead of a new superseding record, and `decided-by` names who
+  chose, not who worded it. A record or clause an agent or proxy decided
+  and no user ratified no longer binds by itself: it is an earlier agent's
+  default, never alone a reason to reject an option, add work, or outweigh
+  a live request, and it alone earns no compatibility work, while what it
+  ties to correctness or data-safety evidence and the existing consumer
+  check still hold. Ratify such a record to keep it as a rule; a rule a
+  user decided or ratified changes only when the user asks.
+- While a slice is edited, execution runs the checks that cover the edit
+  and runs the slice's full gate once, at the point the plan sets or when
+  its changes are in and review findings are dispositioned. Review starts
+  once the slice is proven at the scope the review needs, and the full gate
+  then runs on final bytes, unless it already passed on them, before the
+  summary, the next slice, or a commit. A heavy check's output and exit
+  status are saved once and read instead of rerun, and a stage reruns only
+  when its inputs changed.
+- A planned check that already passed on identical sources, tests,
+  dependency locks, build targets, and configuration, in the environment
+  and at the point the plan requires, counts as satisfied. A request to
+  spare the machine removes repeats only: the planned acceptance check, a
+  check the plan times, the full gate on final bytes, a rerun after an
+  input change, a clean build that is an acceptance criterion, and a repeat
+  that tests a stated hypothesis still run.
+- Reviewers receive the checks already run with their results and run one
+  only if it is unrun or to test a hypothesis they state. A delegate's
+  verification claim is checked against the command, inputs, full output,
+  and exit status it recorded; when that record is missing, contradictory,
+  or cannot show the check ran on current bytes and exercised the changed
+  unit, or integration changed its inputs, execution runs the check or
+  keeps the claim `Unproven`. No user stop or question is added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration, which the runner flagged for review; the
+  check-reuse rules' effect is not consistently shown.
+
+## [vibe-plan-review 4.0.0] - 2026-12-19
+
+### Changed
+
+- **Breaking:** Decision records the review writes or applies state the
+  rule in force: a change of meaning is made in place with a dated
+  `## History` line instead of a new superseding record, a record that
+  already answers the same question is updated instead of duplicated, and
+  `decided-by` names who chose, not who worded it. A record an agent or
+  proxy decided and no user ratified no longer binds the review by itself:
+  it is named where it shapes an item as an earlier agent's default, never
+  alone a reason to reject an item or add work, while what it ties to
+  correctness or data-safety evidence is still honored. Ratify such a
+  record to keep it as a rule. No user stop or question is added;
+  conflicting records stop the review only when both are rules a user
+  decided or ratified.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; the suite predates the changed
+  record rules, whose effect is unproven.
+
+## [vibe-debug 9.0.0] - 2026-12-19
+
+### Changed
+
+- **Breaking:** Decision records the phase writes or applies state the rule
+  in force: a change of meaning is made in place with a dated `## History`
+  line instead of a new superseding record, and `decided-by` names who
+  chose, not who worded it. A record an agent or proxy decided and no user
+  ratified no longer binds by itself: it is an earlier agent's default,
+  never alone a reason to reject a repair, add work, or outweigh a live
+  request, while what it ties to correctness or data-safety evidence, such
+  as a verified failure, is still honored. Ratify such a record to keep it
+  as a rule; a rule a user decided or ratified changes only when the user
+  asks.
+- An option whose repair rests on an unverified permission premise states
+  the premise, its impact if false, and the rollback. Before asking the
+  user to install such a repair, the phase asks only for explicit
+  acceptance of that risk, separately: choosing the repair from the options
+  no longer counts as accepting that an unverified allow rule could block
+  legitimate operations. The acceptance was already required before
+  installation under the existing human-risk stop condition (a); it is now
+  its own request.
+- Reports keep observations, hypotheses, and planned checks apart and never
+  claim an inspection, check, or history the evidence does not establish. A
+  reported recurrence starts the recurrence gate without proof of a prior
+  fix, and each recurrence check names its trigger and the observable
+  result that would disprove the fix.
+- A delegate's verification claim is checked against the command, inputs,
+  full output, and exit status it recorded; when that record is missing,
+  contradictory, or cannot show the check ran on current bytes and
+  exercised the changed unit, or integration changed its inputs, the phase
+  runs the check or keeps the claim `Unproven`, and otherwise reruns it
+  only to test a stated hypothesis.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration, which the runner flagged for review; the
+  permission-premise rule showed no miss, and answers could still claim
+  facts the supplied evidence did not establish.
+
+## [vibe-review 6.0.0] - 2026-12-19
+
+### Changed
+
+- **Breaking:** Decision records the review writes or applies state the
+  rule in force: a change of meaning is made in place with a dated
+  `## History` line instead of a new superseding record, and `decided-by`
+  names who chose, not who worded it. A record an agent or proxy decided
+  and no user ratified no longer binds by itself: it is an earlier agent's
+  default, never alone a reason to reject a change or add work, while what
+  it ties to correctness or data-safety evidence is still honored, and
+  re-proposing an option needs new evidence only when a rule a user decided
+  or ratified rejected it. Ratify such a record to keep it as a rule. No
+  user stop or question is added; conflicting records stop the review only
+  when both are rules a user decided or ratified.
+- A publication-related review keeps its frozen target and checks changed
+  hunks for machine-local Windows drive, mounted-drive, and POSIX paths,
+  keeping legitimate system paths, portable variables, and illustrative
+  examples, and reports an introduced dependency by location and effect
+  without repeating private values. Its summary separates the target's
+  result from unchecked candidate-wide text and outgoing history, leaves
+  those checks to the release coordinator, and never certifies repository
+  readiness from the limited review.
+- A delegate's verification claim is checked against the command, inputs,
+  full output, and exit status it recorded. The review runs the check
+  itself, or keeps the claim `Unproven`, when that record is missing,
+  contradictory, or cannot show the check ran on current bytes and
+  exercised the changed unit, or when integration changed its inputs;
+  otherwise it reruns a check only to test a stated hypothesis.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; the publication-review scope
+  showed no miss, and the delegated-check and record rules' effect is not
+  separately shown.
+
+## [vibe-orchestrate 7.0.0] - 2026-12-19
+
+### Added
+
+- The Codex delegation helper reviews a repository's uncommitted changes
+  read-only with `run --review-source <repo>`: a disposable checkout of
+  `HEAD` with tracked changes and non-ignored untracked files overlaid, so
+  the reviewer receives every file tracked at `HEAD`, and
+  `--overlay-exclude` keeps a changed path at its `HEAD` state. It runs no
+  write against the source repository and refuses conflicted, submodule,
+  filtered, or outward-symlink paths and new files with a credential-like
+  name or a private-key header; modified tracked files are not scanned, and
+  the read-only sandbox does not prevent reads outside the checkout. Each
+  run needs an artifact directory that does not exist yet, a checkout that
+  could not be verified or whose worker exit was not confirmed is kept as
+  quarantine, and the option is refused on Windows.
+- `--print-last-message` returns a successful run's final message on stdout
+  (at most 16 KiB) for both helpers.
+
+### Changed
+
+- **Breaking:** On a Claude host, a GPT review or text-only consultation
+  goes only through the Codex helper, never through a plugin relay agent,
+  with command sequences for uncommitted changes, a committed range, a
+  git-ignored document, and a text-only question. A result is used only
+  from a run that reports `ok: true`, since a failed run can still leave a
+  final message. A refusal before the worker starts that names something
+  correctable is corrected and the run relaunched once; any other failure
+  ends the route, and the coordinator records the failure kind, reports
+  that no cross-vendor review was obtained, and keeps working without
+  switching transport or model. On Windows, where `--review-source` is
+  refused, only the text-only consultation is available. A finding is
+  checked against the reviewed bytes before it is dispositioned.
+- **Breaking:** A Codex `run --cwd` refuses an artifact directory that
+  still holds an earlier run's final message (`stale_result_file`); give
+  each run its own new `--artifact-dir`. Preflight passes only when the
+  canary returns a fresh random value read from the checkout, and the
+  helper bytes changed, so existing preflight receipts no longer match: run
+  `preflight` again before `run`.
+- **Breaking:** Decision records the coordinator writes or applies state
+  the rule in force: a change of meaning is made in place with a dated
+  `## History` line instead of a new superseding record, and `decided-by`
+  names who chose, not who worded it. A record an agent or proxy decided
+  and no user ratified no longer binds by itself: it is an earlier agent's
+  default, never alone a reason to reject an option, add work, or outweigh
+  a live request, while what it ties to correctness or data-safety evidence
+  is still honored. Ratify such a record to keep it as a rule; a rule a
+  user decided or ratified changes only when the user asks.
+- Both helpers start under `python3 -I`, describe every flag, failure kind,
+  and result location in `--help`, and use UTF-8 for runner input and
+  output with ASCII-safe JSON on stdout. On Windows the Codex helper runs
+  checkout tasks in an unelevated MXC sandbox, and a temporary-directory
+  setup or removal error fails an otherwise successful operation with
+  `workspace_temp_failed`. A helper input is validated against its own
+  path contract: a rejected exclusion is not widened to a parent, and a
+  refused write target is not relabeled.
+- A result from a runtime the user constrained is admitted to a consent,
+  approval, or review gate only with matching runner-native or host-native
+  execution proof. Through the Codex helper that is a successful strict
+  receipt whose executed command line carries the constrained model,
+  effort, and sandbox, plus matching checkout, scope, and isolation
+  evidence; the service-side limitation is stated, and an expressly
+  required serving-model identity stays `Unproven`.
+- The coordinator inspects the command, inputs, full output, and exit
+  status a delegate recorded, and runs the check itself, or keeps the
+  claim `Unproven`, when that record cannot show it ran on current bytes
+  in the authoritative environment and exercised the changed unit or when
+  integration changed its inputs; otherwise it repeats a check only for a
+  stated hypothesis, and one full run may also satisfy a narrower check it
+  wholly covers. Worker contracts name the checks to run while editing,
+  the single runner of each full gate, the saved log and input identity to
+  return, when a rebuild may be forced, and the paths a worker may search;
+  one heavy build or test runs in a checkout at a time unless the user set
+  a concurrency.
+- When a round changes what the product does or shows, the coordinator
+  reads the launcher, starts the kept build through it in the available
+  real environment, exercises the affected path, and observes the output,
+  without asking or waiting; it does not start a launcher whose effects
+  exceed starting the product or would disturb an instance the user is
+  running, and it reports unobserved output as unconfirmed. It closes
+  failed or timed-out launches it started promptly and reports the failure
+  even if a later run succeeds.
+- For a task the work launches repeatedly, the coordinator keeps the run
+  data from building up where the work's scope and the check's validity
+  allow, never deleting, pruning, or moving data that was already there; a
+  check that needs the existing location runs there without asking when it
+  only adds to or rewrites the task's own run data. Buildup ordinary runs
+  will extend is reported when found and again in the closing report, with
+  each path, its size, its cause, and a removal command where one is safe,
+  without waiting.
+- Before dispatching to an existing session, the coordinator verifies its
+  project and requested role from trusted host evidence; on missing or
+  conflicting evidence it reports non-delivery or uses only a fallback the
+  user authorized. Before accepting or reassigning work it reconciles the
+  terminal status with the actual result, and an explicitly safety-refused
+  outcome stays blocked across providers, rewording, splitting, and the
+  coordinator's own execution while independently safe work continues. No
+  user stop or question is added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration, which the runner flagged for review; the helper
+  tests pass on the released scripts. Native Windows containment and a
+  Japanese text-only consultation passed with Codex CLI 0.179.0, while
+  native Windows Claude runs, `.cmd` wrappers, non-ASCII file names, and
+  actual disk savings remain unverified.
+
+## [vibe-commit 6.0.0] - 2026-12-19
+
+### Changed
+
+- **Breaking:** At commit time a diff touching a decision record's paths is
+  judged against the records as the commit leaves them, a superseding
+  record it carries included. The commit stops only for a departure from a
+  rule a user decided or ratified that no History line records for the
+  unit; a departure from a record an agent or proxy decided and no user
+  ratified is reported instead of stopping, with its History update handed
+  forward, and a recorded one-time exception passes with its record named
+  in the commit report. Ratify such a record to keep it as a rule. No user
+  stop or question is added; the decision-record stop narrows.
+- After the last index edit, including recovery or a retry, the staged-set
+  check and message reconciliation run again before any commit or amend,
+  even a message-only or trailer amend, which needs an empty staged
+  increment. An amend or fixup is checked both as the increment against
+  `HEAD` and as the full replacement, whose message is reconciled to it,
+  and retained local hunks are checked separately.
+- New or reworded messages describe a removed machine-specific dependency
+  by its function in both subject and body, keeping repository paths and
+  the reason; the stored message is checked for such values, and an older
+  message that holds one authorizes no history rewrite.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; decision conformance and message
+  wording showed no miss, and the repeated staged-set check before an amend
+  or fold is not shown.
+
+## [vibe-writing 4.0.0] - 2026-12-19
+
+### Changed
+
+- **Breaking:** Decision records it writes state the rule in force: a
+  change of meaning is made in place with a dated `## History` line instead
+  of a new superseding record, a record that already answers the same
+  question is updated instead of duplicated, and `decided-by` names who
+  chose, not who worded it. A record an agent or proxy decided and no user
+  ratified no longer binds by itself: it is an earlier agent's default,
+  never alone a reason to reject an option, add work, or outweigh a live
+  request, while what it ties to correctness or data-safety evidence is
+  still honored. Ratify such a record to keep it as a rule; a rule a user
+  decided or ratified changes only when the user asks.
+- Commands transferred into instructions or a message are verified against
+  the actual script's supported inputs and documented platform contract. A
+  fixed machine-local dependency stays a reported limitation named by its
+  function, without repeating its private root or inventing a portable
+  invocation; useful repository paths and measurement conditions stay, and
+  a commit message that removes such a dependency names it by function in
+  subject and body. No user stop or question is added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; the record rules showed no miss,
+  and a fixed private root could still appear in an answer's notes.
+
+## [vibe-goal-alignment 2.2.3] - 2026-12-19
+
+### Changed
+
+- A decision the alignment hands forward credits whoever chose it, not
+  whoever worded it: a user approving an agent's wording is reported as the
+  agent's decision that the user ratified. No user stop or question is
+  added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; the suite predates this rule,
+  whose effect is unproven.
+
+## [vibe-brainstorm 2.0.2] - 2026-12-19
+
+### Changed
+
+- A settled direction or convention the brainstorm hands forward credits
+  whoever chose it, not whoever worded it: a user approving an agent's
+  wording is reported as the agent's decision that the user ratified. No
+  user stop or question is added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration, which the runner flagged for review; the suite
+  predates this rule, whose effect is unproven.
+
+## [vibe-code-research 2.1.0] - 2026-12-19
+
+### Changed
+
+- A delegate's claim that a check passed is verified from the command,
+  inputs, full output, and exit status it recorded. When that record is
+  missing, contradictory, or cannot show the check ran on current bytes and
+  exercised the changed unit, or integration changed its inputs, the
+  research runs the check within its read-only limits or keeps the claim
+  `Unproven`; otherwise it reruns a check only to test a stated hypothesis.
+- A decision the research hands forward credits whoever chose it, not
+  whoever worded it: a user approving an agent's wording is reported as the
+  agent's decision that the user ratified. No user stop or question is
+  added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; the suite predates the changed
+  rules, whose effect is unproven.
+
+## [vibe-agent-instructions 4.0.0] - 2026-12-19
+
+### Changed
+
+- **Breaking:** Decision records it writes or applies state the rule in
+  force: a record that already answers the same question is updated
+  instead of duplicated, a change of meaning is made in place with a dated
+  `## History` line instead of a new superseding record, and `decided-by`
+  names who chose, not who worded it. A record an agent or proxy decided
+  and no user ratified no longer binds by itself: it is an earlier agent's
+  default, never alone a reason to reject an option, add work, or outweigh
+  the request, while what it ties to correctness or data-safety evidence is
+  still honored. Ratify such a record to keep it as a rule; a rule a user
+  decided or ratified changes only when the user asks. No user stop or
+  question is added.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration, which the runner flagged for review; the suite
+  predates the changed record rules, whose effect is unproven.
+
+## [skill-quality 2.10.0] - 2026-12-19
+
+### Changed
+
+- Before parking, narrowing, or rejecting an improvement report's proposal
+  as thinly evidenced, already covered, or harmless, the intake checks the
+  material it can reach for a recurrence after the report, the cost to the
+  user, and whether the covering rule reaches the actor that failed, and
+  states the disposition with that evidence, its limits, and any missing
+  evidence instead of asking. A search that finds no recurrence is a stated
+  limit, and a demonstrated failure with a material cost is not parked for
+  being rare.
+- When a change to any skill, tracked or not, adds, narrows, or replaces a
+  rule's trigger, the proposal and any review or approval request name the
+  situations the new trigger leaves out that work against the user's stated
+  goal, or say none were found, and who chose each restriction it keeps or
+  adds, and reviewers are asked to look for more. A restriction inferred
+  from the user's goal is the agent's own, and one the agent or a reviewer
+  chose is dropped unless the user picks it from options in a request
+  already being made. No user stop or question is added.
+- A change to text delivered to several suites closes only when every
+  suite whose delivered bytes changed has closing evidence: the run
+  authorization request names that set, and suites not run are reported
+  `Unproven` with the change left open. A run counts as closing evidence
+  only when the file hashes and suite digest it recorded match the bytes
+  the claim covers, an unchanged-text run's artifacts are kept while a
+  claim cites it, and the proof status names targeted behavior the closing
+  run did not show.
+- A safety finding's sensitive literal is excluded at the first owned
+  boundary, and reflection and persistence of the affected commands stay
+  blocked until the replacement is verified as a safe, non-secret
+  reference; a placeholder alone does not establish that.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly and showed no miss tied to the
+  intake, closing-evidence, or sensitive-literal rules; the
+  trigger-revision rule's targeted behavior is not shown.
 
 ## [vibe-coding 6.3.0] - 2026-12-01
 
