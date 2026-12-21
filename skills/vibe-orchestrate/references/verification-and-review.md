@@ -8,7 +8,8 @@ Result Proof in `SKILL.md`: a worker claim needs coordinator-held evidence.
 Capture pre-round staged/unstaged/untracked state, gate results and raw output,
 named tests or contract sentinels, real-data/corpus behavior, and protected
 binary/generated artifact hashes or decoded summaries where relevant.
-Compare post-round bytes with that baseline and the worker's file report.
+Compare post-round bytes with the baseline and worker report. Review status,
+the full diff and new files against the contract.
 
 Before authorizing commands, inspect effects and output paths. Compile/test
 permission does not authorize an implicit deploy, installation, service restart,
@@ -54,12 +55,14 @@ Verify in the authoritative environment:
   on those inputs from the authoritative environment. Apply Delegated Result
   Proof to delegated records. After integration, rerun the stages whose inputs
   changed. With verified passes on unchanged inputs, repeat only for a stated
-  hypothesis or a planned repeatability check.
+  hypothesis or a planned repeatability check. In the report, cite each
+  attempt and its result once. State which gates carry over or need a new
+  run after integration.
 - Let one full run also satisfy a narrower check when it covers the entire
   check with the same inputs, pass criteria and authoritative environment at
-  a time that satisfies both requirements. Keep checks with distinct settings,
-  required timing or purpose. Build artifacts only when artifact proof is
-  part of acceptance. Record skips and their impact.
+  a time that satisfies both requirements. Skip the covered rerun. Keep checks
+  with distinct settings, required timing or purpose. Build artifacts only
+  when artifact proof is part of acceptance. Record skips and their impact.
 - Reconcile test discovery/registration. With stable harness counts, require
   `observed = baseline + expected_delta`; an unchanged total does not prove a
   new test ran. Without stable counts use named inclusion evidence, not invented
@@ -79,11 +82,16 @@ Verify in the authoritative environment:
 
 ## Review Mission Check Limits
 
-A review mission lists the checks the coordinator has verified on the tree
-state under review, with their results, and lets the reviewer, within the
-mission's effect limits, run a test, build, or gate only for a named check
+List the checks the coordinator verified on the tree state under review
+and their results. Reuse them in the user report only for unchanged gate
+inputs, coverage and environment. Cite them by name elsewhere and keep each
+independent mission complete for its recipient. Within the mission's effect
+limits the reviewer may run a test, build, or gate only for a named check
 without a verified result or to test a concrete hypothesis it states, such
-as a suspected defect, a flake, or a gap in that evidence.
+as a suspected defect, a flake, or a gap in that evidence. Describe both
+allowances in the brief. If one tool is unavailable, preserve independent
+checks within the granted effects. Never bypass a refusal or denial by
+changing tools or routes.
 
 ## Worker Output Relay Boundary
 

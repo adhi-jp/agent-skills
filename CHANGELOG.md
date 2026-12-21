@@ -82,6 +82,9 @@ use `[Repository] - YYYY-MM-DD`.
 - `vibe-requirements-spec` refers to saved spec sections for full requirements
   and decision details, keeping blockers, provisional first-slice examples,
   mode-specific questions, and finish evidence in its summary and handoff.
+- `vibe-orchestrate` reuses matching verification evidence in reviewer briefs
+  and reports. It checks changes against the contract and initial state, keeps
+  worker contracts self-contained and verifies changed inputs afresh.
 
 ## [minecraft-modding-workbench 3.0.0] - 2026-12-19
 

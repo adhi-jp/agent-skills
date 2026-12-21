@@ -9,6 +9,8 @@ For substantial decomposition and writer isolation, first apply
 Fill only applicable fields, keeping the mandatory boundaries and core report.
 Quote short normative clauses; bind longer sources by path, section, digest,
 binding force, and read/ignore boundaries. Worker paraphrase is not authority.
+After presenting the complete contract, refer to its clauses in surrounding
+prose and add the material decisions or coordinator actions needed outside it.
 Use stable item IDs when practical, and have the contract forbid them and
 other unit, round, or finding IDs in code, comments, and test or fixture
 names. If a changed-line budget applies, define

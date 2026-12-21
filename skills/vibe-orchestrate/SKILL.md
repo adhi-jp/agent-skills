@@ -268,13 +268,13 @@ writes in, and keep it there after a delegate's hand-back, a notification-woken
 turn, or compaction; contracts, worker reports, commit messages, and other
 artifacts in another language do not change it.
 
-Report delegated units, the coordinator-observed changed files, verification
+Report delegated units, coordinator-observed changed files, verification
 commands and results, material finding dispositions, direct interventions,
-record IDs/paths, disposable roots removed or retained (each retained one with
-its size and the consumer or reason that keeps it), paths left for the user's
-deletion decision with their sizes, and remaining blockers or unverified scope.
-Bound each proof claim by its actual paths, targets, environment, fixtures, and
-modes; distinguish worker self-report from coordinator verification.
+record IDs/paths, disposable roots removed or retained with size and consumer or
+reason for each retained root, paths for the user's deletion decision with sizes,
+and blockers or unverified scope. Bind proof to actual paths, targets,
+environment, fixtures and modes. Distinguish worker claims from coordinator
+verification. Report each result once. Keep distinct attempts separate.
 
 For measured workers, also report instrument immutability, subject blockers,
 uniform disclosed corrections, and replay evidence with attempt, terminal,
