@@ -141,12 +141,30 @@ load-bearing claims even in responses that edit nothing.
    required result from the known-bad baseline: record the baseline first, and
    if it already passes, stop and correct the proof strategy through the Plan
    Validity Gate. A green broad suite does not complete a slice whose planned
-   acceptance check is missing or unrun. For a planned runtime acceptance
+   acceptance check is missing or unrun. For each planned runtime acceptance
    check, prefer a form already verified to test the same criterion without
    taking focus, injecting input, or capturing beyond the app under test, such
-   as a headless run. Otherwise run it as planned, without asking or deferring
-   solely because of those effects; existing consent and scope boundaries still
-   apply. A check only the user can run costs them a run each time. Before
+   as a headless run. Otherwise run as planned, without asking or deferring
+   solely because of those effects. Existing consent and scope limits apply.
+   Before interactive checks, prepare inputs, expected observations and
+   fallback diagnostics offline where possible. Diagnostics cannot replace
+   the required observation. Inspect the launcher for effects beyond startup
+   and preserve the user's running instances. Give brief notice before taking
+   focus, injecting or intercepting input, or capturing beyond the app.
+   Batch compatible checks in one launch, including
+   non-interfering checks that can share it without added interference. Collect
+   a distinct result per check, preserve required order and timing, and keep
+   cold starts, changed builds, and incompatible states separate.
+   For a cold start, verify that the intended build started fresh.
+   Activating a running copy leaves that check unconfirmed.
+   Close your test resources when no longer needed and promptly after a
+   failure or timeout. Keep resources requested for handoff or that others may now
+   use or have changed. Respect existing consent limits on restoration.
+   Report failures even after recovery. Diagnose before retrying.
+   Honor a pause immediately, release interfering controls you hold, and
+   continue independent authorized work. Resume affected checks under existing
+   consent when the user resumes them or their stated condition is met.
+   A check only the user can run costs them a run each time. Before
    asking for one, or telling the user something is ready to run, start what
    you can of it through the user's own launcher in the non-interfering form
    above, without asking or waiting, and observe that it started; when reading

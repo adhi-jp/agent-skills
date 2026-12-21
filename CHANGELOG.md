@@ -28,6 +28,12 @@ use `[Repository] - YYYY-MM-DD`.
   or a named part through the review workflow, including on a clean checkout.
   Review-only requests retain read-only authority, and requested repairs must
   pass the existing per-finding and batch cascade checks before edits.
+- `vibe-plan-execution` prepares interactive acceptance checks before launch,
+  gives notice of material desktop effects, and batches compatible checks
+  with separate evidence for each. Verified non-interfering checks remain
+  preferred, with no routine approval for planned runtime effects. Failed
+  launches are reported and their resources closed within ownership and
+  restoration limits, while necessary retries and user pauses are respected.
 
 ## [minecraft-modding-workbench 3.0.0] - 2026-12-19
 

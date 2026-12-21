@@ -39,7 +39,7 @@ how an existing feature works.
 | [`vibe-code-research`](skills/vibe-code-research/SKILL.md) | Locate, trace, or assess existing code in read-only mode. |
 | [`vibe-planning`](skills/vibe-planning/SKILL.md) | Create or revise an implementation plan, citing applicable requirements and later decisions at each choice and separating runnable acceptance checks from human judgment. |
 | [`vibe-plan-review`](skills/vibe-plan-review/SKILL.md) | Walk through a saved implementation plan one item at a time before coding. |
-| [`vibe-plan-execution`](skills/vibe-plan-execution/SKILL.md) | Implement an existing plan, specification, acceptance criteria, or task list. |
+| [`vibe-plan-execution`](skills/vibe-plan-execution/SKILL.md) | Implement an existing plan, specification, acceptance criteria, or task list, and verify it with prepared, compatible runtime checks when needed. |
 | [`vibe-debug`](skills/vibe-debug/SKILL.md) | Diagnose and repair bugs or runtime mismatches, test recurrence against specific observations, and disclose unverified permission risks and rollback before asking for installation. |
 | [`vibe-review`](skills/vibe-review/SKILL.md) | Review the current Git-backed implementation or a named part, as well as working-tree, branch, base-ref, and document diffs. Bind findings to the reviewed inputs and verify consumed artifacts and measured repair benefits when relevant. Report the limits of reviewed scope, including publication-related reviews. |
 | [`vibe-writing`](skills/vibe-writing/SKILL.md) | Draft or revise development documentation, changelogs, PR descriptions, or UI copy. Preserve verified portable commands and measurement conditions. |
