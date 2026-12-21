@@ -66,9 +66,11 @@ only the repo-relative path in plain inline code.
    history and approval, completion, readiness, and handoff state. Record
    resolved durable product constraints or non-goals under `Durable Records`
    and cite their ids without restating the rationale.
-8. **Summarize and stop.** Keep capture paths internal. Give the spec path,
-   blockers, required local checks, unknowns and exact action the user must take
-   for a blocker or question. Otherwise name the next phase.
+8. **Summarize and stop.** Show only the logical spec path, never a
+   capture or sandbox copy, even in a closing note. After saving, refer to
+   the spec for detail. Keep the current question and slice visible. Give
+   blockers, required local checks, unknowns and the exact action for a
+   blocker or question. Otherwise name the next phase.
    Defer requested code, tests, docs, commits and releases explicitly.
 
 Use the [spec template](references/drafting.md#spec-template) and

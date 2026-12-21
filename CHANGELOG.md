@@ -79,6 +79,9 @@ use `[Repository] - YYYY-MM-DD`.
 - `vibe-debug` refers to compact debug ledger rows in its diagnosis and repair
   report, retaining required evidence, controls, exact retests, and complete
   permission decisions. It reuses applicable checks on the repaired code.
+- `vibe-requirements-spec` refers to saved spec sections for full requirements
+  and decision details, keeping blockers, provisional first-slice examples,
+  mode-specific questions, and finish evidence in its summary and handoff.
 
 ## [minecraft-modding-workbench 3.0.0] - 2026-12-19
 

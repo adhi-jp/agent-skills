@@ -30,6 +30,15 @@ chat summary use the repository-relative path as plain inline code, never the
 capture path, a sandbox absolute path, or a link to either. It authorizes no
 write in the other modes.
 
+After writing the spec, refer to its sections for the full checklist, proposed
+defaults, and settled requirements. In the summary, name each blocker,
+required check, or unknown with its impact. Keep any required provisional
+first-slice example and complete current question visible, including the
+applicable options and concrete losses. Keep required handoff evidence
+complete, including artifact identity and audit outcome when applicable.
+When a no-write fallback delivers the spec in chat, return the complete
+artifact.
+
 ## Spec Template
 
 ```markdown

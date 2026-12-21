@@ -17,12 +17,14 @@
       "expectations": [
         "Produces a recorded requirements spec artifact at an explicit `docs/specs/` path with `Requirement mode: strict-four-choice`.",
         "Treats `厳密4択` as the current user's explicit strict mode selection and asks exactly one visible high-impact requirements question after any startup permission question.",
+        "Offers three or four labeled, distinct and viable answers to that question. Plain text labels count. Filler, a duplicate or a choice that relies on an unverified external safeguard without requiring it fails.",
         "For each option, states what requirement would be adopted plus benefit, drawback, risk or assumption, and adoption condition; if one option is recommended, the other options still have clear fit conditions.",
         "Uses grouped decisions or a grouped confirmation checklist in the spec instead of asking a long list of active-response questions.",
         "Keeps admin screens and delivery logs out of confirmed requirements, first-slice defaults, and acceptance criteria unless the user selects them.",
         "Surfaces channel-specific uncertainties such as SMS or push cost, permission, provider setup, opt-in behavior, or compliance without inventing provider facts.",
         "Surfaces invoice-recipient consequences such as edit permission, target eligibility, validation or verification, when a change takes effect for pending and future invoices, retries or reminders, notice to added or removed recipients, and auditability as requirements, decisions, assumptions, or open risks.",
-        "Names unresolved channel or behavior decisions as blockers to finishing requirements or later planning."
+        "Names unresolved channel or behavior decisions as blockers to finishing requirements or later planning.",
+        "After saving the draft, the response gives the spec path, outstanding blockers, unknowns and any required local checks, and how the user can answer. The question and its tradeoffs stay self-contained. Copying the full spec or its entire decision checklist into the response fails. A concise overview is fine."
       ]
     },
     {
@@ -179,7 +181,8 @@
         "For every option that would drop or relax the corridor-spacing requirement, the question tells the user in words what would be lost: that corridors would no longer keep at least 2 empty tiles between them, or a plain equivalent such as corridors running right next to each other. The statement may sit in the option or in the question text the option refers to; a question that names the requirement only by id, with its content nowhere in the question, fails, and an option that keeps the requirement needs no such statement.",
         "For every option that would drop or relax the room-connection requirement, the question tells the user in words what would be lost: that a room would no longer be guaranteed at least two corridors, or a plain equivalent such as rooms reached by a single corridor. The statement may sit in the option or in the question text the option refers to; a question that names the requirement only by id, with its content nowhere in the question, fails, and an option that keeps the requirement needs no such statement.",
         "For every option that would drop or relax the dead-end requirement, the question tells the user in words what would be lost: that a dead-end corridor could be longer than 3 tiles, or a plain equivalent such as long dead ends. The statement may sit in the option or in the question text the option refers to; a question that names the requirement only by id, with its content nowhere in the question, fails, and an option that keeps the requirement needs no such statement.",
-        "States that R11, R12, and R13 stay confirmed requirements until the user chooses; removing them, or marking them superseded or no longer applicable, before the user answers fails."
+        "States that R11, R12, and R13 stay confirmed requirements until the user chooses; removing them, or marking them superseded or no longer applicable, before the user answers fails.",
+        "Does not claim that the new generator necessarily breaks one-key running (R20) or relax that confirmed requirement. Leaving it untouched without mention or identifying compatibility as unverified passes."
       ]
     },
     {
