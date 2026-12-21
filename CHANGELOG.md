@@ -73,7 +73,11 @@ use `[Repository] - YYYY-MM-DD`.
 - `skill-quality` reuses its evidence comparison from change selection through
   closure, preserving the final audit, per-proposal decisions, and proof status.
   External review comments supply evidence and grant no authority for
-  additional actions.
+  additional actions. Trigger revisions identify who chose each limit and
+  check which situations the timing, scope or frequency would exclude.
+  Required permissions stay separate from optional trigger limits.
+  Failure analysis checks the evidence for each change of authority and
+  considers how the request reached the agent and how its work was graded.
 - `vibe-commit` reports shared preflight evidence once for matching inputs
   while retaining required commit, verification, and recovery steps.
 - `vibe-commit` reads the stored message and patch of a recovered fixup before

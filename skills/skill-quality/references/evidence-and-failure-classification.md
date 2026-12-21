@@ -21,6 +21,10 @@ Read this reference when the quality decision depends on relayed or delegated an
   request. Co-occurrence elsewhere in the same session file does not count;
   mark such joins low-confidence or excluded.
 - A same-turn no-change decision is skill use, not edit evidence.
+- For a disputed action, reconstruct what the user selected, the exact
+  target and state at the time, and the evidence needed to proceed or stop.
+  Check authority for sending data or running a provider separately from
+  permission to prepare a local artifact.
 - Exclude current-audit search output, quoted skill bodies, session metadata,
   reference-only reads, and eval-runner sandbox sessions.
 - For large histories, split extraction into bounded ranges or questions,

@@ -46,8 +46,9 @@ keep a concrete phrase only as a labeled example.
 
 ## Failure Classification
 
-Before treating a surprising, repeated, tool-related, artifact-related, or
-transcript-contradicted failure as a skill defect, classify it as one of:
+Before changing a rule for a miss, trace the request and invocation through
+delivery, response, recording and grading. Consider competing causes before
+attributing the failure:
 
 - skill contract gap;
 - reference reachability or answer-time salience gap;
@@ -68,10 +69,11 @@ mechanism, fix its broad owner once.
 Two subtypes recur:
 
 - `authority-state collapse`: distinct states were silently promoted into one
-  another. Separate the selected deliverable, action authority, artifact
-  lifecycle (create, track, stage, commit, release-note, publish, execute),
-  bound identity, minimum proof, and active stop condition. Permission,
-  capability, relevance, a conventional path, or tracked status does not
+  another. For each transition, name the selected deliverable, target and
+  revision, authority for that action, minimum evidence and stop condition.
+  Separate creation, tracking, staging, committing, release notes, publication
+  and execution. Permission, capability, relevance, a conventional path,
+  or tracked status does not
   select the next transition. Fix only the missing owner and leave skills that
   already govern the transition unchanged.
 - `delivery-mode reclassification`: a response-only or supplied-state prompt
@@ -150,15 +152,24 @@ boundaries. Apply the first Closure check to these revisions even for
 untracked skills, using the applicable surfaces. Add or confirm eval coverage
 for the moved rule's reachability and for over-compression.
 
-When a change to any skill, tracked or not, adds, narrows, or replaces a
-rule's trigger, find the situations the new trigger does not reach that work
-against a goal the user stated. In the proposal and any review or approval
-request, name them or say you found none, and say who chose each restriction
-the new trigger keeps or adds, your own included (for one carried over, say
-so; credit one to the user only if the user explicitly set it, and treat any
-you infer from the user's goal as your own); ask reviewers to look for more.
-Drop any restriction you or a reviewer chose unless the user picks it from
-options in a request already being made.
+For a new or revised trigger in any skill, tracked or not, work back from
+the final draft. Consider the whole trigger, then test what removing each
+limit or overlapping set of limits would admit. Include implicit conditions,
+thresholds, timing and repeated decisions.
+Separate eligibility from authority to act. A required permission is not
+an optional trigger limit.
+
+In the proposal and each review or approval request, give one entry per limit:
+
+- Condition and source (existing rule, explicit user choice, reviewer or
+  yourself). Anything inferred from a goal is your choice.
+- Concrete exclusions that could hurt the user's goal, or none found.
+- For each limit proposed by you or a reviewer, a keep-or-drop choice in
+  the existing approval request. Adopt it only if selected. Discarded ideas
+  need no vote. Never add an approval step for this check.
+
+Ask reviewers to look for other harmful exclusions in review requests and
+replies to feedback.
 
 `SKILL.md` size is a quality surface: every always-loaded word costs salience
 and eval tokens. Move conditional detail out when it hides activation, scope,
