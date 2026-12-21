@@ -93,6 +93,7 @@ use `[Repository] - YYYY-MM-DD`.
 - `vibe-orchestrate` reuses matching verification evidence in reviewer briefs
   and reports. It checks changes against the contract and initial state, keeps
   worker contracts self-contained and verifies changed inputs afresh.
+  It schedules a required full suite once for equivalent checks after integration.
 - `vibe-writing` returns requested artifacts directly, retaining required
   structure and workflow status without unsolicited wrappers or duplicate
   explanations. Private machine-local dependency values stay out of all

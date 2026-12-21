@@ -50,19 +50,19 @@ Verify in the authoritative environment:
 - Preserve each input-named path, source/test target, and generated surface in
   the receipt. Name server and client compile/type-check gates separately when
   both change; generic “relevant gates” is insufficient.
-- Run required compile/test/build and acceptance gates on kept bytes, including
-  the full suite when required, unless you hold verified evidence for the gate
-  on those inputs from the authoritative environment. Apply Delegated Result
-  Proof to delegated records. After integration, rerun the stages whose inputs
-  changed. With verified passes on unchanged inputs, repeat only for a stated
-  hypothesis or a planned repeatability check. In the report, cite each
-  attempt and its result once. State which gates carry over or need a new
-  run after integration.
-- Let one full run also satisfy a narrower check when it covers the entire
-  check with the same inputs, pass criteria and authoritative environment at
-  a time that satisfies both requirements. Skip the covered rerun. Keep checks
-  with distinct settings, required timing or purpose. Build artifacts only
-  when artifact proof is part of acceptance. Record skips and their impact.
+- Before choosing commands, map required compile, test, build and acceptance
+  checks to the kept inputs. After integration, carry over verified passes
+  from the authoritative environment on unchanged inputs. Apply Delegated
+  Result Proof to worker records. Recheck stages whose inputs changed.
+- Select the remaining checks together. If a required full suite covers
+  a narrower test with the same inputs, pass criteria and environment at
+  a time that satisfies both, schedule just the full suite for that coverage.
+  Otherwise run the necessary tests, including any required full suite.
+  Keep checks with distinct settings, timing or purpose. Repeat verified
+  passes only for a stated hypothesis or a planned repeatability check.
+  Build artifacts only when acceptance requires artifact proof.
+- Report each attempt and result once, which gates carry over or need a new
+  run after integration, and the impact of any skips.
 - Reconcile test discovery/registration. With stable harness counts, require
   `observed = baseline + expected_delta`; an unchanged total does not prove a
   new test ran. Without stable counts use named inclusion evidence, not invented

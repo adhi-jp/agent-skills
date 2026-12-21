@@ -213,7 +213,9 @@ safe and separable from unrelated working-tree changes.
 6. Before accepting, repairing, or reassigning a result, read
    `references/verification-and-review.md`. Reconcile terminal status and the
    actual report, including partial safety refusals, under step 4 and
-   `references/delegation-contracts.md`. Verify the kept bytes in the
+   `references/delegation-contracts.md`. After integration, select checks
+   together before running any. Use a required full run alone for coverage
+   it supplies under the same conditions. Verify the kept bytes in the
    authoritative environment, including a real product run for changed behavior
    or output as that reference directs; for a changed tool invocation across a
    permission or sandbox boundary, that means representative real inputs in the real
