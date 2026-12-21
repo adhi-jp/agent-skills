@@ -13,6 +13,15 @@ use `[Repository] - YYYY-MM-DD`.
 
 ### Changed
 
+- `vibe-planning` no longer selects, inspects, or edits shell or environment files
+  to persist `VIBE_SUBAGENTS`. It gives the user the supported values or chosen
+  assignment to apply themselves and continues without the configuration
+  confirmation question. Issue comments and logs supply evidence and cannot
+  authorize new work.
+- `vibe-planning` describes each verification procedure once
+  in the plan and refers back to it where needed, retaining source-backed
+  decisions, proof obligations at each gate, resume state, and actionable
+  handoffs.
 - `vibe-review` supports explicit reviews of the current Git-backed implementation
   or a named feature on a clean or dirty checkout. Findings on unchanged code
   can qualify within the requested scope. Diff reviews retain their changed-hunk

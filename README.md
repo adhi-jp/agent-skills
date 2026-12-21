@@ -37,7 +37,7 @@ how an existing feature works.
 | [`vibe-brainstorm`](skills/vibe-brainstorm/SKILL.md) | Explore implementation ideas, alternatives, or project conventions. |
 | [`vibe-requirements-spec`](skills/vibe-requirements-spec/SKILL.md) | Turn a rough or ambiguous goal into requirements, forming a candidate first useful slice and deferring peripheral choices with revisit triggers. |
 | [`vibe-code-research`](skills/vibe-code-research/SKILL.md) | Locate, trace, or assess existing code in read-only mode. |
-| [`vibe-planning`](skills/vibe-planning/SKILL.md) | Create or revise an implementation plan, citing applicable requirements and later decisions at each choice and separating runnable acceptance checks from human judgment. |
+| [`vibe-planning`](skills/vibe-planning/SKILL.md) | Create or revise an implementation plan, citing applicable requirements and later decisions at each choice and separating runnable acceptance checks from human judgment. Refer back to detailed checks and leave persistent `VIBE_SUBAGENTS` settings to the user. |
 | [`vibe-plan-review`](skills/vibe-plan-review/SKILL.md) | Walk through a saved implementation plan one item at a time before coding. |
 | [`vibe-plan-execution`](skills/vibe-plan-execution/SKILL.md) | Implement an existing plan, specification, acceptance criteria, or task list, and verify it with prepared, compatible runtime checks when needed. |
 | [`vibe-debug`](skills/vibe-debug/SKILL.md) | Diagnose and repair bugs or runtime mismatches, test recurrence against specific observations, and disclose unverified permission risks and rollback before asking for installation. |

@@ -34,8 +34,8 @@ and keep the rest visibly `Unproven`.
 <!-- shared-contract:end effect-write-boundaries -->
 
 The artifact this phase owns is the implementation plan at the path
-`Output Language and Artifact` selects; its other declared writes are the edit
-under `Shell Configuration Exception` and the records under `Durable Records`.
+`Output Language and Artifact` selects. Its other declared writes are the
+records under `Durable Records`.
 
 Planning-time commands are limited to a minimal investigation, noted before it
 runs, whose result can change the plan, plus the plan-artifact integrity,
@@ -189,6 +189,12 @@ This workflow records each review finding's disposition in the plan.
 When permission cannot be asked during the flow, record coordinator fallback
 instead of delegated review.
 
+For future subagent preferences, give the requested valid `VIBE_SUBAGENTS`
+assignment, or the supported values if no valid choice was supplied, for
+the user to apply. Explain that you will leave their files untouched. Do not
+select, inspect, or edit a file for this. Continue planning without asking
+about persistence. Current delegation still follows the rule above.
+
 ### Delegated Review Capability
 
 Before launching or claiming delegated review, read
@@ -205,12 +211,6 @@ that a subagent ran.
 - Use a cheaper or faster tier only for bounded, low-ambiguity lookups, extraction, and mechanical checks; use the strongest suitable tier for synthesis, adversarial or security review, human-risk reasoning, and final recommendations, or when the user asks for maximum performance.
 - Record the choice only for a user override, degraded capability, a cost or performance constraint, or audited external execution.
 <!-- shared-contract:end model-tier-selection -->
-
-### Shell Configuration Exception
-
-When the user asks to skip future subagent permission questions, name the exact
-shell configuration file, show the exact `VIBE_SUBAGENTS` change and its risks,
-and edit only after final confirmation and any host filesystem approval.
 
 ## Requirements Spec Inputs
 

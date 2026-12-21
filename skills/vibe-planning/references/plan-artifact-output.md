@@ -7,6 +7,14 @@ its trigger is absent rather than filling it with ceremony; `light` plans keep
 every section short. Requirements and acceptance criteria precede tests, and
 tests precede implementation steps.
 
+Describe each verification procedure once in `Test plan`. Refer to it by
+name in later steps and progress rows, adding the action, owner or result
+needed there. Keep each choice's source and constraint, each gate's required
+proof and each handoff's resume state explicit. Preserve required fields and
+exact user text. A cross-reference cannot replace empirical confirmation of
+a derived invariant or justify combining terminal paths without proof that
+their observers, carriers and available fields match.
+
 ```markdown
 # [Plan title]
 
