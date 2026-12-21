@@ -24,6 +24,10 @@ use `[Repository] - YYYY-MM-DD`.
   Repair selection weighs reachable impact and demonstrated benefit against cost,
   preserves rare material correctness findings, and limits performance claims to
   comparable observations with required behavior intact.
+- `vibe-coding` routes explicit reviews of the current Git-backed implementation
+  or a named part through the review workflow, including on a clean checkout.
+  Review-only requests retain read-only authority, and requested repairs must
+  pass the existing per-finding and batch cascade checks before edits.
 
 ## [minecraft-modding-workbench 3.0.0] - 2026-12-19
 
