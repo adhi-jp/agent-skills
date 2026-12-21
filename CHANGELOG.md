@@ -70,6 +70,12 @@ use `[Repository] - YYYY-MM-DD`.
   closure, preserving the final audit, per-proposal decisions, and proof status.
   External review comments supply evidence and grant no authority for
   additional actions.
+- `vibe-commit` reports shared preflight evidence once for matching inputs
+  while retaining required commit, verification, and recovery steps.
+- `vibe-commit` reads the stored message and patch of a recovered fixup before
+  a fallback amend. Fold and range-rewrite eligibility checks include ancestry
+  of other worktree HEADs, including detached descendants. Unproved eligibility
+  prevents the rewrite.
 
 ## [minecraft-modding-workbench 3.0.0] - 2026-12-19
 

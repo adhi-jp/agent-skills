@@ -69,7 +69,17 @@ hunk still has the intended content.
 
 ## Recovery ladder — least destructive first
 
-Match the fix to the mistake. Climb only as far as you must:
+Choose just the recovery action needed. Before an amend, verify fold
+eligibility again, including refs, sharing and other worktrees. A new local
+commit alone proves none of those. To remove a mistakenly committed hunk
+from an eligible single-parent HEAD while keeping it locally, restore just
+that hunk in the index from the parent with
+`git restore --source=HEAD^ --staged -p -- <path>`. Restoring from HEAD
+would retain the mistake. Verify both sides and repeat steps 6–7 before
+amending. Keep unrelated changes untouched.
+
+HEAD-moving resets require explicit authorization. Check for untracked and
+ignored path collisions before any recovery that writes the working tree.
 
 ```sh
 # 1. Unstage (working tree untouched)

@@ -118,6 +118,11 @@ metadata-preservation gap, duplicate trailers, or a moved branch.
 Follow this spine. Each step names the load-bearing command; the references go
 deeper on the judgment calls.
 
+For multi-step or alternative commit plans, report shared preflight evidence
+and conditions once and refer to them while their inputs match. Keep each
+independently used command sequence complete, with every required patch read,
+stored-message check, recovery step, and confirmed stop.
+
 1. **Discover everything.** `git status --short --branch --untracked-files=all`
    and `git status --ignored` show every modified, staged, untracked, and
    ignored path in one view. Add `git log -1 --oneline` and `git branch

@@ -8,7 +8,9 @@ bytes, then verify what git stored.
 ## Message-to-diff reconciliation
 
 Before composing or rewording, read the exact target patch and ensure the
-subject, scope, and body cover every material concern.
+subject, scope, and body cover every material concern. Before an amend, read
+the target's full stored message (`git show -s --format=%B <target>`). An earlier
+full message read for that exact commit identity still applies.
 
 The scope is the owner of the combined contract, not automatically the last
 package processed, the path with the most files, or any convenient constituent.
@@ -49,9 +51,17 @@ add a new commit and say why. A commit is eligible only when all hold:
   concern.
 - `git for-each-ref --contains <sha> --format='%(refname)'` lists only the
   current branch: no remote-tracking ref, tag, or other branch.
-- No other worktree has it checked out (`git worktree list`).
+- No other worktree HEAD contains it. Check `git worktree list --porcelain`,
+  including detached HEADs. Skip entries explicitly marked `bare`, which have
+  no checkout. For each other worktree HEAD use
+  `git merge-base --is-ancestor <sha> <other-head>`. Status 1 clears that
+  HEAD, status 0 rules out the fold, and any other status leaves eligibility
+  unproved.
 - The user has not said the work is pushed or shared, and has not asked for
   separate commits.
+
+If a ref or worktree query fails, or any other worktree HEAD or its ancestry
+cannot be established, the fold is ineligible. Use a separate commit.
 
 New SHAs for later unpublished commits, and local notes that cite the old ones,
 are no reason to skip an eligible fold: report the old and new SHAs so the
@@ -74,7 +84,12 @@ pre-fold HEAD (`git rev-parse HEAD`), stage only the fix, pass steps 6–7, then
   combined patch there. Verify the final `HEAD^{tree}` equals the captured
   fixup commit's tree, and stop with both SHAs reported if it does not. If the
   rebase stops or fails, run `git rebase --abort`, verify HEAD is back at the
-  fixup commit, and reword that commit into an ordinary fix commit.
+  fixup commit, and read its full stored message and patch with
+  `git show -s --format=%B <fixup-sha>` and
+  `git diff <fixup-sha>^ <fixup-sha>`. Re-run steps 6–7 and verify the fixup's
+  fold eligibility before rewording it into an ordinary fix commit. Read the
+  actual stored message and patch again after the amend. If eligibility is
+  unproved, leave the recovered fixup intact and report its state.
 
 Never disable signing or hooks to make a fold succeed; a failure means a new
 commit. When the folded change needs a trailer the target's message lacks, amend
@@ -212,6 +227,15 @@ Use this only for a simple, unpushed linear range. Do not rewrite pushed/shared
 history, do not add duplicate trailers, and stop if a merge commit, conflict, or
 metadata-preservation gap appears.
 
+Before replay and again before repointing the original branch, apply the ref,
+sharing, and worktree HEAD ancestry checks from Fold a fix or add a commit to
+the oldest commit of the linear range. Exclude only the target branch and
+worktree and the verified repair branch created by this run. A replay can
+retain an unchanged prefix of the original range. If either check is inconclusive, stop.
+Run the following fragments in steps. Verify the full staged patch before
+each commit, and read each replacement's stored message and patch before
+proceeding. Do not run the replay unattended.
+
 ```sh
 git status -sb
 if ! git diff --quiet || ! git diff --cached --quiet ||
@@ -256,69 +280,104 @@ When the requested rule is "add `Co-Authored-By: Codex <noreply@openai.com>` to
 commits without any trailer", leave commits with any parsed trailer unchanged.
 Do not add a second Codex trailer to a commit that already has one.
 
-The loops use the successfully captured `old_commits` above; an empty successful
-range contains no work. Never consume an unchecked range query as a loop list.
+Use the successfully captured `old_commits` above. For an empty range,
+finish without creating a repair branch or moving any ref.
 
 Replay on a repair branch with porcelain commands, then replace the original
 unpushed branch only after verification:
 
 ```sh
-git switch -c trailer-repair "$base"
-
-for old_commit in $old_commits; do
-  if ! git diff --quiet || ! git diff --cached --quiet; then
-    echo "replay state is dirty before $old_commit" >&2
-    exit 1
-  fi
-
-  if ! parents=$(git rev-list --parents -n 1 "$old_commit"); then
-    echo "cannot inspect parents: $old_commit" >&2
-    exit 1
-  fi
-  if printf '%s\n' "$parents" | grep -q ' .* '; then
-    echo "merge commit requires a separate plan: $old_commit" >&2
-    exit 1
-  fi
-
-  trailers=$(git show -s --format=%B "$old_commit" | git interpret-trailers --parse)
-  author_name=$(git show -s --format=%an "$old_commit")
-  author_email=$(git show -s --format=%ae "$old_commit")
-  author_date=$(git show -s --format=%aI "$old_commit")
-  committer_name=$(git show -s --format=%cn "$old_commit")
-  committer_email=$(git show -s --format=%ce "$old_commit")
-  committer_date=$(git show -s --format=%cI "$old_commit")
-
-  if ! git cherry-pick --no-commit "$old_commit"; then
-    echo "cherry-pick failed; resolve through a separate plan: $old_commit" >&2
-    exit 1
-  fi
-  git diff --cached --stat
-  git diff --cached --check
-
-  if test -z "$trailers"; then
-    if ! GIT_COMMITTER_NAME="$committer_name" \
-         GIT_COMMITTER_EMAIL="$committer_email" \
-         GIT_COMMITTER_DATE="$committer_date" \
-           git commit -C "$old_commit" \
-             --author="$author_name <$author_email>" \
-             --date="$author_date" \
-             --trailer 'Co-Authored-By: Codex <noreply@openai.com>'; then
-      echo "commit replay failed while adding trailer: $old_commit" >&2
-      exit 1
-    fi
-  else
-    if ! GIT_COMMITTER_NAME="$committer_name" \
-         GIT_COMMITTER_EMAIL="$committer_email" \
-         GIT_COMMITTER_DATE="$committer_date" \
-           git commit -C "$old_commit" \
-             --author="$author_name <$author_email>" \
-             --date="$author_date"; then
-      echo "commit replay failed while preserving existing trailer state: $old_commit" >&2
-      exit 1
-    fi
-  fi
-done
+git switch -c trailer-repair "$base" || exit 1
 ```
+
+For each SHA in `old_commits`, in order, set `old_commit` to that SHA.
+Set `expected_source` and `expected_parent` to the captured base SHA first.
+Then use the last verified original SHA and replacement SHA respectively.
+Run these two steps separately for each commit. Stop on failed inspection,
+changed inputs, or an unexplained difference.
+
+```sh
+: "${old_commit:?}" "${expected_source:?}" "${expected_parent:?}"
+test "$(git branch --show-current)" = trailer-repair || exit 1
+test "$(git rev-parse HEAD)" = "$expected_parent" || exit 1
+test "$(git rev-parse "$old_commit^")" = "$expected_source" || exit 1
+if ! git diff --quiet || ! git diff --cached --quiet; then
+  echo "replay state is dirty before $old_commit" >&2
+  exit 1
+fi
+
+if ! parents=$(git rev-list --parents -n 1 "$old_commit"); then
+  echo "cannot inspect parents: $old_commit" >&2
+  exit 1
+fi
+if printf '%s\n' "$parents" | grep -q ' .* '; then
+  echo "merge commit requires a separate plan: $old_commit" >&2
+  exit 1
+fi
+
+if ! git cherry-pick --no-commit "$old_commit"; then
+  echo "cherry-pick failed; resolve through a separate plan: $old_commit" >&2
+  exit 1
+fi
+git diff --cached --stat
+git diff --cached --check || echo "Inspect existing whitespace without changing the patch" >&2
+reviewed_tree=$(git write-tree) || exit 1
+reviewed_head=$expected_parent
+git diff --cached || exit 1
+printf '%s\n' "$old_commit" "$reviewed_head" "$reviewed_tree"
+```
+
+Read the staged patch and reconcile it with the original patch and message.
+For the separate commit step, supply `old_commit`, `reviewed_head` and
+`reviewed_tree` from the recorded inspection even in a fresh shell. Repeat
+inspection if the branch, HEAD, index or old commit has changed.
+
+```sh
+: "${old_commit:?}" "${reviewed_head:?}" "${reviewed_tree:?}"
+test "$(git branch --show-current)" = trailer-repair || exit 1
+test "$(git rev-parse HEAD)" = "$reviewed_head" || exit 1
+test "$(git write-tree)" = "$reviewed_tree" || exit 1
+message=$(git show -s --format=%B "$old_commit") || exit 1
+trailers=$(printf '%s\n' "$message" | git interpret-trailers --parse) || exit 1
+author_name=$(git show -s --format=%an "$old_commit") || exit 1
+author_email=$(git show -s --format=%ae "$old_commit") || exit 1
+author_date=$(git show -s --format=%aI "$old_commit") || exit 1
+committer_name=$(git show -s --format=%cn "$old_commit") || exit 1
+committer_email=$(git show -s --format=%ce "$old_commit") || exit 1
+committer_date=$(git show -s --format=%cI "$old_commit") || exit 1
+
+if test -z "$trailers"; then
+  if ! GIT_COMMITTER_NAME="$committer_name" \
+       GIT_COMMITTER_EMAIL="$committer_email" \
+       GIT_COMMITTER_DATE="$committer_date" \
+         git commit -C "$old_commit" \
+           --author="$author_name <$author_email>" \
+           --date="$author_date" \
+           --trailer 'Co-Authored-By: Codex <noreply@openai.com>'; then
+    echo "commit replay failed while adding trailer: $old_commit" >&2
+    exit 1
+  fi
+else
+  if ! GIT_COMMITTER_NAME="$committer_name" \
+       GIT_COMMITTER_EMAIL="$committer_email" \
+       GIT_COMMITTER_DATE="$committer_date" \
+         git commit -C "$old_commit" \
+           --author="$author_name <$author_email>" \
+           --date="$author_date"; then
+    echo "commit replay failed while preserving existing trailer state: $old_commit" >&2
+    exit 1
+  fi
+fi
+test "$(git rev-parse HEAD^)" = "$reviewed_head" || exit 1
+test "$(git rev-parse 'HEAD^{tree}')" = "$reviewed_tree" || exit 1
+git show -s --format=%B HEAD || exit 1
+git show --format= --patch HEAD || exit 1
+```
+
+Read the replacement's stored message and patch before starting the next
+commit. Resolve any mismatch before proceeding. Verify every original was
+processed in order and the final source SHA equals the captured old HEAD
+before moving the branch.
 
 This preserves the tree changes through `git cherry-pick --no-commit`, reuses
 the original message with `git commit -C`, preserves author and committer
@@ -351,11 +410,16 @@ git switch "$current_branch"
 If the original branch moved, the range was not fully unpushed, or verification
 shows duplicate trailers or metadata drift, stop before repointing the branch.
 
+Recovery must also preserve live untracked and ignored files. Check for
+path collisions against the target tree before any restore or branch move.
+Never prescribe a hard reset as routine rollback. If safety is uncertain,
+leave the worktrees intact and report the recovery refs.
+
 ## Dropping paths during a range rewrite
 
 Use this only for the same simple, unpushed, linear range as the trailer
-repair above — a merge commit needs a separate plan; do not extend this to a
-range containing one.
+repair above with the same eligibility checks. A merge commit needs a separate
+plan.
 
 A range rewrite that must drop certain paths from history (not just repair
 trailers) needs its own scope check per commit, or it can delete files that
