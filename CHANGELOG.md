@@ -33,6 +33,13 @@ use `[Repository] - YYYY-MM-DD`.
   Repair selection weighs reachable impact and demonstrated benefit against cost,
   preserves rare material correctness findings, and limits performance claims to
   comparable observations with required behavior intact.
+- `vibe-review` reconciles earlier findings by original report, ID, and subject.
+  It preserves distinct entries with reused IDs and their report links, leaves
+  ambiguous references unresolved, and continues triage of independently
+  identified issues without proposing renumbering.
+- `vibe-review` refers to existing finding projections and decisions across
+  sections of the same output, retaining required fields, redaction, proof,
+  and individually usable artifacts and handoffs.
 - `vibe-coding` routes explicit reviews of the current Git-backed implementation
   or a named part through the review workflow, including on a clean checkout.
   Review-only requests retain read-only authority, and requested repairs must

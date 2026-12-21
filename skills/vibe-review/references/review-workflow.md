@@ -646,7 +646,10 @@ rendering raw source output.
 
 ## Completion Summary
 
-At the end of a run, summarize:
+At the end of a run, summarize the held finding records and final gate outcomes.
+When those records already appear in the same output, refer to their public
+identities and add the closing dispositions, evidence limits, and next actions.
+Include all applicable items below.
 
 - Review target identity, backend, review mode, capability matrix, effort, and
   observed execution topology actually used. Name the product paths reviewed,

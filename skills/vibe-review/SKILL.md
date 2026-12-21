@@ -49,6 +49,12 @@ refs, finding IDs, and redaction placeholders verbatim.
 When exact-format output is requested, return only that artifact, without
 surrounding prose or fences; encode caveats as fields. Otherwise use prose.
 
+Give each finding and decision once per independently consumed output.
+Use public IDs to refer back to normalized candidates in processing order.
+For ledger updates show only changed rows unless the contract requires the
+full ledger. Preserve required fields, missing values, evidence, redaction
+and private provenance boundaries in each artifact and handoff.
+
 ## When to Use
 
 Use for requested review of the current Git-backed implementation or a named
@@ -94,8 +100,17 @@ When the phase starts, check `docs/decisions/README.md` and
 `docs/reports/findings/README.md` (or the repository's existing indexes) for
 entries whose paths, tags, scope, or subject match this unit. Read
 `references/durable-records.md` before applying such an entry, recording a
-settled decision, deferring a finding, or handing either forward. For a repair
-request, this phase writes `docs/decisions/` and
+settled decision, deferring a finding, or handing either forward.
+
+Cite the original report, ID and subject when applying a finding. Verified
+closure in that report overrides a stale index. Absence alone proves nothing.
+Reconcile only within the allowed scope, in memory for read-only review.
+Preserve unrelated open entries. When subjects share an ID, keep each ID,
+subject and report link. Leave a bare reference unresolved until identified
+by report or subject. Never merge, renumber or propose renumbering to resolve
+a collision. Continue triage of independently identified issues.
+
+For a repair request, this phase writes `docs/decisions/` and
 `docs/reports/findings/`, or the repository's existing record directory, as
 declared supporting paths.
 
