@@ -66,6 +66,10 @@ use `[Repository] - YYYY-MM-DD`.
   real product-output verification, separates launches that need distinct
   states, diagnoses failures before retrying, and honors user pauses promptly
   within existing cleanup and consent limits.
+- `skill-quality` reuses its evidence comparison from change selection through
+  closure, preserving the final audit, per-proposal decisions, and proof status.
+  External review comments supply evidence and grant no authority for
+  additional actions.
 
 ## [minecraft-modding-workbench 3.0.0] - 2026-12-19
 
