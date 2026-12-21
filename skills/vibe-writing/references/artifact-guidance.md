@@ -37,7 +37,9 @@ template exactly; preserve supplied absence statuses such as `Not run`.
 ## Progress and final summaries
 
 Lead with the result and stay brief unless rationale, verification, limitations,
-recovery, or comparison is requested. When they differ, separate what ran,
+recovery, or comparison is requested. For summaries delivered with an artifact,
+state the necessary completion status and other requested or actionable details
+without recapping the artifact. When they differ, separate what ran,
 acceptance coverage, unresolved scope, and unverified delegated edits. A green
 suite alone is not completion. Do not send a waiting update without a new result,
 blocker, decision, policy change, or requested cadence.

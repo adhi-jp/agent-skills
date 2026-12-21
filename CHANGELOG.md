@@ -85,6 +85,11 @@ use `[Repository] - YYYY-MM-DD`.
 - `vibe-orchestrate` reuses matching verification evidence in reviewer briefs
   and reports. It checks changes against the contract and initial state, keeps
   worker contracts self-contained and verifies changed inputs afresh.
+- `vibe-writing` returns requested artifacts directly, retaining required
+  structure and workflow status without unsolicited wrappers or duplicate
+  explanations. Private machine-local dependency values stay out of all
+  response text, including headings and notes, while documented standard
+  platform paths and verified conditions remain usable.
 
 ## [minecraft-modding-workbench 3.0.0] - 2026-12-19
 
