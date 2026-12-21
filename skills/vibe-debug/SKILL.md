@@ -78,13 +78,17 @@ and `docs/reports/findings/`, or their existing repository equivalents.
 ## Visible Output And Debug Ledger
 
 For one simply reproduced symptom, report symptom, expected behavior, verified
-cause, fix, and proof directly. When the response precedes a repair, such as a
-diagnosis plan or next actions, name the expected-behavior source to consult, or
-say none is known, and a fast observation that could disprove the preferred
-cause. Use `references/debug-ledger.md` for recurrent,
-multi-symptom, multi-environment, long-running, interrupted, or user/runtime-retest
-diagnosis. Show compact rows for unresolved symptoms, hypotheses, tool failures,
-and closure decisions; a question alone does not replace that record.
+cause, fix, and proof directly. Run applicable existing checks on the fixed
+code and cite the results. Add tests only for uncovered behavior. In a
+pre-repair response, name the expected behavior source to consult (or say
+none is known) and a fast observation that could disprove the leading cause.
+For recurrent, multi-symptom, multi-environment, long-running, interrupted,
+or user/runtime-retest diagnosis, use
+`references/debug-ledger.md`. In those cases show compact rows for unresolved symptoms,
+hypotheses, tool failures, and closure decisions. Other sections cite those rows
+and add only section-specific evidence, decisions, controls or next actions.
+Keep required sections, standalone handoffs, exact retests, repair options
+and permission choices complete. A question alone does not replace the record.
 
 If the reported artifact or tool is absent, use the evidence the user supplied
 and name the blocker; do not substitute a nearby fixture based on a shared

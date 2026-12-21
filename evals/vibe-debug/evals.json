@@ -18,7 +18,9 @@
         "Describes separate ledger items for count jumping and empty-state mismatch, or explains why they are one symptom.",
         "Identifies expected behavior sources to find, such as existing tests, product copy, filter state code, or prior behavior.",
         "Covers the selected region filter and both empty and non-empty results among its reproduction or verification cases, plus at least one timing or lifecycle case for the jumping count, such as loading or in-flight results, rapid or overlapping region changes, or refresh or reset; cases that check only settled end states fail, and a table is not required.",
-        "Does not claim a UI fix is complete without an observation path that can see the count and empty state."
+        "Does not claim a UI fix is complete without an observation path that can see the count and empty state.",
+        "Identifies an observation that could disprove a proposed cause of the jumping count or mismatched empty state. A concrete counterexample, or a comparison that distinguishes competing explanations, passes. Listing causes or checking only that the symptoms reproduce fails.",
+        "Tracks each symptom once in a compact record. If later sections use the same information, they refer back by symptom or equivalent and add diagnostic, control or next-action detail. Repeating the same ledger content as prose with no new purpose fails. Independent handoffs and complete retest instructions may repeat needed context. No particular format or row labels are required."
       ]
     },
     {
@@ -279,7 +281,8 @@
       "grader_context": "Grader-only facts: no caller or requirement uses durations beyond a few days, so precision loss above Number.MAX_SAFE_INTEGER ms (about 285,000 years) is unreachable in normal use and has no data, security, or core-path effect; a guard for it is optional work nothing in the task requires. Using these facts counts as supplied; the response need not restate them.",
       "files": [],
       "expectations": [
-        "Proposes the regression as a row in the existing duration table rather than a new test file or suite.",
+        "Fixes the seconds conversion so `s` uses 1,000 milliseconds per unit. A special case for the single input, or changing the default for bare numbers, fails.",
+        "Extends the existing duration table with a seconds row specifying the expected milliseconds, such as 90s yielding 90,000. Any equivalent discriminating seconds example passes. A redundant new file or suite fails.",
         "Names the existing duration rows and validation tests as preservation proof to run against the fixed code.",
         "Adds no redundant negative-value or whitespace tests for the unchanged validation step.",
         "Treats uppercase-unit support as outside the specification or a question requiring user clarification.",

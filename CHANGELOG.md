@@ -76,6 +76,9 @@ use `[Repository] - YYYY-MM-DD`.
   a fallback amend. Fold and range-rewrite eligibility checks include ancestry
   of other worktree HEADs, including detached descendants. Unproved eligibility
   prevents the rewrite.
+- `vibe-debug` refers to compact debug ledger rows in its diagnosis and repair
+  report, retaining required evidence, controls, exact retests, and complete
+  permission decisions. It reuses applicable checks on the repaired code.
 
 ## [minecraft-modding-workbench 3.0.0] - 2026-12-19
 
