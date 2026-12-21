@@ -23,8 +23,26 @@ Verify in the authoritative environment:
   A green suite or offscreen render alone cannot close that product-run check.
   Prefer a verified equivalent non-interfering form. Read the launcher first;
   do not start it if its effects exceed starting the product or would disturb an
-  instance the user is running. Run what is available without asking or waiting;
-  name unobserved behavior as unconfirmed. For a check only the user can run,
+  instance the user is running. Run available checks within existing authority
+  without asking or waiting for routine permission.
+- Before an interactive launch, prepare inputs, expected observations, fallback
+  options and diagnostics offline where possible. Use offline results only for
+  the criteria they actually prove. Give brief notice before occupying the
+  desktop, taking focus, injecting or intercepting input, or capturing beyond
+  the app under test. Notice grants no additional authority.
+  Batch compatible checks sharing the kept build, launcher, environment and
+  required state in one launch, including non-interfering checks that can
+  share it without added interference. Collect a distinct result per check.
+  Preserve required order and timing, and keep cold starts, changed builds,
+  and incompatible states separate.
+- Apply step 7's failed-run cleanup and reporting promptly. Diagnose before
+  retrying. On a user pause, stop the affected checks immediately and release
+  interfering controls you hold within step 7's ownership and restoration
+  limits. Continue independent authorized work, including cleanup that
+  respects the pause. Report any deferred cleanup. Resume when the user
+  resumes the checks or authorized evidence confirms their stated condition.
+  Complete interrupted checks from the required state under existing consent.
+- Name unobserved behavior as unconfirmed. For a check only the user can run,
   trace every stage from source, its fixture and environment assumptions, and
   relevant sibling checks, and exercise the part available to the coordinator
   first. Do not claim display success for output you could not observe.

@@ -34,6 +34,12 @@ use `[Repository] - YYYY-MM-DD`.
   preferred, with no routine approval for planned runtime effects. Failed
   launches are reported and their resources closed within ownership and
   restoration limits, while necessary retries and user pauses are respected.
+- `vibe-orchestrate` prepares and batches compatible coordinator-run interactive
+  checks with attributable results and notice before material desktop effects,
+  while proceeding with authorized checks without routine approval. It retains
+  real product-output verification, separates launches that need distinct
+  states, diagnoses failures before retrying, and honors user pauses promptly
+  within existing cleanup and consent limits.
 
 ## [minecraft-modding-workbench 3.0.0] - 2026-12-19
 
