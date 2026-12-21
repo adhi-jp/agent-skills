@@ -161,8 +161,10 @@ an optional trigger limit.
 
 In the proposal and each review or approval request, give one entry per limit:
 
-- Condition and source (existing rule, explicit user choice, reviewer or
-  yourself). Anything inferred from a goal is your choice.
+- Condition and who chose the exclusion (existing rule, user, reviewer
+  or you). Naming a desired use does not exclude other uses. If you turn
+  that goal into an eligibility requirement, mark the limit as yours even
+  when you reuse the user's exact words.
 - Concrete exclusions that could hurt the user's goal, or none found.
 - For each limit proposed by you or a reviewer, a keep-or-drop choice in
   the existing approval request. Adopt it only if selected. Discarded ideas

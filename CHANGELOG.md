@@ -75,6 +75,7 @@ use `[Repository] - YYYY-MM-DD`.
   External review comments supply evidence and grant no authority for
   additional actions. Trigger revisions identify who chose each limit and
   check which situations the timing, scope or frequency would exclude.
+  A stated goal alone leaves any inferred exclusion for the user to decide.
   Required permissions stay separate from optional trigger limits.
   Failure analysis checks the evidence for each change of authority and
   considers how the request reached the agent and how its work was graded.
