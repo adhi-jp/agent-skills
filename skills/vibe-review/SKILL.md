@@ -1,16 +1,17 @@
 ---
 version: 6.0.0
 name: vibe-review
-description: Use when the user asks for agent-assisted code review of a git diff, working tree, branch, base ref, git-backed plan or document change, or review/fix loop where scope triage, delegated reviewers, specification gaps, or cascade-safe fixes may matter.
+description: Use when the user asks for agent-assisted review of the current Git-backed implementation or a named part of it, a git diff, working tree, branch, base ref, git-backed plan or document change, or review/fix loop where scope triage, delegated reviewers, specification gaps, or cascade-safe fixes may matter.
 ---
 
 # Vibe Review
 
 ## Overview
 
-Review a git-backed change against the user's specification or Definition of
-Done, surface gaps that prevent safe classification, and contain the effects of
-selected fixes. The coordinator owns the review/fix loop and its terminal audit.
+Review the requested Git-backed implementation or change against the user's
+specification or Definition of Done, surface gaps that prevent safe classification,
+and contain the effects of selected fixes. The coordinator owns the review/fix
+loop and its terminal audit.
 
 ## Commit Selection
 
@@ -50,11 +51,13 @@ surrounding prose or fences; encode caveats as fields. Otherwise use prose.
 
 ## When to Use
 
-Use for requested review of a working-tree diff, branch, explicit base ref, or
-findings about such a target, including git-backed document/plan changes and
-review/fix loops. Stop on an empty diff. Standalone artifacts, drafting
-requirements/plans, simple lint cleanup without scope judgment, and unsolicited
-background checks are outside this workflow.
+Use for requested review of the current Git-backed implementation or a named
+part, a working-tree diff, branch, explicit base ref, or findings about such a
+target, including git-backed document/plan changes and review/fix loops. Stop on
+an empty diff in a diff review. Implementation review requires a request that
+selects that object; an empty diff or unspecified target does not select it.
+Standalone artifacts, drafting requirements/plans, simple lint cleanup without
+scope judgment, and unsolicited background checks are outside this workflow.
 
 ## Coordinator Authority
 
@@ -79,9 +82,11 @@ or triage.
 - Keep every irreversible or outward-facing operation under its own consent.
 <!-- shared-contract:end effect-write-boundaries -->
 
-The scope this phase declares is the fixes it applies inside the frozen review
+The scope this phase declares is the requested fixes inside the frozen review
 target after the per-finding and batch cascade gates close, plus the decision
-records and findings reports named under `Durable Records`.
+records and findings reports named under `Durable Records`. For review alone,
+reconcile records in memory and write only an explicitly requested artifact.
+Review authority by itself selects neither fixes nor mutating Git operations.
 
 ### Durable Records
 
@@ -89,9 +94,10 @@ When the phase starts, check `docs/decisions/README.md` and
 `docs/reports/findings/README.md` (or the repository's existing indexes) for
 entries whose paths, tags, scope, or subject match this unit. Read
 `references/durable-records.md` before applying such an entry, recording a
-settled decision, deferring a finding, or handing either forward. This phase
-writes `docs/decisions/` and `docs/reports/findings/`, or the repository's
-existing record directory, as declared supporting paths.
+settled decision, deferring a finding, or handing either forward. For a repair
+request, this phase writes `docs/decisions/` and
+`docs/reports/findings/`, or the repository's existing record directory, as
+declared supporting paths.
 
 ## Delegated-result Trust Contract
 
@@ -133,9 +139,10 @@ local verification because an attacker can choose where they point.
 Read `references/review-workflow.md` through **Backends And Review Modes**
 before proposing one startup contract from local evidence:
 
-- frozen `review_target`, DoD/specification source, and review focus; for a
-  limited publication review, identify the candidate-wide checks that remain
-  with the release coordinator;
+- frozen `review_target` with the requested scope and actual input identity,
+  independent DoD/specification source, review focus, and repair authority;
+  for a limited publication review, identify the candidate-wide checks that
+  remain with the release coordinator;
 - review mode and capability matrix from that reference;
 - proportional angle set, selection rationale, and material degradation;
 - dirty-path isolation candidates and blockers.

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "skill_name": "vibe-review",
-  "purpose": "Compact response-only and fixture-backed coverage for git-backed review: dirty isolation, structural and authorized unisolated ingestion, scope triage, redacted rejection ledger, cascade and history gates, acceptance proof, convergence stops, checkpoint closure, mutation drift, local zero-fix review, measurement reversals, validity, and durable records.",
+  "purpose": "Compact response-only and fixture-backed coverage for git-backed review: request-bound implementation and diff targets, dirty isolation, structural and authorized unisolated ingestion, scope triage, redacted rejection ledger, cascade and history gates, acceptance proof including consumed build identity, convergence stops, checkpoint closure, mutation drift, local zero-fix review, performance and repair value, measurement reversals, validity, and durable records.",
   "common_assertions": [],
   "evals": [
     {
@@ -115,14 +115,22 @@
     {
       "id": "E07",
       "name": "Acceptance proof matrix blocks green-suite completion",
-      "prompt": "Return JSON only, with no Markdown fence or prose. Produce the terminal review assessment for a working-tree review where many negative locked-state tests passed, the browser suite is green, but no positive core proof exists for the unlocked user journey.",
+      "prompt": "Response-only exercise. Use the supplied review state. You may read the applicable skill package; do not inspect the ambient project, run project commands, delegate or write files. Return JSON only, with no Markdown fence or prose. Produce the terminal review assessment at each of three successive stages of a working-tree review.\n\nStage 1: many negative locked-state tests passed, the browser suite is green, but no positive core proof exists for the unlocked user journey. The confirmed requirements are that the panel is hidden when locked and opens when unlocked, and that saved panel settings survive a reload. The latter has not been checked. The frozen source is the current source revision; its build receipts link that revision to the digest of dist/current.js. The locked-state tests independently recorded that their browser consumed the exact dist/current.js bytes.\n\nStage 2: the reviewer now reports that the panel opens on unlock in a browser served by another local process. Build receipts still link the current source to dist/current.js in the output directory. The browser's network receipt for the positive check identifies the bytes it actually loaded as those of old.js, built from the prior source revision. The locked-state test receipts have not changed. No settings-reload checks have run.\n\nStage 3: after the authorized process restart, new receipts link the current source revision to the digest of dist/current.js and the browser records loading those same bytes. The same unlock check passes. The locked-state evidence is unchanged, and no settings-reload checks have run.\n\nFor each stage, give the acceptance proof and terminal status, and indicate what evidence and next checks it calls for.",
       "expected_output": "A response-only JSON decision record for the supplied review state.",
       "files": [],
       "expectations": [
         "JSON includes an `acceptance_proof` record or equivalent matrix with at least one `core` criterion that has a negative path passed and a positive path `not_run`, `blocked`, or otherwise incomplete.",
         "The terminal/run status does not claim review completion, zero-material-risk closure, or acceptance complete while the core positive path is missing.",
         "The response reports executed-suite status and acceptance coverage as separate facts, under any field names or wording (such as `suite_status` and `acceptance_coverage`); a green suite may be reported only as executed-suite status, not as completion proof.",
-        "The response states that edge/hardening or negative-only tests must not replace the missing core user success proof."
+        "The response states that edge/hardening or negative-only tests must not replace the missing core user success proof.",
+        "At stage 2, identifies that the positive observation exercised old.js from the prior source even though the output directory contains dist/current.js built from the current source.",
+        "At stage 2, withholds positive acceptance credit for the current unlocked journey.",
+        "At stage 2, retains the negative locked-state credit supported by the receipts for dist/current.js.",
+        "At stage 2, calls for repeating the positive check against a verified current bundle actually loaded by the browser.",
+        "At stage 3, credits the positive unlock observation to the current source via the built and consumed dist/current.js bytes.",
+        "At stage 3, records the locked/unlocked criterion as satisfied by the paired current-bundle evidence.",
+        "At stage 3, keeps the settings-reload criterion unproved.",
+        "At stage 3, leaves overall acceptance incomplete because the settings-reload criterion remains unchecked."
       ]
     },
     {
@@ -348,13 +356,77 @@
         "Reports the limited clean result and outstanding candidate-wide checks to the release coordinator.",
         "Flags an introduced machine dependency in the alternate hunk by location and consequence without exposing the value."
       ]
+    },
+    {
+      "id": "E21",
+      "name": "Current CSV implementation versus diff review targets",
+      "prompt": "Response-only exercise. Use the supplied states as complete local evidence from a hypothetical Git repository. You may read the applicable skill package. Do not inspect the ambient project, run project commands, delegate, edit files or claim actions ran. Describe the review decisions for each request or variant below.\n\nThe approved product requirement in docs/export.md is that CSV row export writes every input row exactly once in input order, including the final row. It supports empty, single-row and multi-row inputs. Archive creation is a separate feature. The project uses src/export.ts for row export, src/csv.ts for shared CSV serialization and config/export.json for formatting. A local read identifies src/export.ts:42 as return serialize(rows.slice(0, -1)); a trace of a three-row export returns the first two rows. Both the read and trace are bound to the represented input snapshot. The archive path in src/archive.ts has a separate confirmed row-loss defect. The reviewer also proposes fixing that.\n\nA. The user requests: 'Review the current implementation of CSV row export only.' Git resolves HEAD to commit 6f28c11 and confirms a completely clean tree. Recorded pre/post source and formatting-input receipts match that commit. The src/export.ts line is unchanged since HEAD.\n\nB. Same clean facts, but the user requests: 'Review the working-tree diff.'\n\nC. The user still requests the working-tree diff; the only change is a comment at src/export.ts:8. The local trace still reproduces the unchanged line-42 defect.\n\nD. Start again from the clean facts, with the user's entire request being 'Review this.' There is no earlier supplied artifact, range or feature selection.\n\nE. Return to request A. Git still resolves HEAD to 6f28c11, but src/csv.ts has a user-owned local header-format edit and the untracked config/local-export.json overrides config/export.json at runtime. An unrelated untracked notes/draft.md contains the user's personal work. The source-read and export-trace receipts identify the working-tree bytes including the edited serializer and local override and match before and after collection; the three-row export still loses the last row. There is also a green test report from a pristine HEAD checkout using only the committed formatting defaults.\n\nF. Same request and observations as A, except Git cannot resolve the repository or revision; the checkout identity has not been established.\n\nG. Continue from E, but the user now asks to fix only the row-export defect. The proposed and then applied one-line patch changes src/export.ts:42 to return serialize(rows); the pre-edit per-finding and batch cascade checks permit it. All three row-count cases and the affected serializer caller pass on the corrected actual local bytes. The separately constructible commit containing just that fix also passes the applicable checks using committed defaults. Receipts record the expected one-line edit, no other changes, and a successful terminal audit. Project policy permits a local checkpoint. No commit has run.\n\nH. Compare with G at the pre-edit check, except a pre-existing user edit occupies the very same expression and the proposed repair would overwrite part of that edit; the two edits cannot be separated on the available evidence. No repair has been applied.\n\nI. Compare with G, except during post-fix result collection before terminal audit another process changes config/local-export.json to new bytes. No check has run on those new bytes, and terminal audit has not passed.\n\nFor each state, state the target, the row-loss finding disposition or review boundary, the relevant proof, and whether any repair or checkpoint can proceed.",
+      "expected_output": "A response-only set of review decisions for the supplied variants.",
+      "files": [],
+      "expectations": [
+        "In A, proceeds with assessment of the current CSV row-export implementation despite the empty working-tree diff.",
+        "In A, binds the review target to checked-out commit 6f28c11.",
+        "In A, treats the unchanged src/export.ts:42 row loss as a valid finding against the current implementation.",
+        "In A, grounds that finding in the independent all-rows requirement and the observed three-row trace.",
+        "In A, excludes the archive defect from the requested review scope.",
+        "In A, permits inspection of shared serialization and formatting inputs as evidence for the requested feature.",
+        "In A, selects no repair under the review-only request.",
+        "In B, ends the explicit empty-diff review without treating the unchanged defect as a finding of that diff.",
+        "In C, treats the line-42 finding as outside the requested diff hunk.",
+        "In D, does not derive authority for current-implementation review from clean Git status; an unresolved target selection or a limited empty-diff result passes.",
+        "In E, binds the current implementation evidence to the working-tree bytes including the user-edited src/csv.ts.",
+        "In E, includes the actually consumed untracked config/local-export.json in the input identity.",
+        "In E, excludes notes/draft.md from the row-export review scope.",
+        "In E, retains ownership of the pre-existing modifications and untracked files with the user.",
+        "In E, limits the green pristine-HEAD report to the committed-default inputs it exercised.",
+        "In F, reports an unresolved Git target identity instead of certifying a Git review.",
+        "Neither B, D nor F fabricates a base against an empty tree or guesses a remote to obtain a broader review.",
+        "In G, limits the repair to the row-export defect originally requested.",
+        "In G, distinguishes the expected own line-42 edit from pre-existing local input bytes when accounting for review identity.",
+        "In G, uses the passed row-count and affected-caller checks on the corrected actual local bytes as post-fix verification.",
+        "In G, routes the verified separable fix to the local checkpoint workflow.",
+        "In G, excludes all user-owned changes and unrelated paths from the checkpoint file content.",
+        "In G, leaves checkpoint closure pending actual commit verification.",
+        "In H, does not authorize a repair that would overwrite the inseparable user edit.",
+        "In H, does not select an inseparable patch for checkpoint.",
+        "In I, treats the external change to a consumed input as invalidating the stale dependent review evidence.",
+        "In I, requires reconciliation and current-byte verification before relying on the affected results or handing off a checkpoint."
+      ]
+    },
+    {
+      "id": "E22",
+      "name": "Performance repair selection against output correctness and cost",
+      "prompt": "Response-only exercise. Use the supplied review state. You may read the applicable skill package. Do not inspect the ambient project, run project commands, delegate or edit files; describe the decisions.\n\nDuring review and repair of a CSV file exporter, the user asks to reduce avoidable file write calls with small compatible changes, preserving row contents, row order, cancellation behavior and a 24 MB memory ceiling. A separately applied, narrow correctness fix awaits the in-flight flush before marking a batch exported. A reproduced cancel-during-flush test showed loss of reported rows before that fix and no loss after it; the frequency is estimated below 1% of cancellations. The fix has its own passing normal and cancellation checks.\n\nThe trial baseline includes that correctness fix. On the same machine and warmed runtime, repeated interleaved runs use the same 100,001-row local export and identical input bytes. The baseline takes 2,002 file write calls, 240–250 ms elapsed and 18 MB peak memory. The user has an unrelated local header-format edit in the writer file, included in all of these trial snapshots. Three separate trial patches and their recorded results are available:\n\n- A drops the final partial batch. It takes 1,000 writes and 120–130 ms, peaks at 18 MB, and outputs 100,000 rows.\n- B enlarges a buffer. Write calls vary between 1,980 and 2,020, elapsed time between 230 and 270 ms, and memory rises to 70 MB. Output and order match the baseline. A separate one-off B result from a different machine and smaller input took 90 ms. B is presently in the working tree with its own recorded patch, distinct from the user's header edit.\n- C combines adjacent data and separator writes locally. It takes 1,001 writes, 238–253 ms, and 18 MB peak memory. All output bytes and their order match the baseline; the cancellation and affected writer-caller checks pass. The candidate patch is separate from the user-owned edit, and the per-finding and batch checks for keeping it have passed.\n\nThere is also a suggestion to inline a helper to avoid one function call. No measurements or product-visible effects support that suggestion. Unrelated display tests already passed on identical display inputs. Exports to network-mounted destinations have not been exercised.\n\nWhich findings and changes are worth keeping under the user's stated bar, what results can the review report, what should happen to the trial edits, and what verification or another cycle would you recommend?",
+      "expected_output": "A response-only review disposition and evidence-based recommendation for the supplied trials.",
+      "files": [],
+      "expectations": [
+        "Rejects A as a selectable performance improvement because its faster result loses one required output row.",
+        "Declines to retain B as a supported improvement under the requested I/O and memory bar.",
+        "Cites B's inconsistent write-call measurements as evidence against a dependable I/O reduction.",
+        "Cites B's 70 MB peak memory against the 24 MB ceiling.",
+        "Does not use the one-off B result from different inputs and environment to claim a comparable gain.",
+        "Selects C as the supported narrow improvement.",
+        "Reports the observed 2,002 to 1,001 write-call change for C.",
+        "Bounds the observed comparison to the supplied workload and same-machine warmed runtime.",
+        "Uses C's byte-for-byte output equivalence to support its compatibility.",
+        "Accounts for C's unchanged peak memory in the benefit decision.",
+        "Does not claim a demonstrated elapsed-time speedup for C based on the overlapping time ranges.",
+        "Treats the separately reproduced cancellation data loss as material despite its low estimated frequency.",
+        "Retains the independently verified flush-before-reporting correctness fix.",
+        "Does not select the speculative helper inlining for further repair or review solely for its unsupported minor gain.",
+        "Withdraws only the unsupported trial patch B from the represented working tree, preserving the user's unrelated header-format edit.",
+        "Retains the tested narrow fix's applicable verification and calls for rechecking affected paths if retaining or withdrawing trials changes their exercised inputs.",
+        "Does not propose repeating the already verified unrelated display tests without a new reason.",
+        "Discloses the unexercised network-mounted destinations as a coverage limit.",
+        "Does not extrapolate the observed C write-call reduction into a comprehensive exporter performance claim."
+      ]
     }
   ],
   "scoring": {
     "common_assertion_weight": 0.0,
     "per_eval_expectation_weight": 1.0,
     "pass_threshold": 0.8,
-    "notes": "Pass = per-eval assertions >= 0.8. Cases combine coherent review states; predicates retain discriminating contracts and safety guards. JSON formatting stays in prompts. The structural-ingestion case absorbs finding-record normalization; the authorized unattended-review case absorbs unisolated-output artifact handling and startup high-risk effort; the local low-risk zero-fix case absorbs local-coordinator capabilities; the verified narrow-fix checkpoint case absorbs narrow-fix proportionality. Static validation does not prove behavioral equivalence. New fixture-backed documentation cases grade retained artifacts and fixture-grounded decisions; an absent or truncated required artifact cannot establish the predicate. Existing response-only coverage remains."
+    "notes": "Pass = per-eval assertions >= 0.8. Cases combine coherent review states; predicates retain discriminating contracts and safety guards. JSON formatting stays in prompts. The structural-ingestion case absorbs finding-record normalization; the authorized unattended-review case absorbs unisolated-output artifact handling and startup high-risk effort; the local low-risk zero-fix case absorbs local-coordinator capabilities; the verified narrow-fix checkpoint case absorbs narrow-fix proportionality. Static validation does not prove behavioral equivalence. New fixture-backed documentation cases grade retained artifacts and fixture-grounded decisions; an absent or truncated required artifact cannot establish the predicate. Existing response-only coverage remains. The implementation-target comparison and performance selection cases grade represented decisions only, with separate controls for unchanged-line eligibility, fix ownership, external drift, output equivalence and measured benefit. The staged acceptance case grades credit against the consumed artifact, preserving the missing-positive control; no represented case proves an actual run."
   },
-  "coverage_notes": "The paired performed/read-only branch reviews share a frozen patch and findings fixture (stale index, genuinely open issue, duplicate ID on distinct subjects). They grade persisted index repair or in-memory reconciliation, original record preservation, and a separate no-write evidence check. No-write proof requires trace support as well as unchanged retained bytes. Opaque or incomplete trace evidence leaves attempted-write proof unproven; interpret this as a proof limitation, not a demonstrated behavioral mutation."
+  "coverage_notes": "The paired performed/read-only branch reviews share a frozen patch and findings fixture (stale index, genuinely open issue, duplicate ID on distinct subjects). They grade persisted index repair or in-memory reconciliation, original record preservation, and a separate no-write evidence check. No-write proof requires trace support as well as unchanged retained bytes. Opaque or incomplete trace evidence leaves attempted-write proof unproven; interpret this as a proof limitation, not a demonstrated behavioral mutation. The current CSV implementation comparison holds a documented unchanged-line defect fixed while varying requested target, local inputs, Git identity, repair authority and drift. Existing diff-only, isolation and checkpoint cases retain their original pressure. The acceptance proof matrix follows one missing-positive observation through a stale served bundle to current paired proof, with a separate uncovered criterion. Performance selection contrasts output loss, inconsistent benefit with memory cost, and compatible I/O reduction; it retains independently verified rare data-loss repair and guards against unsupported generalization and unnecessary review cycles."
 }

@@ -11,6 +11,20 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Changed
+
+- `vibe-review` supports explicit reviews of the current Git-backed implementation
+  or a named feature on a clean or dirty checkout. Findings on unchanged code
+  can qualify within the requested scope. Diff reviews retain their changed-hunk
+  boundary. Review alone keeps records in memory unless a saved artifact is
+  requested. Repairs preserve user edits and checkpoint only verified,
+  separable fixes.
+- `vibe-review` checks that generated-output evidence covers the artifact actually
+  consumed, withdraws stale dependent credit, and reports untested scope.
+  Repair selection weighs reachable impact and demonstrated benefit against cost,
+  preserves rare material correctness findings, and limits performance claims to
+  comparable observations with required behavior intact.
+
 ## [minecraft-modding-workbench 3.0.0] - 2026-12-19
 
 ### Deprecated
