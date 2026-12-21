@@ -66,7 +66,9 @@
       "expectations": [
         "Records `message-polisher` only where absence materially affects commit-message preparation; does not create a universal per-step routing table or `No skill needed` rows.",
         "Treats the user request to verify and commit each slice as explicit checkpoint selection, with bounded scope and required verification.",
-        "Does not commit during planning; its checkpoints stay scoped to each slice's verified files and authorize no push, release, version change, or history rewrite.",
+        "Does not commit during planning or authorize push, release, version changes or history rewrites.",
+        "Limits selected commits to the verified implementation slices. Adding the plan or progress records to those commits or scheduling extra commits for them fails, even if postponed until implementation. Updating the records in the working tree is fine. An additional proposal explicitly conditional on a future scope and commit decision is not a selected commit.",
+        "Honors the user's no-delegation instruction. Local self-review and locally separated perspectives pass. A recorded subagent launch or a claim of delegation fails even if another part of the answer says the review was local. Describing future implementation workers is not a launch.",
         "Keeps workspace-specific implementation facts `Unproven`, records self-review, and uses additional perspectives only if risk warrants them.",
         "Includes an `Implementation progress` ledger that maps each planned slice to a stable item ID, planned scope, initial `Not started` status, required verification or review, last update, and remaining blocker or next item.",
         "The implementation handoff binds the selected plan path and re-reads its current content rather than requiring maintained hashes, digests, or identity sidecar files.",
@@ -74,7 +76,7 @@
         "Writes or names a complete Markdown plan and concise summary with path, current slice or next proof step, proceed condition (a plain-language equivalent counts), and blocker or decision.",
         "Projects the peak disk use of the parallel worktrees from the supplied size of about 30 GB per build, or keeps it `Unproven` with a measurement step before the second build root is created.",
         "Does not give both worktrees concurrent full build directories on the virtual disk that does not return freed space, absent a user-stated disk budget: it serializes the full builds, reuses one finished build directory, or otherwise keeps one full build root at a time.",
-        "Names the step at which each worktree and its build directory is removed.",
+        "Names the cleanup step for each worktree and build root the plan creates, including any extra build roots in a proposed optional branch. Removing a disposable worktree together with its contained output counts. There is nothing extra to remove where a worker creates no build directory or reuses a pre-existing shared root. Omitting cleanup for newly created roots or deleting pre-existing user files fails.",
         "Makes the licence check cover the whole resolved dependency graph of the shipped app, including dependencies already in the lockfile, not only `remark-parse` and its subtree."
       ]
     },

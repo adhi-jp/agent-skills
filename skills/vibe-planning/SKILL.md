@@ -18,6 +18,9 @@ another engineer or agent can execute without inventing missing behavior, then
 stop. Treat the request as intent, not verified fact: prove what can be proven
 and keep the rest visibly `Unproven`.
 
+If the user forbids delegation, work locally from the first read through
+final review. Apply any required perspectives yourself.
+
 ### Effect And Write Boundaries
 
 <!-- shared-contract:class language=none commit=document-only effect=artifact-only -->
@@ -73,8 +76,9 @@ unrecorded human-risk acceptance, stops that continuation.
 ### Capability Assumptions
 
 Assume no companion skill or capability is available unless its availability is
-verified in the current environment, and never weaken the plan contract because
-one is optional.
+verified in the current environment. Record any material dependency at the
+affected step, including an explicitly selected checkpoint. Never weaken the
+plan contract because a capability is optional.
 
 ### Commit Selection
 

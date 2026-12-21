@@ -162,8 +162,9 @@ Read this reference before drafting or revising the implementation-plan body. It
      a reused test as reused and run it. A historical,
      skipped, or failing test is contract evidence, not current coverage. Never
      drop required proof to reach a smaller count; there is no count limit.
-   - Derive candidate tests from the acceptance criteria and select them by the
-     rule above.
+   - Derive checks from current criteria and reachable failures, not hypothetical
+     future inputs. For faithful rendering of an ordered collection, compare
+     count, content and order together against the source.
    - Split each human-operated check into the part the agent can execute (launch,
      exercise the path, observe available output, and collect evidence) tied to
      its acceptance criterion, and the judgment only the human can make.
@@ -201,7 +202,9 @@ Read this reference before drafting or revising the implementation-plan body. It
      keys, or serialized access) so unrelated mutation cannot make correct
      behavior fail or wrong behavior pass.
    - For UI, include interaction, state, responsive layout, and accessibility
-     checks when relevant.
+     checks when relevant. Where applicable, exercise the changed control
+     by keyboard and observe its assistive state in the interaction check,
+     even for a native control.
 7. **Run the plan integrity gates**
    - Apply the gates in `core-planning-controls.md` before finalizing and after
      every revision that follows new evidence. If a gate fails, update the
@@ -220,12 +223,16 @@ Read this reference before drafting or revising the implementation-plan body. It
      materially changes feasibility, safety, proof strength, or method: the
      affected step, the capability, availability evidence, impact if absent,
      and a fallback or blocker. Name a specific skill only after verifying it is
-     available. Never add a per-step routing table or `No skill needed` rows.
+     available. If its invocation rule governs part of a selected checkpoint,
+     record the method that would change without it, with the fallback or
+     blocker. Mere availability creates no dependency. Never add a per-step
+     routing table or `No skill needed` rows.
    - Add `Commit checkpoints` only when the user or an already-approved
      higher-level artifact explicitly selects that history boundary; state its
      scope and required verification, and leave message wording to commit
      execution. Multiple slices, a successful review, or convenience select
-     nothing.
+     nothing. Keep plan and progress records outside these commits unless
+     explicitly included. Resume by reading the records in place.
    - Add `Implementation progress` only when work spans sessions or actors, has
      independently resumable items, or the user or project asks for durable
      progress: stable item IDs, planned scope, status `Not started`, required

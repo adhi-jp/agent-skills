@@ -46,12 +46,12 @@ their observers, carriers and available fields match.
 [Only when the matching high-risk control applies.]
 
 ## Test plan
-[Each entry names what it proves and the criterion, required proof, or failure
-mode it closes, marked `new`, `extends <test>`, or `reuses <test>`; cite a
-reused or extended test from local evidence. For manual or visual checks, tie
-the part the agent can launch, exercise, and observe to its criterion. Reserve
-only the judgment requiring a person for the human part, with its executor,
-setup, time, and infrastructure.]
+[For every check, including manual and visual checks, give its origin
+(`new`, `extends <test>` or `reuses <test>`), the criterion or failure it
+covers and the observation that decides it. Cite local evidence for existing
+tests. Tie what the agent can launch, exercise and observe to its criterion.
+For judgment only a person can make, give executor, setup, time and
+infrastructure.]
 
 ## Plan integrity gates
 - [Investigation surfaces and their status; gate outcomes that changed or
@@ -80,7 +80,9 @@ decision and never amends scope, criteria, tests, risks, or steps; cite a
 decision-record id instead of restating rationale.]
 
 ## Commit checkpoints
-- [Only when explicitly selected: scope and required verification.]
+- [Only as selected. Give the verified scope and required checks. Identify
+  any applicable message-preparation capability under Capability dependencies.
+  Selecting a slice does not select the plan or progress records for commit.]
 
 ## Risks and unproven items
 - [Item — `Unproven` | `Accepted risk`; phase relevance; impact; fastest proof

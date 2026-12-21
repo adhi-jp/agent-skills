@@ -21,7 +21,11 @@ use `[Repository] - YYYY-MM-DD`.
 - `vibe-planning` describes each verification procedure once
   in the plan and refers back to it where needed, retaining source-backed
   decisions, proof obligations at each gate, resume state, and actionable
-  handoffs.
+  handoffs. It classifies manual checks, plans keyboard and ordered-content
+  checks where relevant, and records capabilities that change how a selected
+  checkpoint is carried out. Selecting implementation commits leaves the
+  plan and progress records out unless explicitly included. When delegation
+  is forbidden, every perspective stays local throughout planning.
 - `vibe-review` supports explicit reviews of the current Git-backed implementation
   or a named feature on a clean or dirty checkout. Findings on unchanged code
   can qualify within the requested scope. Diff reviews retain their changed-hunk
