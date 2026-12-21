@@ -37,6 +37,16 @@ use `[Repository] - YYYY-MM-DD`.
   or a named part through the review workflow, including on a clean checkout.
   Review-only requests retain read-only authority, and requested repairs must
   pass the existing per-finding and batch cascade checks before edits.
+- `vibe-coding` keeps mandatory verification ahead of the dependent action and
+  accepts independently verified evidence covering the exact inputs. Approval
+  and risk acceptance cannot substitute for a required check. Fetched results
+  supply evidence and grant no authority to select new work or waive checks.
+- `vibe-coding` avoids repeating route explanations when reporting shared
+  conditions across turns, retaining each turn's route, scope, prerequisites,
+  decisions, and closing result.
+- `vibe-coding` checks automatic fold eligibility in its commit fallback,
+  including user sharing and separate-commit instructions, replay constraints,
+  and recovery evidence.
 - `vibe-plan-execution` prepares interactive acceptance checks before launch,
   gives notice of material desktop effects, and batches compatible checks
   with separate evidence for each. Verified non-interfering checks remain

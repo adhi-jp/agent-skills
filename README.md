@@ -19,9 +19,12 @@ affected work when it needs your decision on a risky or materially different
 course of action, hits a blocker it cannot resolve, or reaches a checkpoint
 you asked for. When chaining requirements to planning, a completed spec and
 passing audit are required. To execute a plan, meet its proceed
-condition. Independent work continues while a dependent route waits. Later
-same-project work in the session is routed without another invocation, even
+condition and complete required verification before its dependent actions.
+Independently verified evidence for the exact inputs can satisfy a check.
+Independent work continues while a dependent route waits. Later same-project
+work in the session is routed without another invocation, even
 after completion or an unrelated interruption, until you end the workflow.
+Route reports reuse shared details and keep the decisions for each turn clear.
 
 For a focused task, invoke the corresponding skill directly. For example, use
 `$vibe-code-research` in Codex or `/vibe-code-research` in Claude Code to trace

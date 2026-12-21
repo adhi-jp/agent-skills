@@ -95,3 +95,14 @@ same file-set, message, and post-commit checks, taking message guidance from a
 visible `vibe-writing`, or otherwise from repository commit rules, recent local
 history, and any supplied checkpoint message. A skill that offers only a commit
 command may help execute that fallback; it is never the primary route.
+
+For an automatic fold in this fallback, check the target's own defect,
+the commit-selection ref exclusions and ancestry of other worktree HEADs.
+Shared work, a separate-commit instruction or uncertain eligibility requires a separate
+commit. Record the original HEAD. For older targets also require a linear
+replay, no dependency on later commits, no missing required trailer and a
+clean tree after the fixup. Abort a failed replay and verify recovery to the
+fixup before rewording it as a separate commit. Stop on uncertain recovery
+or a final tree differing from the fixup tree after replay. Check the stored
+message and combined patch at the new target and report the original and
+replacement SHAs.

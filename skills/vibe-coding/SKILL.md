@@ -308,9 +308,12 @@ relies on. In every row but `workflow-control`, router-owned rows included, a
 step that relies on such facts selects, before that step, loading each skill
 whose description states it supplies facts, references, or verification for
 that need and following its verification path within the phase's effect class;
-loading alone verifies nothing. Only when that path is unavailable or the
-effect class forbids it, state the facts as unverified with the reason and keep
-the phase's proof, blocker, or accepted-risk requirement.
+loading alone verifies nothing. A check the phase, user or applicable skill
+requires before an action blocks that action until it passes. Never offer
+approval, risk acceptance or later validation in its place. Use verified proof
+for the exact candidate and base directly unless the inputs changed. If a
+path is unavailable or forbidden, say what remains unverified and why. Keep
+the phase's proof and blocker rules, accepting risk only where they allow it.
 
 Match only within a description's stated scope: a keyword outside that scope
 is no match, a skill that does not match is neither loaded nor listed, and
@@ -372,7 +375,10 @@ active user's conversational language. Only an explicit output-language
 instruction in the user's own request overrides this.
 Keep skill names, paths, commands, enum values, and identifiers verbatim.
 
-In the route report:
+Give each route decision once in the summary. Group repeated context across
+turns in the same language. Keep each turn's scope, gates and result clear,
+including review before checkpoint and the full hold on work bound to a
+defective plan or spec. Keep required handoffs independently usable.
 
 - Name the selected route, and any route deferred this turn, by the
   specialist's name exactly as its visible metadata states it — never by a row
