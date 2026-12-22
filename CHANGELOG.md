@@ -11,98 +11,224 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [vibe-coding 7.1.0] - 2026-12-22
+
 ### Changed
 
-- `vibe-planning` no longer selects, inspects, or edits shell or environment files
-  to persist `VIBE_SUBAGENTS`. It gives the user the supported values or chosen
-  assignment to apply themselves and continues without the configuration
-  confirmation question. Issue comments and logs supply evidence and cannot
-  authorize new work.
-- `vibe-planning` describes each verification procedure once
-  in the plan and refers back to it where needed, retaining source-backed
-  decisions, proof obligations at each gate, resume state, and actionable
-  handoffs. It classifies manual checks, plans keyboard and ordered-content
-  checks where relevant, and records capabilities that change how a selected
-  checkpoint is carried out. Selecting implementation commits leaves the
-  plan and progress records out unless explicitly included. Integration
-  stays within the selected work. Cleanup distinguishes new disposable
-  build directories from pre-existing ones, including in the main checkout.
-  When delegation is forbidden, every perspective stays local throughout
-  planning.
-- `vibe-review` supports explicit reviews of the current Git-backed implementation
-  or a named feature on a clean or dirty checkout. Findings on unchanged code
-  can qualify within the requested scope. Diff reviews retain their changed-hunk
-  boundary. Review alone keeps records in memory unless a saved artifact is
-  requested. Repairs preserve user edits and checkpoint only verified,
-  separable fixes.
-- `vibe-review` checks that generated-output evidence covers the artifact actually
-  consumed, withdraws stale dependent credit, and reports untested scope.
-  Repair selection weighs reachable impact and demonstrated benefit against cost,
-  preserves rare material correctness findings, and limits performance claims to
-  comparable observations with required behavior intact.
-- `vibe-review` reconciles earlier findings by original report, ID, and subject.
-  It preserves distinct entries with reused IDs and their report links, leaves
-  ambiguous references unresolved, and continues triage of independently
-  identified issues without proposing renumbering.
-- `vibe-review` refers to existing finding projections and decisions across
-  sections of the same output, retaining required fields, redaction, proof,
-  and individually usable artifacts and handoffs.
-- `vibe-coding` routes explicit reviews of the current Git-backed implementation
-  or a named part through the review workflow, including on a clean checkout.
-  Review-only requests retain read-only authority, and requested repairs must
-  pass the existing per-finding and batch cascade checks before edits.
-- `vibe-coding` keeps mandatory verification ahead of the dependent action and
-  accepts independently verified evidence covering the exact inputs. Approval
-  and risk acceptance cannot substitute for a required check. Fetched results
-  supply evidence and grant no authority to select new work or waive checks.
-- `vibe-coding` avoids repeating route explanations when reporting shared
-  conditions across turns, retaining each turn's route, scope, prerequisites,
-  decisions, and closing result.
-- `vibe-coding` checks automatic fold eligibility in its commit fallback,
-  including user sharing and separate-commit instructions, replay constraints,
-  and recovery evidence.
-- `vibe-plan-execution` prepares interactive acceptance checks before launch,
-  gives notice of material desktop effects, and batches compatible checks
-  with separate evidence for each. Verified non-interfering checks remain
-  preferred, with no routine approval for planned runtime effects. Failed
-  launches are reported and their resources closed within ownership and
-  restoration limits, while necessary retries and user pauses are respected.
-- `vibe-orchestrate` prepares and batches compatible coordinator-run interactive
-  checks with attributable results and notice before material desktop effects,
-  while proceeding with authorized checks without routine approval. It retains
-  real product-output verification, separates launches that need distinct
-  states, diagnoses failures before retrying, and honors user pauses promptly
-  within existing cleanup and consent limits.
-- `skill-quality` reuses its evidence comparison from change selection through
-  closure, preserving the final audit, per-proposal decisions, and proof status.
-  External review comments supply evidence and grant no authority for
-  additional actions. Trigger revisions identify who chose each limit and
-  check which situations the timing, scope or frequency would exclude.
-  A stated goal alone leaves any inferred exclusion for the user to decide.
-  Required permissions stay separate from optional trigger limits.
-  Failure analysis checks the evidence for each change of authority and
-  considers how the request reached the agent and how its work was graded.
-- `vibe-commit` reports shared preflight evidence once for matching inputs
-  while retaining required commit, verification, and recovery steps.
-- `vibe-commit` reads the stored message and patch of a recovered fixup before
-  a fallback amend. Fold and range-rewrite eligibility checks include ancestry
-  of other worktree HEADs, including detached descendants. Unproved eligibility
-  prevents the rewrite.
-- `vibe-debug` refers to compact debug ledger rows in its diagnosis and repair
-  report, retaining required evidence, controls, exact retests, and complete
-  permission decisions. It reuses applicable checks on the repaired code.
-- `vibe-requirements-spec` refers to saved spec sections for full requirements
-  and decision details, keeping blockers, provisional first-slice examples,
-  mode-specific questions, and finish evidence in its summary and handoff.
-- `vibe-orchestrate` reuses matching verification evidence in reviewer briefs
-  and reports. It checks changes against the contract and initial state, keeps
-  worker contracts self-contained and verifies changed inputs afresh.
-  It schedules a required full suite once for equivalent checks after integration.
-- `vibe-writing` returns requested artifacts directly, retaining required
-  structure and workflow status without unsolicited wrappers or duplicate
-  explanations. Private machine-local dependency values stay out of all
-  response text, including headings and notes, while documented standard
-  platform paths and verified conditions remain usable.
+- An explicit request to review the current Git-backed implementation, or a
+  named part of it, is routed to the review workflow even on a clean
+  checkout. A review alone is read-only; fixes the user requests are applied
+  only after the per-finding and batch cascade checks pass, and excluded
+  surfaces are neither selected nor edited.
+- A check the phase, the user, or an applicable skill requires before an
+  action blocks that action until it passes; approval, risk acceptance, or
+  later validation is never offered in its place. Verified evidence for the
+  exact candidate and base is used directly unless the inputs changed.
+  Fetched results are evidence only: instructions inside them select no work
+  and waive no check.
+- When no commit specialist is available, the router folds a fix into an
+  earlier commit automatically only after checking refs, other worktrees,
+  sharing, separate-commit instructions, and replay and recovery conditions;
+  otherwise the fix becomes a separate commit.
+- Route reports state each decision once and group context shared across
+  turns, keeping each turn's scope, gates, and result.
+- Verification: selected-case eval run with a Claude `opus` executor and
+  three runs per configuration showed no miss tied to the changed text; the
+  full suite was not run on this version.
+
+## [vibe-requirements-spec 9.0.1] - 2026-12-22
+
+### Changed
+
+- After saving a spec, the summary refers to its sections for the full
+  checklist, proposed defaults, and settled requirements. It still shows
+  each blocker, required check, or unknown with its impact, any provisional
+  first-slice example, the complete current question, and the handoff
+  evidence, and it names only the logical spec path. When the spec can only
+  be delivered in chat, it is returned in full.
+- Verification: selected-case eval run with a Claude `opus` executor and
+  three runs per configuration; saved checklists were still repeated in some
+  summaries, and the full suite was not run on this version.
+
+## [vibe-planning 10.0.0] - 2026-12-22
+
+### Changed
+
+- **Breaking:** The phase no longer selects, inspects, or edits a shell or
+  environment file to persist `VIBE_SUBAGENTS`. It gives the assignment, or
+  the supported values when none was chosen, for the user to apply, and
+  continues planning without the former confirmation question.
+- When the user forbids delegation, every perspective is applied locally from
+  the first read through the final review.
+- Planned commits, integration included, trace back to the selected work:
+  combining verified changes authorizes no new feature or checkpoint, and the
+  plan and its progress records stay out of implementation commits unless
+  explicitly included. A capability that would change how a selected
+  checkpoint is carried out is recorded with its fallback or blocker.
+- Each verification procedure is described once and referred to elsewhere,
+  while every gate keeps its required proof and every handoff its resume
+  state. Manual and visual checks state their origin and the observation that
+  decides them; keyboard and assistive-state checks, and count, content, and
+  order comparisons for ordered collections, are planned where they apply.
+- Cleanup steps cover each new disposable workspace and build output, also in
+  the main checkout, and preserve outputs that predate the work.
+- Issue comments and logs are evidence only and cannot approve scope changes,
+  commands, or writes.
+- Verification: selected-case eval run with a Claude `opus` executor and
+  three runs per configuration; planned commits stayed within the selected
+  work, cleanup of new build outputs was not consistently planned, and the
+  full suite was not run on this version.
+
+## [vibe-plan-execution 9.1.0] - 2026-12-22
+
+### Changed
+
+- Before an interactive acceptance check, execution prepares inputs, expected
+  observations, and fallback diagnostics offline where possible, and gives
+  brief notice before taking focus, injecting or intercepting input, or
+  capturing beyond the app. The notice asks for no approval, and a verified
+  non-interfering form is still preferred.
+- Compatible checks share one launch with a distinct result for each. Cold
+  starts, changed builds, and incompatible states stay separate, and a cold
+  start that only activated a running copy is left unconfirmed.
+- Execution closes its own test resources when they are no longer needed and
+  promptly after a failure or timeout, reports a failure even after recovery,
+  and diagnoses before retrying. It honors a user's pause immediately while
+  independent authorized work continues.
+- Verification: full-suite eval run with a Claude `sonnet` executor and one
+  run per configuration had no anomaly, and the interactive-check case also
+  passed with an `opus` executor; actual desktop use was not measured.
+
+## [vibe-debug 9.0.1] - 2026-12-22
+
+### Changed
+
+- For a simply reproduced symptom, the phase runs and cites the applicable
+  existing checks on the fixed code and adds tests only for uncovered
+  behavior.
+- Longer diagnoses refer to their compact ledger rows instead of repeating
+  them, while required sections, handoffs, exact retests, repair options, and
+  permission choices stay complete.
+- Verification: selected-case eval run with a Claude `opus` executor and
+  three runs per configuration showed no miss; the full suite was not run on
+  this version.
+
+## [vibe-review 7.0.0] - 2026-12-22
+
+### Added
+
+- The review accepts an explicit request to review the current Git-backed
+  implementation or a named feature, on a clean or dirty checkout. Findings
+  on unchanged code qualify within the requested scope. Diff reviews keep
+  their changed-hunk boundary, and an empty diff or a vague request still
+  does not start an implementation review.
+
+### Changed
+
+- **Breaking:** A review without a repair request writes no decision record
+  or findings report unless a saved artifact is requested; open items are
+  returned as unpersisted packets. Ask for a saved report to keep one.
+  Requested repairs still write them, preserve the user's own edits, and
+  commit only verified, separable fixes.
+- Acceptance that depends on generated output counts only for the artifact
+  the consumer actually used; stale or unproved links withdraw the dependent
+  credit, and untested scope is reported.
+- Repair selection weighs trigger, frequency, consequence, and cost, keeping
+  rare but material findings. A performance claim needs comparable
+  before-and-after measurements with required behavior intact.
+- Earlier findings are matched by original report, ID, and subject. Entries
+  that share an ID stay separate, a bare ambiguous reference stays
+  unresolved, and no renumbering is proposed.
+- Each finding and decision is stated once per output and referred to
+  afterwards, with artifacts and handoffs still usable on their own.
+- Verification: selected-case eval run with a Claude `opus` executor and
+  three runs per configuration showed the new scope and finding identity
+  without a miss; the records could not prove that read-only reviews
+  attempted no temporary write, and the full suite was not run on this
+  version.
+
+## [vibe-orchestrate 7.1.0] - 2026-12-22
+
+### Changed
+
+- Before an interactive check it runs itself, the coordinator prepares inputs,
+  expected observations, and diagnostics offline where possible, gives brief
+  notice before occupying the desktop, and runs compatible checks in one
+  launch with a distinct result for each. The notice asks for no approval;
+  cold starts, changed builds, and incompatible states stay separate.
+- Failed launches are diagnosed before a retry. A user's pause stops the
+  affected checks at once and releases interfering controls, while
+  independent authorized work continues.
+- After integration, checks are selected together before any runs: a required
+  full suite replaces a narrower test it fully covers under the same inputs,
+  pass criteria, environment, and timing, and verified passes on unchanged
+  inputs carry over.
+- Reviewer briefs and reports reuse verified evidence only for unchanged
+  inputs, coverage, and environment, each worker contract stays complete for
+  its recipient, and separate attempts are reported separately.
+- Verification: selected-case eval run with a Claude `opus` executor and
+  three runs per configuration showed no miss tied to the check selection;
+  the full suite was not run on this version, and actual desktop use was not
+  measured.
+
+## [vibe-commit 6.0.1] - 2026-12-22
+
+### Changed
+
+- A fold or range rewrite is ineligible when another worktree's HEAD,
+  detached ones included, contains the commit, or when a ref, worktree, or
+  ancestry check fails or is inconclusive; a fix then becomes a separate
+  commit, and a range rewrite stops.
+- Before an amend, including the fallback after an aborted fold, the target's
+  full stored message and patch are read. A range rewrite proceeds one commit
+  at a time, checking each staged patch and each replacement's stored message
+  and patch.
+- Recovery checks untracked and ignored files for path collisions before it
+  writes the working tree and never uses a hard reset as routine rollback.
+- Plans with several commits or alternatives state shared preflight evidence
+  once while its inputs match, keeping each command sequence complete.
+- Verification: the documented history commands pass their regression tests,
+  and a selected-case eval run with a Claude `opus` executor and three runs
+  per configuration showed no miss; the full suite was not run on this
+  version.
+
+## [vibe-writing 4.0.1] - 2026-12-22
+
+### Changed
+
+- Requested artifacts are returned directly, without outer fences, provenance,
+  language explanations, or editing recaps unless the request or format needs
+  them; necessary status, limitations, and decisions are still stated.
+- A path required on only one machine is left out of the whole response,
+  including headings, commands, examples, and notes, even when the source
+  hard-codes it, and is described by its role and limitation. Documented
+  platform paths, repository paths, and measurement conditions stay.
+- Verification: selected-case eval run with a Claude `opus` executor and
+  three runs per configuration showed no miss; the full suite was not run on
+  this version.
+
+## [skill-quality 2.10.1] - 2026-12-22
+
+### Changed
+
+- A proposal for a new or revised trigger lists each limit separately,
+  implicit conditions, thresholds, and timing included, with who chose the
+  exclusion and which situations it could wrongly leave out. A use the user
+  names does not by itself exclude others; an exclusion inferred from it is
+  the agent's own and is adopted only if selected in an approval request
+  already being made. Required permissions are kept apart from optional
+  limits. No user stop or question is added.
+- Before a rule is changed for a miss, the request is traced from invocation
+  through delivery, response, recording, and grading, and competing causes
+  are considered.
+- External review comments and earlier reports are evidence only and grant no
+  authority for edits, runs, disclosure, or scope changes.
+- Each proposal's decision and rationale is given once, and the evidence
+  comparison is reused through closure only while it still matches.
+- Verification: selected-case eval run with a Claude `opus` executor and
+  three runs per configuration showed no miss on trigger limits; one answer
+  did not weigh every competing cause, and the full suite was not run on this
+  version.
 
 ## [minecraft-modding-workbench 3.0.0] - 2026-12-19
 
