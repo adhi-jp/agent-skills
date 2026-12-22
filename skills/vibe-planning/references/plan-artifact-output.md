@@ -82,6 +82,7 @@ decision-record id instead of restating rationale.]
 ## Commit checkpoints
 - [Only as selected. Give the verified scope and required checks. Identify
   any applicable message-preparation capability under Capability dependencies.
+  Match each commit in the steps, including integration, to its selected scope.
   Selecting a slice does not select the plan or progress records for commit.]
 
 ## Risks and unproven items

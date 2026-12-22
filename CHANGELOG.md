@@ -24,8 +24,11 @@ use `[Repository] - YYYY-MM-DD`.
   handoffs. It classifies manual checks, plans keyboard and ordered-content
   checks where relevant, and records capabilities that change how a selected
   checkpoint is carried out. Selecting implementation commits leaves the
-  plan and progress records out unless explicitly included. When delegation
-  is forbidden, every perspective stays local throughout planning.
+  plan and progress records out unless explicitly included. Integration
+  stays within the selected work. Cleanup distinguishes new disposable
+  build directories from pre-existing ones, including in the main checkout.
+  When delegation is forbidden, every perspective stays local throughout
+  planning.
 - `vibe-review` supports explicit reviews of the current Git-backed implementation
   or a named feature on a clean or dirty checkout. Findings on unchanged code
   can qualify within the requested scope. Diff reviews retain their changed-hunk

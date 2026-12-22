@@ -90,6 +90,9 @@ plan contract because a capability is optional.
 - Never stage, commit, push, release, change versions, or rewrite history while drafting, and never let the artifact authorize implementation, push, release, a version change, or a history rewrite.
 <!-- shared-contract:end commit-selection-document-only -->
 
+In the implementation plan, trace every planned commit back to the selected
+work. Combining verified changes does not authorize a new feature or checkpoint.
+
 ### Planning Entry Condition
 
 Start when the input is ready for implementation planning. Rough, ambiguous, or

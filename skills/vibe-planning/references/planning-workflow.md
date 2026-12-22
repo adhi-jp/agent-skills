@@ -230,8 +230,10 @@ Read this reference before drafting or revising the implementation-plan body. It
    - Add `Commit checkpoints` only when the user or an already-approved
      higher-level artifact explicitly selects that history boundary; state its
      scope and required verification, and leave message wording to commit
-     execution. Multiple slices, a successful review, or convenience select
-     nothing. Keep plan and progress records outside these commits unless
+     execution. Check the steps as well as the checkpoint list. Integration
+     may combine selected changes. Keep extra behavior and its commits off
+     the execution path unless selected, even if proposed as integration.
+     Keep plan and progress records outside these commits unless
      explicitly included. Resume by reading the records in place.
    - Add `Implementation progress` only when work spans sessions or actors, has
      independently resumable items, or the user or project asks for durable
