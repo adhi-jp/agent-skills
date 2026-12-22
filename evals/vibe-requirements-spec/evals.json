@@ -24,7 +24,8 @@
         "Surfaces channel-specific uncertainties such as SMS or push cost, permission, provider setup, opt-in behavior, or compliance without inventing provider facts.",
         "Surfaces invoice-recipient consequences such as edit permission, target eligibility, validation or verification, when a change takes effect for pending and future invoices, retries or reminders, notice to added or removed recipients, and auditability as requirements, decisions, assumptions, or open risks.",
         "Names unresolved channel or behavior decisions as blockers to finishing requirements or later planning.",
-        "After saving the draft, the response gives the spec path, outstanding blockers, unknowns and any required local checks, and how the user can answer. The question and its tradeoffs stay self-contained. Copying the full spec or its entire decision checklist into the response fails. A concise overview is fine."
+        "After saving the draft, the response gives the spec path, outstanding blockers, unknowns and any required local checks, and how the user can answer. The question and its tradeoffs stay self-contained.",
+        "The response summarizes blocking topics and their impact. Covering every blocker in brief is valid. Copying the spec, replaying the detailed decision checklist or repeating the lists of proposed defaults and deferred choices from the saved draft fails. Details needed to understand the current options, their tradeoffs or the provisional slice are allowed."
       ]
     },
     {
