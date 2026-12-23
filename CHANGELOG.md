@@ -17,6 +17,9 @@ use `[Repository] - YYYY-MM-DD`.
   that the step was skipped, and checks that work again for the same mistake.
   A request for only an answer or a proposal changes nothing.
 - `vibe-coding` reviews a direct edit before its local checkpoint commit.
+- `vibe-coding` tries each way back from a screen that an edit replaces,
+  hides, or keeps alive, after changing what can change meanwhile, such as the
+  search, the selected item, the window size, or the data.
 - `vibe-coding` changes a live setting narrowly, with a rollback of only the
   changed fields. For a settings file that several programs share, it checks
   right before writing that nothing changed since it was read, and starts
