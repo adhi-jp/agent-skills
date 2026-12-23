@@ -91,12 +91,12 @@ use `[Repository] - YYYY-MM-DD`.
   accepted risk, human-risk decisions, model-tier selection, orchestration
   evidence, subagent permission, and unpublished behavior. The text of every
   other skill that carries them is unchanged.
-- `vibe-review` is reduced to the rules that models do not follow reliably
-  without it, from about 9,000 to 3,700 words. The four finding classes, the
-  limits on commits, history, and stashes, and the handling of secrets, stale
-  proof, and earlier findings stay. Fixed record fields, status values, and
-  gate names are gone; a tool that reads them from an answer has to name the
-  fields it needs in the request.
+- `vibe-review` is shortened from about 9,000 to 3,700 words. It keeps the rules
+  that the tested models missed without it in single-answer tests. The four
+  finding classes, the limits on commits, history, and stashes, and the handling
+  of secrets, stale proof, and earlier findings stay. Fixed record fields,
+  status values, and gate names are gone; a tool that reads them from an answer
+  has to name the fields it needs in the request.
 - `vibe-review` reports a fault that a diff causes in unchanged code, and no
   longer needs three stated exclusions before it rejects a finding as out of
   scope.
@@ -126,11 +126,11 @@ use `[Repository] - YYYY-MM-DD`.
   beforehand, how they recognize the right target, what shows that the step
   worked, and, where an attempt can fail, how to confirm that only the
   intended result remains.
-- `vibe-code-research` is reduced to the rules that models do not follow
-  reliably without it, from about 3,200 to 500 words. It still edits no code,
-  writes a report file only on request, stays inside supplied material, anchors
-  its claims, keeps secret values out, and hands decisions and open problems on
-  without saving them.
+- `vibe-code-research` is shortened from about 3,200 to 500 words. It keeps the
+  rules that the tested models missed without it in single-answer tests. It
+  still edits no code, writes a report file only on request, stays inside
+  supplied material, anchors its claims, keeps secret values out, and hands
+  decisions and open problems on without saving them.
 - `vibe-code-research` answers a narrow question that the evidence settles with
   the answer alone: file, symbol, line, and any limit that could change it,
   without report sections.
