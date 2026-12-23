@@ -1,10 +1,5 @@
 # Message Transport, History Edits, and Trailers
 
-This reference covers getting the message into git intact, choosing between a new
-commit and an amend, and keeping authorship trailers correct. Message content
-and transport are both part of the stored commit artifact: choose usable message
-bytes, then verify what git stored.
-
 ## Message-to-diff reconciliation
 
 Before composing or rewording, read the exact target patch and ensure the
@@ -19,23 +14,15 @@ tests, docs, metadata, or changelog support for that owner's one contract. If
 two peer contracts have no honest shared owner or outcome, split or stop before
 the commit command.
 
-Bind the reconciliation to its source epoch. Any change to the base, parent,
-index tree, exact patch, concern set, or intended contract invalidates the
-decision and requires staged-diff and message reconciliation again. After the
-last index edit in a recovery, repeat both gates (`SKILL.md` steps 6–7) before
-running or showing the next commit or amend. Check the increment against HEAD
-(empty for message-only changes). For an amend also read the replacement
-against its base before settling the message. For a fixup check the combined
-patch after autosquash. Check retained local hunks separately with `git diff -- <file>`. A new commit identity created by an
-authorized commit is a separate output epoch, not source drift.
+Any change to the base, parent, index tree, exact patch, concern set, or
+intended contract invalidates the reconciliation: repeat `SKILL.md` steps 6-7
+before running or showing the next commit or amend. A new commit identity
+created by an authorized commit is not drift.
 
-After the commit, compare `git show -s --format=%B HEAD` and the exact committed
-patch, such as `git diff HEAD^ HEAD`, with the reconciliation; after a fold,
-compare the folded target commit instead, whose patch now carries its original
-change plus the fix. `git show --stat HEAD`
-corroborates file scope but cannot prove semantic concern coverage. A mismatch
-is not complete: repair it only while the commit is eligible to fold (below);
-otherwise stop and report it.
+After the commit or fold, compare the stored message and the exact committed
+patch with the reconciliation (step 11); `git show --stat HEAD` cannot prove
+semantic coverage. Repair a mismatch only while the commit is eligible to fold
+(below); otherwise stop and report it.
 
 ## Fold a fix or add a commit
 
@@ -128,12 +115,6 @@ Pitfalls seen repeatedly:
   backticks inside the message. Single-quote it: `<<'EOF'`.
 - Markdown code fences pasted into the message become literal bytes and
   contaminate the subject/body. Write the raw message; no fences.
-
-Tooling tendency (from the data): Codex sessions leaned on multiple `-m` plus
-`--trailer`; Claude Code sessions favored heredoc/`-F -` for the message body.
-Both are fine for body transport. When the workflow adds or repairs an
-authorship trailer, `--trailer` remains the required trailer transport, and the
-stored message still gets verified afterward.
 
 ## Trailers: keep them a real footer
 
@@ -379,12 +360,9 @@ commit. Resolve any mismatch before proceeding. Verify every original was
 processed in order and the final source SHA equals the captured old HEAD
 before moving the branch.
 
-This preserves the tree changes through `git cherry-pick --no-commit`, reuses
-the original message with `git commit -C`, preserves author and committer
-metadata explicitly, and adds new Codex authorship trailers only through
-`git commit ... --trailer`. If exact preservation and `--trailer` transport
-conflict, stop and explain the conflict instead of falling back to
-`git commit-tree`, `git interpret-trailers --trailer`, or raw footer editing.
+If exact preservation and `--trailer` transport conflict, stop and explain the
+conflict instead of falling back to `git commit-tree`,
+`git interpret-trailers --trailer`, or raw footer editing.
 
 Verify before moving the original branch name:
 
@@ -530,17 +508,8 @@ skill must satisfy these minimums:
 - Derive type from the dominant delivered behavior. Derive scope from the
   owning or shared contract, not file count or processing order. Ensure the
   outcome and body account for every material concern in the exact target patch.
-- No placeholder commit commands. A `git commit` command is allowed only when
-  every subject byte is final. Use supplied semantic intent even when it is
-  broad; broad and concrete is better than a template. Paths and status output
-  can identify type, scope, and file set, but they do not by themselves name the
-  outcome. If no behavior or fix class is supplied, read the diff first or stop
-  before `git commit`; in response-only command plans, show the
-  `git diff -- <path>` or `git diff --cached <path>` inspection step and omit the
-  commit command until a concrete subject can be written. A command block or
-  heredoc whose subject contains angle-bracket text, unresolved-marker words, or
-  instructions to fill the subject later is a shown placeholder command even if
-  surrounding prose says not to execute it.
+- Every byte of a shown subject is final: no placeholder, marker, or instruction
+  to fill it in later.
 - A commit-message rule the user or repository writes, including one in the
   request, overrides the body shape below: its length limits and required
   sections bind, its allowance for subject-only messages applies only when

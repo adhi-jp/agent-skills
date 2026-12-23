@@ -117,32 +117,24 @@ metadata-preservation gap, duplicate trailers, or a moved branch.
 
 ## Core workflow: "commit please" → one clean commit
 
-Follow this spine. Each step names the load-bearing command; the references go
-deeper on the judgment calls.
-
 For multi-step or alternative commit plans, report shared preflight evidence
 and conditions once and refer to them while their inputs match. Keep each
 independently used command sequence complete, with every required patch read,
 stored-message check, recovery step, and confirmed stop.
 
-1. **Discover everything.** `git status --short --branch --untracked-files=all`
-   and `git status --ignored` show every modified, staged, untracked, and
-   ignored path in one view. Add `git log -1 --oneline` and `git branch
-   --show-current` so you know the branch and the commit you might extend.
-2. **Inspect intent.** Read the actual changes — `git diff --stat`, then `git
-   diff -- <file>` for specific files and `git diff -- <newfile>` (or open it)
-   for untracked ones. Decide what each path *is* before deciding whether it
-   belongs.
-3. **Classify and select.** Sort every changed path into (a) the core
-   deliverable that forms one logical change — implementation plus its tests and
-   the docs/CHANGELOG/spec it fulfills — versus (b) out-of-scope edits or
-   generated artifacts. A newly selected untracked artifact needs explicit
-   tracking intent or a mandatory repository or owning-workflow coupling;
-   relevance, placement, same-session creation, or commit permission only makes
-   it a candidate. A new source, test, or fixture file that the unit's own
-   change creates and requires is such a coupling and joins the unit, unless it
-   holds a credential or secret. Generated output, scratch files, and reports
-   still need explicit tracking intent or another mandatory coupling. Split
+1. **Discover everything.** `git status --short --branch --untracked-files=all`,
+   `git status --ignored`, and `git log -1 --oneline`, the commit you might
+   extend.
+2. **Inspect intent.** Read the actual changes, and open new or surprising
+   files before classifying them; `git diff` shows nothing for untracked ones.
+   Decide what each path *is* before deciding whether it belongs.
+3. **Classify and select.** Separate the core deliverable that forms one logical
+   change — implementation plus its tests and fixtures and the
+   docs/CHANGELOG/spec it fulfills — from out-of-scope edits and generated
+   artifacts. Commit Selection above decides which new files join; any other
+   newly selected untracked artifact needs explicit tracking intent or a
+   mandatory repository or owning-workflow coupling, and relevance, placement,
+   same-session creation, or commit permission only makes it a candidate. Split
    unrelated concerns into separate commits; split only when a single honest
    shared contract cannot cover the whole patch. See
    `references/file-selection.md`.
@@ -182,16 +174,16 @@ stored-message check, recovery step, and confirmed stop.
    proven paths) and map every material concern to the proposed type, scope,
    outcome, body coverage, and one-commit or split decision. Check both subject
    and body for machine-local dependency values; describe the removed
-   dependency by function and keep repository paths and rationale. Source drift,
-   including a recovery index edit, requires both gates again before the next
-   commit or amend. If an accepted decision record binds the changed path,
-   judge the diff against the records as the staged commit
-   leaves them, a superseding record it carries included. Stop for the user to
-   resolve a departure from a rule a user decided or ratified that no History
-   line records for this unit. A departure a History line records for this
-   unit passes without a check of who asked for it: name that record in the
-   commit report instead. Report a departure from an agent's default and hand
-   its History update forward.
+   dependency by function and keep repository paths and rationale. Source
+   drift, including a recovery index edit, requires both gates again before the
+   next commit or amend. If an accepted decision record binds the changed path,
+   judge the diff against the records as the staged commit leaves them, a
+   superseding record it carries included. Stop for the user to resolve a
+   departure from a rule a user decided or ratified that no History line
+   records for this unit. A departure a History line records for this unit
+   passes without a check of who asked for it: name that record in the commit
+   report instead. Report a departure from an agent's default and hand its
+   History update forward.
 8. **Fold or add.** Fold a fix for an earlier commit's own defect into that
    commit when it is eligible; a change that replaces or undoes what that
    commit introduced counts as such a fix. Amend it if it is HEAD; if it is
@@ -223,9 +215,9 @@ stored-message check, recovery step, and confirmed stop.
     the committed patch; after a fold, read the folded target's message and
     combined patch under its new SHA instead, and confirm later commits and the
     final tree match the verified state. Verify both stored subject and body
-    exclude the removed machine-local values. Use `git status --short` to confirm
-    only intended files remain. Repair a mismatch only while the commit is still
-    eligible to fold; otherwise stop and report it.
+    exclude the removed machine-local values. Use `git status --short` to
+    confirm only intended files remain. Repair a mismatch only while the commit
+    is still eligible to fold; otherwise stop and report it.
 12. **Recover reversibly if wrong.** Prefer the least-destructive fix:
     `git restore --staged <file>` to unstage, `git reset --soft HEAD~1` to undo
     a commit while keeping changes, `git commit --amend --no-edit --trailer …`
@@ -266,22 +258,17 @@ Not every invocation is a full "commit please." Jump to the relevant reference:
   as evidence, but still run or show the corresponding inspection commands in
   the sequence. Do not jump from supplied excerpts straight to staging,
   committing, amending, or splitting.
-- a commit subject needs evidence → choose a concrete Conventional Commit
-  subject before showing an executable `git commit`, or stop before the commit
-  command. Use supplied user intent even when it is broad: a named feature, bug
-  fix, module, or behavior change is enough for a conservative subject. Do not
-  defer a usable broad subject to future diff output merely to make it more
-  precise. If paths/status are the only evidence and no behavior or fix class is
-  supplied, inspect `git diff` or `git diff --cached` first; in a response-only
-  command plan, show that inspection step and omit `git commit` until a concrete
-  subject can be written. A commit command block whose subject contains
-  angle-bracket text, unresolved-marker words, or instructions to fill the
-  subject later is still an invalid shown command even if prose says not to run
-  it.
-- partial staging is needed → verify both sides with file-specific diffs:
-  `git diff --cached <file>` for the committed hunk and `git diff <file>` for
-  the intentionally-left local hunk. Show both as explicit verification
-  commands before committing; a prose note or `git status` is not a substitute.
+- a commit subject needs evidence → every byte of a shown `git commit` subject
+  is final: no angle-bracket text, unresolved-marker words, or fill-in-later
+  instructions, even when prose says not to run it. Supplied intent is enough
+  even when broad: a named feature, bug fix, module, or behavior change gives a
+  conservative subject, so do not wait for diff output to sharpen it. When only
+  paths or status are known, read `git diff` or `git diff --cached` first; in a
+  response-only plan, show that inspection and omit `git commit` until the
+  subject can be written.
+- partial staging is needed → verify both sides before committing:
+  `git diff --cached -- <file>` for the staged hunk and `git diff -- <file>` for
+  the retained one.
 - a user-named path is absent from `git status` → check `git check-ignore -v
   <path>` before deciding. If it is ignored, especially local config or
   secret-like data, do not force-add it merely because the path was named; state

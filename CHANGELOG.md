@@ -64,6 +64,8 @@ use `[Repository] - YYYY-MM-DD`.
 - `vibe-code-research` answers a narrow question that the evidence settles with
   the answer alone: file, symbol, line, evidence label, and any limit that
   could change it, without report sections.
+- `vibe-commit` is about an eighth shorter. Its rules for commit scope, consent,
+  deletion, history, and secrets stay the same.
 
 ## [vibe-coding 7.1.0] - 2026-12-22
 
