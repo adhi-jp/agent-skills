@@ -514,8 +514,9 @@ The recommended fix set is the valid, in-scope `must-fix` and narrow
 request asks for fixes, select that set without a selection prompt and show
 the remaining findings for audit; a review-only request reports the findings
 and the recommended set and applies no fixes. Selection does not authorize
-ungated edits; cascade containment still runs first. Report inseparable repairs
-as blocked and leave overlapping user edits intact.
+ungated edits; cascade containment still runs first. Report a repair that would
+have to overwrite overlapping user edits as blocked, and leave those edits
+intact.
 
 ## Cascade Containment
 
@@ -553,7 +554,9 @@ Edits are forbidden unless both per-finding and batch gates are `closed` or
 `invariant-unknown`, accepted residuals, and batch conflicts require user
 prompts. Retain gate status for every fix; detailed sibling/cascade evidence is
 required only for cross-file, stateful, security/data-sensitive, or otherwise
-high-cascade fixes.
+high-cascade fixes, and for correcting this run's own mistaken judgment: trace
+it through the run's other changes and correct, within scope, every one that
+rests on it.
 
 `accepted-residual` requires the user to record residuals, accepted surfaces,
 validation limits, and next-cycle attack. After that transition, re-run the
@@ -614,9 +617,9 @@ operation. It checks:
   confirmation.
 - For all scopes: finding/fix/verification records, plus detailed cascade notes
   and batch envelopes when the fix was cross-file, stateful, security/data
-  sensitive, or otherwise high-cascade. For applied fixes, check cumulative fix
-  ownership against the frozen origin, kept bytes, and verified separable
-  checkpoint scope.
+  sensitive, or otherwise high-cascade, or corrected this run's own mistaken
+  judgment. For applied fixes, check cumulative fix ownership against the frozen
+  origin, kept bytes, and verified separable checkpoint scope.
 - Dirty-isolation refresh and recovery status, carrying the retained isolation
   metadata (recovery reference such as the stash entry, and its digest)
   verbatim while a restore is pending.
@@ -634,7 +637,9 @@ handoff only as the decision-records rule in `references/durable-records.md`
 allows.
 
 When the fixes cannot be separated from the pre-existing changes under review,
-keep them uncommitted and say so.
+keep them uncommitted and continue independent work. In the run's final message,
+propose a concrete commit split that includes the earlier work and, unless the
+user ruled out a commit, ask there.
 
 ## Failure And Stop Conditions
 
@@ -667,7 +672,9 @@ Include all applicable items below.
   checks to the release coordinator and never certify repository readiness
   from the limited review.
 - Terminal audit result.
-- Verified applied fixes as committed with their scope, or their uncommitted working-tree status and the instruction, bound plan, or policy that suspended the default.
+- Verified applied fixes as committed with their scope, or their uncommitted
+  working-tree status and the instruction, bound plan, policy, or inseparable
+  changes that suspended the default.
 - Deferred, blocked, unresolved, and `accepted-residual` items, with their entry
   ids and report path when persisted, or the unpersisted carry-forward packets
   for a read-only review.

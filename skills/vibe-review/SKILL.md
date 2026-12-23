@@ -41,8 +41,10 @@ deferred, or blocked findings. A review that applies no fix commits nothing.
 
 ## Language
 
-Use the user's language; preserve technical identifiers, enum values, paths,
-refs, finding IDs, and redaction placeholders verbatim.
+Use the user's language in chat and reports. Text written into the product
+follows neighboring strings on the same surface unless the request or a
+confirmed requirement sets its language. Preserve technical identifiers, enum
+values, paths, refs, finding IDs, and redaction placeholders verbatim.
 
 ## Output Contracts
 

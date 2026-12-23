@@ -32,6 +32,18 @@ use `[Repository] - YYYY-MM-DD`.
   severity counts, names advice it did not follow with the reason, and
   describes behavior only as it was observed. `vibe-review` reports each
   reviewer's own severity counts as well.
+- `vibe-review` writes text into a product in the language of the neighboring
+  text instead of the chat language, unless the request or a requirement sets
+  it.
+- `vibe-review` traces its own corrected misjudgment through the run's other
+  changes and corrects every one that rests on it.
+- `vibe-review` ends a run whose fixes cannot be separated from the user's
+  earlier uncommitted changes with a concrete commit split and one question
+  about it, unless the user ruled out a commit. The question protects the
+  user's decision whether their own work is committed; without it, finished
+  fixes stayed uncommitted with no way named to commit them. It is part of the
+  existing stop for changes inseparable from the user's own, comes only in the
+  final message, and never interrupts the run.
 
 ## [vibe-coding 7.1.0] - 2026-12-22
 
