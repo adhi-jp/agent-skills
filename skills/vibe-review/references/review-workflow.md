@@ -558,6 +558,13 @@ high-cascade fixes, and for correcting this run's own mistaken judgment: trace
 it through the run's other changes and correct, within scope, every one that
 rests on it.
 
+Before adding or changing a test or spec line, including after a user
+correction, trace each restriction to a requirement, documented consumer
+contract, or demonstrated failure. A correction to one instance is not by itself
+a general restriction. For an inferred restriction, check that a valid variation
+passes and the smallest real violation fails. Assert wording, script, or length
+exactly only where a requirement or contract fixes it.
+
 `accepted-residual` requires the user to record residuals, accepted surfaces,
 validation limits, and next-cycle attack. After that transition, re-run the
 per-finding and batch gates before edits. Write each `accepted-residual`,

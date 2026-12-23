@@ -44,6 +44,9 @@ use `[Repository] - YYYY-MM-DD`.
   fixes stayed uncommitted with no way named to commit them. It is part of the
   existing stop for changes inseparable from the user's own, comes only in the
   final message, and never interrupts the run.
+- `vibe-review` makes a new test or specification line only as strict as a
+  requirement, a documented contract, or a demonstrated failure supports. One
+  corrected label no longer turns into tests of its exact wording.
 
 ## [vibe-coding 7.1.0] - 2026-12-22
 
