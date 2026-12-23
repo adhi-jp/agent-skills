@@ -1,0 +1,11 @@
+{
+  "name": "example/stock-holds",
+  "type": "project",
+  "require": {
+    "php": ">=8.2",
+    "ext-pdo": "*"
+  },
+  "autoload": {
+    "psr-4": { "Shop\\": "src/" }
+  }
+}

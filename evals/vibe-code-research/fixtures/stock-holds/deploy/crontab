@@ -1,0 +1,1 @@
+*/10 * * * * php /srv/shop/bin/release-expired-holds.php

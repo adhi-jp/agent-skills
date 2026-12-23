@@ -6,7 +6,7 @@ A block names no package — it speaks of phases and capabilities — carries no
 
 ## Evidence classes
 
-<!-- shared-contract:block evidence-classes dependents=vibe-code-research,vibe-plan-execution,vibe-planning -->
+<!-- shared-contract:block evidence-classes dependents=vibe-plan-execution,vibe-planning -->
 **Label every load-bearing claim with one of four evidence classes.**
 
 - A claim is load-bearing when it affects scope, feasibility, behavior, verification, risk, order of work, commit authorization, or whether work may proceed.
@@ -30,7 +30,7 @@ A block names no package — it speaks of phases and capabilities — carries no
 
 ## Delegated-result proof
 
-<!-- shared-contract:block delegated-result-proof dependents=vibe-code-research,vibe-debug,vibe-orchestrate,vibe-plan-execution,vibe-planning,vibe-requirements-spec,vibe-review -->
+<!-- shared-contract:block delegated-result-proof dependents=vibe-debug,vibe-orchestrate,vibe-plan-execution,vibe-planning,vibe-requirements-spec,vibe-review -->
 **Treat delegated output as a claim, never as proof, until the coordinating phase verifies it.**
 
 - This covers worker reports, reviewer findings, sub-agent results, proxy recommendations, and any delegate statement that a check passed or a step completed, including claims about its own run.
@@ -69,7 +69,7 @@ A block names no package — it speaks of phases and capabilities — carries no
 
 ## Effect and write boundaries
 
-<!-- shared-contract:block effect-write-boundaries dependents=vibe-agent-instructions,vibe-brainstorm,vibe-code-research,vibe-coding,vibe-commit,vibe-debug,vibe-goal-alignment,vibe-orchestrate,vibe-plan-execution,vibe-plan-review,vibe-planning,vibe-requirements-spec,vibe-review,vibe-writing -->
+<!-- shared-contract:block effect-write-boundaries dependents=vibe-agent-instructions,vibe-brainstorm,vibe-coding,vibe-commit,vibe-debug,vibe-goal-alignment,vibe-orchestrate,vibe-plan-execution,vibe-plan-review,vibe-planning,vibe-requirements-spec,vibe-review,vibe-writing -->
 **Write nothing beyond what the phase's declared effect class and boundary permit.**
 
 - Apply the effect class the phase declares in its own text; where this package states a narrower limit, the narrower limit wins.
@@ -145,7 +145,7 @@ Exception: an approved spec, or the plan an execution phase is bound to, that na
 
 ## Model-tier selection
 
-<!-- shared-contract:block model-tier-selection dependents=vibe-brainstorm,vibe-code-research,vibe-coding,vibe-debug,vibe-orchestrate,vibe-plan-execution,vibe-planning,vibe-requirements-spec,vibe-review -->
+<!-- shared-contract:block model-tier-selection dependents=vibe-brainstorm,vibe-coding,vibe-debug,vibe-orchestrate,vibe-plan-execution,vibe-planning,vibe-requirements-spec,vibe-review -->
 **Choose a model for each delegated unit by capability and context fit, never by hard-coded name.**
 
 - Only choose when the host allows it and the user has not fixed a model.
@@ -180,7 +180,7 @@ Exception: an approved spec, or the plan an execution phase is bound to, that na
 
 ## Secret redaction
 
-<!-- shared-contract:block secret-redaction dependents=vibe-code-research,vibe-plan-review,vibe-review -->
+<!-- shared-contract:block secret-redaction dependents=vibe-plan-review,vibe-review -->
 **Redact secret-like literals before any text crosses an output boundary.**
 
 - Output boundaries include chat, saved files, forwarding to another agent or backend, ledgers, quoted snippets, summaries, and tool arguments.
@@ -197,7 +197,7 @@ Exception: an approved spec, or the plan an execution phase is bound to, that na
 
 ## Decision records
 
-<!-- shared-contract:block decision-records dependents=vibe-agent-instructions,vibe-brainstorm,vibe-code-research,vibe-coding,vibe-commit,vibe-debug,vibe-goal-alignment,vibe-orchestrate,vibe-plan-execution,vibe-plan-review,vibe-planning,vibe-requirements-spec,vibe-review,vibe-writing -->
+<!-- shared-contract:block decision-records dependents=vibe-agent-instructions,vibe-brainstorm,vibe-coding,vibe-commit,vibe-debug,vibe-goal-alignment,vibe-orchestrate,vibe-plan-execution,vibe-plan-review,vibe-planning,vibe-requirements-spec,vibe-review,vibe-writing -->
 **Record a settled decision that binds later work before the next step that depends on it.**
 
 - Record a decision that binds work beyond the current unit — structure, interface, data or file format, dependency, build, deployment, security boundary, a cross-unit convention, or a standing user constraint — when at least one holds:
@@ -275,7 +275,7 @@ Exception: a read-only phase or commit execution writes a record only when the u
 
 ## Deferred findings
 
-<!-- shared-contract:block deferred-findings dependents=vibe-agent-instructions,vibe-brainstorm,vibe-code-research,vibe-coding,vibe-commit,vibe-debug,vibe-goal-alignment,vibe-orchestrate,vibe-plan-execution,vibe-plan-review,vibe-planning,vibe-requirements-spec,vibe-review,vibe-writing -->
+<!-- shared-contract:block deferred-findings dependents=vibe-agent-instructions,vibe-brainstorm,vibe-coding,vibe-commit,vibe-debug,vibe-goal-alignment,vibe-orchestrate,vibe-plan-execution,vibe-plan-review,vibe-planning,vibe-requirements-spec,vibe-review,vibe-writing -->
 **Write each material problem the unit deliberately leaves unaddressed to the findings report before the unit closes.**
 
 - A finding is a deferred or blocked item, an accepted residual risk, a scope-blocked or dropped plan item, or a defect or concern outside the unit's scope that the phase chose not to fix.

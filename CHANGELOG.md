@@ -61,9 +61,26 @@ use `[Repository] - YYYY-MM-DD`.
   beforehand, how they recognize the right target, what shows that the step
   worked, and, where an attempt can fail, how to confirm that only the
   intended result remains.
+- `vibe-code-research` is reduced to the rules that models do not follow
+  reliably without it, from about 3,200 to 500 words. It still edits no code,
+  writes a report file only on request, stays inside supplied material, anchors
+  its claims, keeps secret values out, and hands decisions and open problems on
+  without saving them.
 - `vibe-code-research` answers a narrow question that the evidence settles with
-  the answer alone: file, symbol, line, evidence label, and any limit that
-  could change it, without report sections.
+  the answer alone: file, symbol, line, and any limit that could change it,
+  without report sections.
+- `vibe-code-research` tells the user which claims of a supplied report or
+  document the code contradicts, instead of only leaving them out.
+- `vibe-code-research` marks inferences and unchecked claims and no longer
+  gives every claim an answer depends on one of four evidence labels.
+- `vibe-code-research` no longer sets rules for asking which repository is
+  meant, for searching for a counterexample, for how to check a delegate's run
+  record, or for choosing a delegate's model. It still checks a delegate's
+  claims against the code.
+- `vibe-code-research` no longer carries the shared blocks for evidence
+  classes, delegated-result proof, effect and write boundaries, model-tier
+  selection, secret redaction, decision records, and deferred findings. The
+  text of every other skill that carries them is unchanged.
 - `vibe-commit` is about an eighth shorter. Its rules for commit scope, consent,
   deletion, history, and secrets stay the same.
 - The shared-contract check accepts a `vibe-*` package that carries none of the
