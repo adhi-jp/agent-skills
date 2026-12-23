@@ -1,9 +1,9 @@
 # Route Selection Reference
 
-Read this before performing a router-owned row, when no commit-execution
-specialist is visible, and whenever a commit turn prepares or inspects
-commit-message wording. Classification itself is the table and tie-breaks in
-`SKILL.md`.
+Read this before performing a router-owned row, before publishing or changing a
+live setting, when no commit-execution specialist is visible, and whenever a
+commit turn prepares or inspects commit-message wording. Classification itself
+is the table and tie-breaks in `SKILL.md`.
 
 ## Direct Implementation
 
@@ -73,6 +73,17 @@ where a build writes output, such as adding a workspace root or moving a package
 or its output directory, report the old output root with its size and removal
 command for the user's deletion decision and continue; never delete it or the
 main build directory unasked.
+
+## Live Settings
+
+Before publishing or changing a live setting, read the current state, confirm
+the target's identity, compare every field the user will see with neighboring
+entries, and finish review, so one approval normally suffices. Prepare a
+rollback of only the fields you change. For shared settings, use a dry run and,
+right before writing, check by hash that nothing changed since the read; if
+something did, start again from the read, rollback included. Make the narrowest
+change, then read the result back from the side the user sees. This adds no
+question and replaces no consent rule.
 
 ## Workflow Control
 

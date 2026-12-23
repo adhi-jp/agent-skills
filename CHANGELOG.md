@@ -17,6 +17,10 @@ use `[Repository] - YYYY-MM-DD`.
   that the step was skipped, and checks that work again for the same mistake.
   A request for only an answer or a proposal changes nothing.
 - `vibe-coding` reviews a direct edit before its local checkpoint commit.
+- `vibe-coding` changes a live setting narrowly, with a rollback of only the
+  changed fields. For a settings file that several programs share, it checks
+  right before writing that nothing changed since it was read, and starts
+  again from the read if something did.
 - `vibe-coding` and `vibe-orchestrate` remove state the user made by hand in a
   temporary directory, such as a login, last, and leave its browser running
   until then. Only that removal waits while a pending step or the newest

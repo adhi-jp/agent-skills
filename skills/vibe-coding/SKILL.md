@@ -346,9 +346,9 @@ Read each reference at its trigger; none is needed on every turn.
 
 - `references/route-selection.md` — how the router performs
   `direct-implementation`, `maintenance`, and `workflow-control`, and the
-  commit fallback; read before performing a router-owned row, when no commit
-  specialist is visible, and whenever a commit turn prepares or inspects
-  commit-message wording.
+  commit fallback; read before performing a router-owned row, before publishing
+  or changing a live setting, when no commit specialist is visible, and
+  whenever a commit turn prepares or inspects commit-message wording.
 - `references/phase-boundaries.md` — running two routes in one outer turn,
   continuing after a stopped phase, leaving review, and auxiliary-skill
   limits; read before combining or continuing routes, before routing out of
