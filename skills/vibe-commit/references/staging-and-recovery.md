@@ -67,6 +67,11 @@ in the verification sequence before committing; do not replace the unstaged diff
 with a prose note or `git status`, because those do not prove the local-only
 hunk still has the intended content.
 
+When a selected change applies only on top of earlier uncommitted work outside
+the authorized scope, do not commit that work to make it fit: leave the change
+uncommitted and name the split it needs, such as the earlier work first and the
+change after it.
+
 ## Recovery ladder — least destructive first
 
 Choose just the recovery action needed. Before an amend, verify fold

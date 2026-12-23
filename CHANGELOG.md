@@ -47,6 +47,9 @@ use `[Repository] - YYYY-MM-DD`.
 - `vibe-review` makes a new test or specification line only as strict as a
   requirement, a documented contract, or a demonstrated failure supports. One
   corrected label no longer turns into tests of its exact wording.
+- `vibe-commit` leaves a change that fits only on top of earlier uncommitted
+  work outside the request uncommitted, and names the order of commits it
+  needs.
 - `vibe-planning` states for each step the user has to perform what they need
   beforehand, how they recognize the right target, what shows that the step
   worked, and, where an attempt can fail, how to confirm that only the

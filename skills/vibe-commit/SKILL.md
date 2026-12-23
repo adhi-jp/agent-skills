@@ -87,7 +87,9 @@ Exception: a current no-commit instruction, a bound plan that forbids commits, o
 <!-- shared-contract:end commit-selection-state-changing -->
 
 This workflow is that commit execution; a scoped checkpoint handoff arrives as a
-commit request for its named paths and passes every gate below.
+commit request for its named paths and passes every gate below. Before deciding
+the scope of mixed or dependent changes, read
+`references/staging-and-recovery.md`.
 
 ### History Safety
 
@@ -155,10 +157,10 @@ stored-message check, recovery step, and confirmed stop.
    `references/file-selection.md`.
 5. **Stage explicitly.** `git add -- <path1> <path2> …` by full name. Avoid `git
    add .` / `-A` / globs in a dirty tree — they silently sweep in strays. For a
-   file with mixed in-scope and out-of-scope hunks, `git add -p <file>`.
+   file with mixed hunks, `git add -p <file>`.
 6. **Re-verify the staged set (mandatory gate).** After the last index edit,
    including recovery or retry, inspect the final candidate before committing
-   or amending (even just the message): `git diff --cached --name-only` (exact files),
+   or amending (even just the message): `git diff --cached --name-only`,
    `git diff --cached --stat` (volume sanity), `git diff --cached` (read the
    hunks), `git diff --cached --check` (whitespace/line-ending errors). In-scope
    files present, out-of-scope/ignored files absent, and the diff matches intent.
