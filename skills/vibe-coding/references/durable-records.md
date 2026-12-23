@@ -4,6 +4,7 @@ Read this before applying, writing, or updating a decision record or findings en
 
 ## Decision records
 
+<!-- shared-contract:class language=none commit=none effect=state-changing -->
 <!-- shared-contract:begin decision-records source=shared/vibe-contract.md -->
 **Record a settled decision that binds later work before the next step that depends on it.**
 

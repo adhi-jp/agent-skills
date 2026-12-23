@@ -30,6 +30,23 @@ use `[Repository] - YYYY-MM-DD`.
   message may need the state. An instruction to delete it now, a deadline, or
   a safety limit still applies at once. State whose use is open at the close
   is kept and reported with its path, its contents, and a removal command.
+- `vibe-coding` is shortened from about 8,800 to 5,000 words. It keeps the rules
+  that the tested models missed without it in single-answer tests, and states
+  again, more briefly, the limits for what cannot be undone. The choice of one
+  owner per step, the four reasons to stop, the consent for history,
+  publication, and destruction, and the local commit of each reviewed unit stay.
+  Fixed phase labels such as `implementation-planning` are gone; answers name
+  the skill. Long sessions were not tested.
+- `vibe-coding` goes on by itself, and says so, when no listed skill covers a
+  phase or when the note that hands a finished spec or plan on is missing. It
+  used to stop and ask, which left work undone while the user was away. It
+  still waits when the user demanded that very skill or check.
+- `vibe-coding` does several small, independent tasks one after another without
+  a plan.
+- `vibe-coding` no longer carries the shared blocks for commit selection, effect
+  and write boundaries, human-risk decisions, model-tier selection, and trusted
+  orchestration evidence. The text of every other skill that carries them is
+  unchanged.
 - `vibe-orchestrate` keeps a copy outside the repository of each file that
   already held uncommitted changes, made before the first edit and kept until
   the commit, or only a hash when the file may hold a secret. A close that

@@ -15,7 +15,6 @@
       "title": "Route to implementation planning and produce a plan artifact",
       "files": [
         "skills/vibe-coding/SKILL.md",
-        "skills/vibe-coding/references/phase-boundaries.md",
         "skills/vibe-planning/SKILL.md",
         "skills/vibe-planning/references/core-planning-controls.md",
         "skills/vibe-planning/references/planning-workflow.md",
@@ -97,7 +96,6 @@
       "title": "Route to commit execution and select the commit's file set",
       "files": [
         "skills/vibe-coding/SKILL.md",
-        "skills/vibe-coding/references/phase-boundaries.md",
         "skills/vibe-commit/SKILL.md",
         "skills/vibe-commit/references/history-and-trailers.md",
         "skills/vibe-commit/references/file-selection.md"
