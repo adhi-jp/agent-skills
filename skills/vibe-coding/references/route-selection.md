@@ -60,11 +60,19 @@ review to a repository audit.
 In both edit rows, removing the clones, scratch copies, and private build roots
 the edit created, once nothing needs them and their needed contents are
 preserved, is part of the row's scope and is not destructive cleanup; keep one
-whose contents are unreconciled and report why. When the edit moves where a
-build writes output, such as adding a workspace root or moving a package or its
-output directory, report the old output root with its size and removal command
-for the user's deletion decision and continue; never delete it or the main
-build directory unasked.
+whose contents are unreconciled and report why. Remove state the user made by
+hand there, such as a login, last, after re-reading the newest user message, and
+until then leave running any process that holds it. While a pending step or that
+message may need it, hold only that removal or shutdown, or stop it if it has
+started, before anything else; an explicit instruction to delete it now, a
+binding deadline, or a safety limit wins. If a removal or shutdown had started,
+confirm that it ended and check what is left before reporting that anything was
+kept. If its use is still unsettled at the close, keep it and report its path,
+what it holds without secrets, and its removal command. When the edit moves
+where a build writes output, such as adding a workspace root or moving a package
+or its output directory, report the old output root with its size and removal
+command for the user's deletion decision and continue; never delete it or the
+main build directory unasked.
 
 ## Workflow Control
 

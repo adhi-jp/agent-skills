@@ -221,30 +221,30 @@ safe and separable from unrelated working-tree changes.
    current-state reinspection.
 7. Close only the integrated, verified round with every contracted item
    accounted for. A change the user will apply is no exception: when verifying
-   its load-bearing premise is blocked (tool denial, classifier refusal,
-   missing access), it stays blocked; present the premise, its impact if false,
-   and the rollback, and get explicit acceptance before asking the user to
-   install it. Follow the history and durable-record boundaries above.
-   At each join and before closing, remove each disposable root this workflow
-   created (a worktree, clone, helper checkout, scratch copy, or private build
-   or cache root) whose last consumer has finished (a unit already scheduled
-   to use it still counts; a merely possible one does not), after preserving
-   what the work needs from it, as `references/coordinator-practices.md`
-   directs;
-   retain one whose contents are unreconciled and report why instead of asking.
-   Never delete the main checkout's build directory, a build-output root a
-   change orphaned, or any other path the workflow did not create without the
-   user's consent: report each one found reclaimable, and buildup ordinary
-   runs will extend, with size, cause, and any safe removal command, and
-   continue without waiting for an answer. As soon as a failed or timed-out run
-   ends, close only what this work started and report the failure even if a later run
-   succeeds. Apply the cleanup exceptions below. Before closing or stopping
-   on a blocker, stop what the work started and put back what it changed in the
-   user's runtime environment, even when the user allowed the change. Leave
-   one in place when the user asked to keep it, someone else may now use or
-   has changed it, or putting it back needs consent the work does not hold,
-   and name each one left in the report's first lines with its effect on
-   normal use and how to undo it.
+   its load-bearing premise is blocked (tool denial, classifier refusal, missing
+   access), it stays blocked; present the premise, its impact if false, and the
+   rollback, and get explicit acceptance before asking the user to install it.
+   Follow the history and durable-record boundaries above. At each join and
+   before closing, remove each disposable root this workflow created (a
+   worktree, clone, scratch copy, or private build or cache root) whose last
+   consumer has finished (a unit already scheduled to use it still counts, as
+   does a pending step or question that may need state the user made in it, such
+   as a login), after preserving what the work needs from it, as
+   `references/coordinator-practices.md` directs; retain one whose contents are
+   unreconciled and report why instead of asking. Never delete the main
+   checkout's build directory, a build-output root a change orphaned, or any
+   other path the workflow did not create without the user's consent: report
+   each one found reclaimable, and buildup ordinary runs will extend, with size,
+   cause, and any safe removal command, and continue without waiting for an
+   answer. As soon as a failed or timed-out run ends, close only what this work
+   started and report the failure even if a later run succeeds. Apply the
+   cleanup exceptions below. Before closing or stopping on a blocker, stop what
+   the work started and put back what it changed in the user's runtime
+   environment, even when the user allowed the change. Leave one in place when
+   the user asked to keep it, a pending step or question may need it, someone
+   else may now use or has changed it, or putting it back needs consent the work
+   does not hold, and name each one left in the report's first lines with its
+   effect on normal use and how to undo it.
 
 Read only the references needed for the current step. For direct coordinator
 edits, consult `references/coordinator-practices.md` under Direct Coordinator

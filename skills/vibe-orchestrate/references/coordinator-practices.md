@@ -147,16 +147,24 @@ Run at most one heavy build or test in a checkout at a time; a concurrency the
 user stated for heavy processes governs. This does not limit parallel
 sub-agents that do not build, or read-only reviews.
 
-Remove a disposable root with its build outputs once its last named consumer
-has finished (terminal status, no live descendants) and the commits, patches,
-evidence, and receipt identity the work needs from it are preserved elsewhere.
-A unit the plan or round already schedules to run in the root counts as a
+Remove a disposable root with its build outputs once its last named consumer has
+finished (terminal status, no live descendants) and the commits, patches,
+evidence, and receipt identity the work needs from it are preserved elsewhere. A
+unit the plan or round already schedules to run in the root counts as a
 consumer: keep the root and reuse its build output for that unit rather than
 removing and rebuilding it. A merely possible later unit does not count;
-recreate the root if one is assigned later. Remove a worktree with
-`git worktree remove`, never forced, and keep its branch; retain a root with
-unreconciled or foreign contents and report why. Failed, cancelled, and
-abandoned attempts follow the same rule.
+recreate the root if one is assigned later. Remove state the user made by hand
+in a root, such as a login, last, after re-reading the newest user message, and
+until then leave running any process that holds it. While a pending step or that
+message may need it, hold only that removal or shutdown, or cancel it by its
+exact handle if a worker has started it, before anything else; an explicit
+instruction to delete it now, a binding deadline, or a safety limit wins. If a
+removal or shutdown had started, confirm that it ended and check what is left
+before reporting that anything was kept. If its use is still unsettled at the
+close, keep the root and report its path, what it holds without secrets, and its
+removal command. Remove a worktree with `git worktree remove`, never forced, and
+keep its branch; retain a root with unreconciled or foreign contents and report
+why. Failed, cancelled, and abandoned attempts follow the same rule.
 
 A change that moves where a build writes output (a new workspace root, a moved
 package, a changed output-directory setting) orphans the old root, and a

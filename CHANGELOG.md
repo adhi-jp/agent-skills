@@ -11,6 +11,15 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Changed
+
+- `vibe-coding` and `vibe-orchestrate` remove state the user made by hand in a
+  temporary directory, such as a login, last, and leave its browser running
+  until then. Only that removal waits while a pending step or the newest
+  message may need the state. An instruction to delete it now, a deadline, or
+  a safety limit still applies at once. State whose use is open at the close
+  is kept and reported with its path, its contents, and a removal command.
+
 ## [vibe-coding 7.1.0] - 2026-12-22
 
 ### Changed
