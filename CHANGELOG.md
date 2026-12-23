@@ -61,6 +61,9 @@ use `[Repository] - YYYY-MM-DD`.
   beforehand, how they recognize the right target, what shows that the step
   worked, and, where an attempt can fail, how to confirm that only the
   intended result remains.
+- `vibe-code-research` answers a narrow question that the evidence settles with
+  the answer alone: file, symbol, line, evidence label, and any limit that
+  could change it, without report sections.
 
 ## [vibe-coding 7.1.0] - 2026-12-22
 

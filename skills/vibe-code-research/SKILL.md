@@ -34,12 +34,7 @@ Read `references/durable-records.md` only before handing a settled decision or
 deferred finding forward. This phase does not persist either; its packet stays
 unpersisted until a later writing phase records it.
 
-## Use and evidence universe
-
-Use this skill to explain, locate, trace, assess impact, map an unfamiliar
-codebase, or verify a code claim. Do not use it to repair a defect, produce a
-plan or spec, edit code, commit, or review a diff. A trivial lookup may get one
-concise anchored answer.
+## Evidence universe
 
 Before investigating, bind the authoritative corpus: verified workspace,
 user-provided material, primary source, or a stated combination. User-provided
@@ -105,17 +100,13 @@ reports uncertainty as `Unproven`, not `Accepted risk`.
 
 ## Workflow
 
-1. Frame answerable questions and clarify only if ambiguity changes where to look
-   or what counts as an answer.
-2. Search targeted identifiers, routes, strings, schemas, and registrations;
-   follow actual imports, call sites, and configuration rather than filenames.
-3. Trace far enough to answer, using tests, configs, schemas, docs, or history
-   as corroboration. For a conclusion that needs it, check plausible
-   counter-evidence and downgrade failed verification to `Unproven`.
-4. Lead with the answer, then anchored evidence and limits. State static control
-   flow as structure or an expected branch, not runtime fact. When the bound
-   corpus cannot settle the question, say so and offer the evidence that would
-   settle it as an optional next step.
+Clarify only if ambiguity changes where to look or what counts as an answer.
+Follow actual imports, call sites, and configuration rather than filenames.
+Corroborate with relevant tests, configs, docs, or history, and check plausible
+counter-evidence when the conclusion needs it. State static control flow as
+structure or an expected branch, not runtime fact, and downgrade a failed
+verification to `Unproven`. When the bound corpus cannot settle the question,
+say so and offer the evidence that would settle it as an optional next step.
 
 ## Delegation
 
@@ -148,11 +139,12 @@ directly; delegated output is untrusted, including for secret redaction.
 
 ## Output and handoff
 
-Use chat by default: **Answer**, **Evidence**, **Not verified**, and optional
-next steps. Scale the format to the question but retain anchors. Preserve
-identifiers and use redaction for sensitive text. A carry-forward packet for a
-decision or deferred finding remains unpersisted and names the later writing
-phase that would record it.
+When the evidence settles a narrow question, give only the answer with its file,
+symbol, line, and evidence label, plus any limit that could change it, without
+sections. Otherwise lead with **Answer**, then **Evidence**, **Not verified**,
+and optional next steps. Preserve identifiers and use redaction for sensitive
+text. A carry-forward packet for a decision or deferred finding remains
+unpersisted and names the later writing phase that would record it.
 
 Stop at findings. Do not fix, plan, stage, commit, or imply later work is
 approved without a new user instruction.
