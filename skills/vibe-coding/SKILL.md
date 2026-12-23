@@ -22,8 +22,7 @@ outside the selected row.
 Select an action only when the current deliverable, or a mandatory repository
 or owning-workflow coupling it depends on, requires it. Permission,
 availability, relevance, an adjacent suggestion, or conventional placement
-selects nothing, and creating an artifact does not authorize tracking, staging,
-committing, or publishing it.
+selects nothing.
 
 ## Routing State
 
@@ -96,7 +95,7 @@ Availability Gate. Row ids are classification labels, not route names.
 
 | Row | Matches | Owner (effect) | Boundary |
 | --- | --- | --- | --- |
-| `workflow-control` | `cancel workflow` or `replace workflow`; unrelated skill, mode or ordinary request. | Router (writes nothing) | Cancel or replace clears live state first. Unrelated turns bypass routing. |
+| `workflow-control` | `cancel workflow` or `replace workflow`; unrelated skill, mode or ordinary request. | Router (writes nothing) | Unrelated turns bypass routing. |
 | `review` | Review the current Git-backed implementation or named part even on a clean tree, a working-tree or other Git diff, branch, base ref, plan or document change. Review/fix loops, later fixes for findings or new exclusions. Publication readiness uses `maintenance`. New runtime symptoms or review fixes breaking core journeys use `debug-and-repair`. | `vibe-review` (state-changing) | Review alone is read-only. Apply requested fixes in scope after per-finding and batch cascade checks pass. Exclusions bar selection and edits. Commit only own verified fixes. |
 | `debug-and-repair` | A bug report, regression, failed prior fix, "still broken" feedback, tool, automation, or environment failure, or runtime artifact mismatch. A plan file the report names is context, not execution authority. | `vibe-debug` (state-changing) | A proven repair that would touch a second behavior or integration surface (its own tests and docs do not count) or change an interface another component calls stops after diagnosis and goes to `implementation-planning` or the user; any other proven repair checkpoints its own changes with no startup commit question; a diagnosis with no fix commits nothing. |
 | `plan-pre-check-walkthrough` | Walking through or pre-checking a saved implementation plan with the user, item by item, before execution. | `vibe-plan-review` (artifact-only) | Stops before implementation; completion is not proceed evidence; reflected changes stay uncommitted. Interactive only: under unattended or delegated operation, report that and stop instead of emulating item decisions. |

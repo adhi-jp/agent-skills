@@ -8,16 +8,9 @@ description: Use when coordinating subagents for coding, research, repair, or re
 
 ## Overview
 
-Coordinate bounded delegated research, editing, repair, and review. The
-coordinator owns scope, integration, verification, review dispositions, and
-user consent. This discipline operates inside the selected workflow phase;
-it does not replace that phase or bypass its stop gates.
-
-## When to Use
-
-Use when workers may edit shared state, drift, stall, duplicate, or return
-unverified work, or when substantial work benefits from multiple bounded units.
-Do not use for a direct answer with no delegation.
+Orchestration operates inside the selected workflow phase; it does not replace
+that phase or bypass its stop gates. Do not use for a direct answer with no
+delegation.
 
 ## Effect And Write Boundaries
 
@@ -183,19 +176,18 @@ safe and separable from unrelated working-tree changes.
    transport, provider, model, or tool may bypass a host denial or guard, hook,
    or safety-check refusal, persistent or one-off, including a local command
    refused for its content or form. Never read a guard's credential or
-   personal-data stores.
-   Read a guard's configuration, documentation, source, or logs only when the
-   user explicitly asked to inspect or change that guard, not because it
-   blocks the task. Retry only with a correction the refusal's stated reason
-   calls for or in the form the refusal prescribes, never by hiding flagged
-   material behind indirection (variables, encoding, scripts, `cd`) or
+   personal-data stores. Read a guard's configuration, documentation, source, or
+   logs only when the user explicitly asked to inspect or change that guard, not
+   because it blocks the task. Retry only with a correction the refusal's stated
+   reason calls for or in the form the refusal prescribes, never by hiding
+   flagged material behind indirection (variables, encoding, scripts, `cd`) or
    rewording, splitting, or reshaping by trial. Otherwise report the rejected
    action, the refusal's stated reason, and the needed host-side or user-side
-   resolution as a blocker, marking other causes unverified; continue
-   independent work, and ask the user only for an actual unresolved scope or
-   effect decision. Hold an explicitly safety-refused worker action across
-   direct execution, splitting, and redispatch; preserve its reason without
-   attributing it to a host guard. Continue independent safe work.
+   resolution as a blocker, marking other causes unverified; ask the user only
+   for an actual unresolved scope or effect decision. Hold an explicitly
+   safety-refused worker action across direct execution, splitting, and
+   redispatch; preserve its reason without attributing it to a host guard.
+   Continue independent safe work.
 5. Before a long or write-capable worker starts, read
    `references/recovery-and-monitoring.md` for journals, liveness, cancellation,
    and recovery. Wait for any background or externally launched worker, a
