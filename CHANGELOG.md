@@ -66,6 +66,8 @@ use `[Repository] - YYYY-MM-DD`.
   could change it, without report sections.
 - `vibe-commit` is about an eighth shorter. Its rules for commit scope, consent,
   deletion, history, and secrets stay the same.
+- The shared-contract check accepts a `vibe-*` package that carries none of the
+  shared blocks. Such a package needs no class line.
 
 ## [vibe-coding 7.1.0] - 2026-12-22
 

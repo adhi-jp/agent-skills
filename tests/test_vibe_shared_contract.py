@@ -575,6 +575,24 @@ class VibeSharedContractTests(unittest.TestCase):
         result = self.check("--strict", expect=1)
         self.assertIn("package vibe-alpha has no class declaration", result.stdout)
 
+    def test_check_strict_package_without_shared_blocks_needs_no_class_declaration(self):
+        self.standard_tree(content=BODY)
+        self.write_package("vibe-beta")
+        self.check("--strict", expect=0)
+
+    def test_check_strict_unlisted_package_with_a_block_still_needs_a_class_declaration(self):
+        self.write_source([("evidence-classes", ["vibe-alpha"], BODY)])
+        self.write_package("vibe-alpha", {"SKILL.md": marked_file("vibe-alpha", "evidence-classes", BODY)})
+        self.write_package("vibe-beta", {"SKILL.md": marked_file("vibe-beta", "evidence-classes", BODY, None)})
+        result = self.check("--strict", expect=1)
+        self.assertIn("package vibe-beta has no class declaration", result.stdout)
+
+    def test_check_strict_class_declaration_without_a_shared_block_fails(self):
+        self.standard_tree(content=BODY)
+        self.write_package("vibe-beta", {"SKILL.md": f"# b\n\n{CLASS_LINE}\n"})
+        result = self.check("--strict", expect=1)
+        self.assertIn("class declaration without a generated block in package vibe-beta", result.stdout)
+
     def test_check_strict_duplicate_class_declaration_fails(self):
         self.write_source([("evidence-classes", ["vibe-alpha"], BODY)])
         self.write_package(

@@ -994,6 +994,11 @@ def check_class_declaration(
     findings: list[Finding] = []
     entries = [(package_file, class_line) for package_file in files for class_line in package_file.class_lines]
     if not entries:
+        uses_blocks = any(package_file.sites for package_file in files) or any(
+            package in block.dependents for block in block_map.values()
+        )
+        if not uses_blocks:
+            return []
         return [Finding("error", f"package {package} has no class declaration")]
     if len(entries) > 1:
         places = ", ".join(f"{package_file.rel}:{class_line.index + 1}" for package_file, class_line in entries)
