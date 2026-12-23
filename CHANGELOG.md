@@ -28,6 +28,10 @@ use `[Repository] - YYYY-MM-DD`.
   the commit, or only a hash when the file may hold a secret. A close that
   leaves the work uncommitted reports where the copies are and how to remove
   them.
+- `vibe-orchestrate` reports each review with the reviewer's own verdict and
+  severity counts, names advice it did not follow with the reason, and
+  describes behavior only as it was observed. `vibe-review` reports each
+  reviewer's own severity counts as well.
 
 ## [vibe-coding 7.1.0] - 2026-12-22
 

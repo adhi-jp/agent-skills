@@ -654,7 +654,8 @@ Include all applicable items below.
 - Review target identity, backend, review mode, capability matrix, effort, and
   observed execution topology actually used. Name the product paths reviewed,
   actual inputs exercised, and exclusions; limit conclusions to covered scope.
-- Normal findings applied, declined, rejected, invalid, and unresolved.
+- Each reviewer's own severity counts, and normal findings applied, declined,
+  rejected, invalid, and unresolved.
 - Lightweight specification gaps and their decisions.
 - Cascade receipts and accepted residuals.
 - Suite status for executed checks, acceptance coverage from `acceptance_proof`,

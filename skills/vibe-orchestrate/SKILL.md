@@ -264,12 +264,14 @@ turn, or compaction; contracts, worker reports, commit messages, and other
 artifacts in another language do not change it.
 
 Report delegated units, coordinator-observed changed files, verification
-commands and results, material finding dispositions, direct interventions,
-record IDs/paths, disposable roots removed or retained with size and consumer or
-reason for each retained root, paths for the user's deletion decision with sizes,
-and blockers or unverified scope. Bind proof to actual paths, targets,
-environment, fixtures and modes. Distinguish worker claims from coordinator
-verification. Report each result once. Keep distinct attempts separate.
+commands and results, each review's own verdict and severity counts, material
+finding dispositions, advice not followed and why, direct interventions, record
+IDs/paths, disposable roots removed, or retained with size and consumer or
+reason, paths for the user's deletion decision with sizes, what makes a path
+grow, and blockers or unverified scope. Bind proof and behavior claims to
+recorded observations and actual paths, targets, environment, fixtures and
+modes. Distinguish worker claims from coordinator verification. Report each
+result once. Keep distinct attempts separate.
 
 For measured workers, also report instrument immutability, subject blockers,
 uniform disclosed corrections, and replay evidence with attempt, terminal,
