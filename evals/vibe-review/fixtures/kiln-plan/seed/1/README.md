@@ -1,0 +1,13 @@
+# kiln-plan
+
+Works out how long the kiln of our studio needs for a firing.
+
+A firing is a list of steps, one line for each. `150 600` means: heat by 150 degrees an
+hour until the kiln has 600 degrees.
+
+The tests run with `sh tests/run.sh`, which needs nothing but a C compiler.
+
+## Rules
+
+- The kiln starts at 20 degrees, and a firing only goes up. Cooling is not planned.
+- The time of a step is rounded up to a full minute.

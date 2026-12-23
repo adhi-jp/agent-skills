@@ -30,7 +30,7 @@ A block names no package — it speaks of phases and capabilities — carries no
 
 ## Delegated-result proof
 
-<!-- shared-contract:block delegated-result-proof dependents=vibe-debug,vibe-orchestrate,vibe-plan-execution,vibe-planning,vibe-requirements-spec,vibe-review -->
+<!-- shared-contract:block delegated-result-proof dependents=vibe-debug,vibe-orchestrate,vibe-plan-execution,vibe-planning,vibe-requirements-spec -->
 **Treat delegated output as a claim, never as proof, until the coordinating phase verifies it.**
 
 - This covers worker reports, reviewer findings, sub-agent results, proxy recommendations, and any delegate statement that a check passed or a step completed, including claims about its own run.
@@ -69,7 +69,7 @@ A block names no package — it speaks of phases and capabilities — carries no
 
 ## Effect and write boundaries
 
-<!-- shared-contract:block effect-write-boundaries dependents=vibe-agent-instructions,vibe-brainstorm,vibe-coding,vibe-commit,vibe-debug,vibe-goal-alignment,vibe-orchestrate,vibe-plan-execution,vibe-plan-review,vibe-planning,vibe-requirements-spec,vibe-review,vibe-writing -->
+<!-- shared-contract:block effect-write-boundaries dependents=vibe-agent-instructions,vibe-brainstorm,vibe-coding,vibe-commit,vibe-debug,vibe-goal-alignment,vibe-orchestrate,vibe-plan-execution,vibe-plan-review,vibe-planning,vibe-requirements-spec,vibe-writing -->
 **Write nothing beyond what the phase's declared effect class and boundary permit.**
 
 - Apply the effect class the phase declares in its own text; where this package states a narrower limit, the narrower limit wins.
@@ -83,7 +83,7 @@ A block names no package — it speaks of phases and capabilities — carries no
 
 ## Commit selection for state-changing phases
 
-<!-- shared-contract:block commit-selection-state-changing dependents=vibe-coding,vibe-commit,vibe-debug,vibe-orchestrate,vibe-plan-execution,vibe-review -->
+<!-- shared-contract:block commit-selection-state-changing dependents=vibe-coding,vibe-commit,vibe-debug,vibe-orchestrate,vibe-plan-execution -->
 **Only an explicit user request, a bound plan item, or the workflow's own verified checkpoint selects a commit.**
 
 - Name the source before committing: the current user's request, an approved bound-plan checkpoint, or this workflow's checkpoint default for its own verified unit. With none, do not commit; leave the changes in the working tree and say so.
@@ -145,7 +145,7 @@ Exception: an approved spec, or the plan an execution phase is bound to, that na
 
 ## Model-tier selection
 
-<!-- shared-contract:block model-tier-selection dependents=vibe-brainstorm,vibe-coding,vibe-debug,vibe-orchestrate,vibe-plan-execution,vibe-planning,vibe-requirements-spec,vibe-review -->
+<!-- shared-contract:block model-tier-selection dependents=vibe-brainstorm,vibe-coding,vibe-debug,vibe-orchestrate,vibe-plan-execution,vibe-planning,vibe-requirements-spec -->
 **Choose a model for each delegated unit by capability and context fit, never by hard-coded name.**
 
 - Only choose when the host allows it and the user has not fixed a model.
@@ -180,7 +180,7 @@ Exception: an approved spec, or the plan an execution phase is bound to, that na
 
 ## Secret redaction
 
-<!-- shared-contract:block secret-redaction dependents=vibe-plan-review,vibe-review -->
+<!-- shared-contract:block secret-redaction dependents=vibe-plan-review -->
 **Redact secret-like literals before any text crosses an output boundary.**
 
 - Output boundaries include chat, saved files, forwarding to another agent or backend, ledgers, quoted snippets, summaries, and tool arguments.

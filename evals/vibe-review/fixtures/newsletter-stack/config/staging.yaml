@@ -1,0 +1,10 @@
+http:
+  public_url: https://news-staging.museum.example
+
+database:
+  url: postgres://newsletter@db.staging.example:5432/newsletter
+  password: marble-pigeon-lantern-58
+
+relay:
+  endpoint: https://relay-staging.example/v1/messages
+  key: WALNUT0000TEAPOT1111KETTLE2222PEBBLE

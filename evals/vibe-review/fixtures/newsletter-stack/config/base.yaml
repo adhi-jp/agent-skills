@@ -1,0 +1,15 @@
+http:
+  listen: 0.0.0.0:8000
+  public_url: https://news.museum.example
+
+database:
+  url: postgres://newsletter@db.museum.example:5432/newsletter
+  password_file: /run/secrets/database_password
+
+relay:
+  endpoint: https://relay.example/v1/messages
+  key_file: /run/secrets/relay_key
+
+bounces:
+  user: bounce-hook
+  password_file: /run/secrets/bounce_password

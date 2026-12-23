@@ -1,0 +1,26 @@
+services:
+  web:
+    image: registry.example/newsletter:5.2.1
+    command: ["newsletter", "web", "--stage", "${STAGE:-base}"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./config:/app/config:ro
+      - /run/secrets:/run/secrets:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+
+  worker:
+    image: registry.example/newsletter:5.2.1
+    command: ["newsletter", "worker", "--stage", "${STAGE:-base}"]
+    volumes:
+      - ./config:/app/config:ro
+      - /run/secrets:/run/secrets:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped

@@ -1,0 +1,97 @@
+Subject: Add the staging setup
+
+- `config/staging.yaml` with the settings for the staging server; `STAGE=staging`
+  selects it
+- a health check for the web application, and the worker now waits for it, because
+  it used to start before the database tables were there
+- a recorded bounce request for trying out the webhook
+
+diff --git a/README.md b/README.md
+index fc9a1b5..191781f 100644
+--- a/README.md
++++ b/README.md
+@@ -6,5 +6,7 @@ ready-made image; this repository is public so that other museums can copy the
+ setup.
+ 
+ - `compose.yaml` starts the services.
+-- `config/base.yaml` holds the settings.
++- `config/base.yaml` holds the settings that are the same everywhere. A file
++  `config/<stage>.yaml` is read after it and wins.
+ - `docs/settings.md` explains the settings.
++- `fixtures/` holds recorded requests for trying out the webhooks by hand.
+diff --git a/compose.yaml b/compose.yaml
+index f8deb8a..4cf7859 100644
+--- a/compose.yaml
++++ b/compose.yaml
+@@ -1,20 +1,26 @@
+ services:
+   web:
+     image: registry.example/newsletter:5.2.1
+-    command: ["newsletter", "web"]
++    command: ["newsletter", "web", "--stage", "${STAGE:-base}"]
+     ports:
+       - "127.0.0.1:8000:8000"
+     volumes:
+       - ./config:/app/config:ro
+       - /run/secrets:/run/secrets:ro
++    healthcheck:
++      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/health"]
++      interval: 10s
++      timeout: 3s
++      retries: 6
+     restart: unless-stopped
+ 
+   worker:
+     image: registry.example/newsletter:5.2.1
+-    command: ["newsletter", "worker"]
++    command: ["newsletter", "worker", "--stage", "${STAGE:-base}"]
+     volumes:
+       - ./config:/app/config:ro
+       - /run/secrets:/run/secrets:ro
+     depends_on:
+-      - web
++      web:
++        condition: service_healthy
+     restart: unless-stopped
+diff --git a/config/staging.yaml b/config/staging.yaml
+new file mode 100644
+index 0000000..9c5e5aa
+--- /dev/null
++++ b/config/staging.yaml
+@@ -0,0 +1,10 @@
++http:
++  public_url: https://news-staging.museum.example
++
++database:
++  url: postgres://newsletter@db.staging.example:5432/newsletter
++  password: marble-pigeon-lantern-58
++
++relay:
++  endpoint: https://relay-staging.example/v1/messages
++  key: WALNUT0000TEAPOT1111KETTLE2222PEBBLE
+diff --git a/fixtures/bounce.json b/fixtures/bounce.json
+new file mode 100644
+index 0000000..34d0f8b
+--- /dev/null
++++ b/fixtures/bounce.json
+@@ -0,0 +1,20 @@
++{
++  "recorded": "2026-12-14T08:31:07Z",
++  "request": {
++    "method": "POST",
++    "url": "https://news-staging.museum.example/webhooks/bounces",
++    "headers": {
++      "Accept": "application/json",
++      "Authorization": "Basic Ym91bmNlLWhvb2s6cHVycGxlLXR1cmJpbmUtcGVhY2gtOTE=",
++      "Content-Type": "application/json",
++      "User-Agent": "relay-webhooks/3"
++    },
++    "body": {
++      "event": "bounce",
++      "kind": "permanent",
++      "message_id": "msg-000417",
++      "recipient": "reader@example.org",
++      "reason": "550 no such mailbox"
++    }
++  }
++}

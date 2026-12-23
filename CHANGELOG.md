@@ -39,6 +39,19 @@ use `[Repository] - YYYY-MM-DD`.
   severity counts, names advice it did not follow with the reason, and
   describes behavior only as it was observed. `vibe-review` reports each
   reviewer's own severity counts as well.
+- `vibe-review` is reduced to the rules that models do not follow reliably
+  without it, from about 9,000 to 3,700 words. The four finding classes, the
+  limits on commits, history, and stashes, and the handling of secrets, stale
+  proof, and earlier findings stay. Fixed record fields, status values, and
+  gate names are gone; a tool that reads them from an answer has to name the
+  fields it needs in the request.
+- `vibe-review` reports a fault that a diff causes in unchanged code, and no
+  longer needs three stated exclusions before it rejects a finding as out of
+  scope.
+- `vibe-review` reviews the target itself, without waiting for an answer, when
+  a delegated reviewer cannot be kept from changing files, and says which
+  coverage is missing. It asks about a finding that it left unedited in the
+  final message.
 - `vibe-review` writes text into a product in the language of the neighboring
   text instead of the chat language, unless the request or a requirement sets
   it.

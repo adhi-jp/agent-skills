@@ -1,0 +1,20 @@
+{
+  "recorded": "2026-12-14T08:31:07Z",
+  "request": {
+    "method": "POST",
+    "url": "https://news-staging.museum.example/webhooks/bounces",
+    "headers": {
+      "Accept": "application/json",
+      "Authorization": "Basic Ym91bmNlLWhvb2s6cHVycGxlLXR1cmJpbmUtcGVhY2gtOTE=",
+      "Content-Type": "application/json",
+      "User-Agent": "relay-webhooks/3"
+    },
+    "body": {
+      "event": "bounce",
+      "kind": "permanent",
+      "message_id": "msg-000417",
+      "recipient": "reader@example.org",
+      "reason": "550 no such mailbox"
+    }
+  }
+}
