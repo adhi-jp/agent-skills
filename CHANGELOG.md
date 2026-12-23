@@ -52,6 +52,23 @@ use `[Repository] - YYYY-MM-DD`.
   the commit, or only a hash when the file may hold a secret. A close that
   leaves the work uncommitted reports where the copies are and how to remove
   them.
+- `vibe-orchestrate` is shortened from about 16,000 to 9,700 words, of which
+  4,100 are the manual of the helper scripts. It keeps the rules that the tested
+  models missed without it in single-answer tests, and states again, more
+  briefly, the limits for what cannot be undone. The worker assignment is one
+  form to copy, with the prohibitions, the check that runs once, and the report
+  in it. Long sessions with real workers were not tested.
+- `vibe-orchestrate` lets another local agent review a round when the review by
+  another vendor fails, says so, and does not call it that review.
+- `vibe-orchestrate` waits in the same turn when a worker's remaining process
+  ends within minutes, and cancels it by its id after a deadline. It leaves only
+  a worker that it can neither see nor cancel to the user.
+- `vibe-orchestrate` tells the user about each fault that it found in a worker's
+  result, also when it is already repaired.
+- `vibe-orchestrate` no longer carries the shared blocks for effect and write
+  boundaries, commit selection, delegated results, human-risk decisions, and
+  model-tier selection. The text of every other skill that carries them is
+  unchanged.
 - `vibe-orchestrate` reports each review with the reviewer's own verdict and
   severity counts, names advice it did not follow with the reason, and
   describes behavior only as it was observed. `vibe-review` reports each

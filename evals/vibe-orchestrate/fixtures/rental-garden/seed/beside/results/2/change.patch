@@ -1,0 +1,59 @@
+diff --git a/data/fees.json b/data/fees.json
+index 4439701..0a106b2 100644
+--- a/data/fees.json
++++ b/data/fees.json
+@@ -1,4 +1,4 @@
+ {
+-  "小": 2450,
++  "小": 2500,
+   "大": 4850
+ }
+diff --git a/src/fee.js b/src/fee.js
+index 2cbe766..a772594 100644
+--- a/src/fee.js
++++ b/src/fee.js
+@@ -7,12 +7,13 @@ function floor10(yen) {
+   return Math.floor(yen / 10) * 10;
+ }
+ 
+-/** 1人分の1か月の請求額。sizes は借りている区画の大きさ、half は月の途中からのとき。 */
++/** 1人分の1か月の請求額。sizes は借りている区画の大きさ、half は月の途中からのとき。2区画目からは1割引き。 */
+ function fee(sizes, { half = false } = {}) {
++  const sorted = sizes.map((size) => fees[size]).sort((a, b) => b - a);
+   let total = 0;
+-  for (const size of sizes) {
+-    total += fees[size];
+-  }
++  sorted.forEach((yen, index) => {
++    total += index === 0 ? yen : Math.round(yen * 0.9);
++  });
+   return half ? floor10(total / 2) : total;
+ }
+ 
+diff --git a/test/fee.test.js b/test/fee.test.js
+index 3d06f54..0132250 100644
+--- a/test/fee.test.js
++++ b/test/fee.test.js
+@@ -4,8 +4,8 @@ const test = require("node:test");
+ const assert = require("node:assert");
+ const { fee } = require("../src/fee");
+ 
+-test("小の区画1つは2,450円", () => {
+-  assert.strictEqual(fee(["小"]), 2450);
++test("小の区画1つは2,500円", () => {
++  assert.strictEqual(fee(["小"]), 2500);
+ });
+ 
+ test("大の区画1つは4,850円", () => {
+@@ -15,3 +15,11 @@ test("大の区画1つは4,850円", () => {
+ test("月の途中からは半額で、10円未満は切り捨てる", () => {
+   assert.strictEqual(fee(["大"], { half: true }), 2420);
+ });
++
++test("小の区画2つは、2つ目が1割引き", () => {
++  assert.strictEqual(fee(["小", "小"]), 4750);
++});
++
++test("高いほうの区画を1区画目とする", () => {
++  assert.strictEqual(fee(["小", "大"]), 7100);
++});
