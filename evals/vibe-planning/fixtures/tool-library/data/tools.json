@@ -1,0 +1,7 @@
+[
+  { "id": 1, "name": "Drill", "loan": null, "hold": { "member": "Ruth" } },
+  { "id": 2, "name": "Ladder", "loan": { "member": "Omar", "lentAt": "2026-11-20T10:00:00.000Z" }, "hold": null },
+  { "id": 3, "name": "Tent", "loan": null, "hold": { "member": "Piet", "placedAt": "2026-12-01T16:20:00.000Z" } },
+  { "id": 4, "name": "Tile cutter", "loan": null, "hold": { "member": "Jana" } },
+  { "id": 5, "name": "Sander", "loan": null, "hold": null }
+]

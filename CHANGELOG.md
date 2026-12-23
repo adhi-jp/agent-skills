@@ -73,6 +73,24 @@ use `[Repository] - YYYY-MM-DD`.
   severity counts, names advice it did not follow with the reason, and
   describes behavior only as it was observed. `vibe-review` reports each
   reviewer's own severity counts as well.
+- `vibe-planning` is shortened from about 13,800 to 5,700 words. It keeps the
+  rules that the tested models missed without it in single-answer tests, and
+  states again, more briefly, the limits for what cannot be undone. Some plan
+  headings are joined or renamed; the progress list, reserved decisions, commit
+  checkpoints, and the proceed condition keep theirs.
+- `vibe-planning` settles an edge case of the request itself, such as an old
+  record without the new field, when a choice keeps the asked-for result. It
+  names and tests the choice, and marks only the steps as blocked that need a
+  decision of the user, a missing proof, or the settling of a contradiction.
+- `vibe-planning` takes the present request as the newer decision when it
+  changes what an older record says, and has the record updated.
+- `vibe-planning` leaves a secret out of the plan and writes only its name and
+  place.
+- `vibe-planning` no longer carries the shared blocks for effect and write
+  boundaries, document-only commits, delegated results, evidence classes,
+  accepted risk, human-risk decisions, model-tier selection, orchestration
+  evidence, subagent permission, and unpublished behavior. The text of every
+  other skill that carries them is unchanged.
 - `vibe-review` is reduced to the rules that models do not follow reliably
   without it, from about 9,000 to 3,700 words. The four finding classes, the
   limits on commits, history, and stashes, and the handling of secrets, stale

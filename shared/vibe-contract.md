@@ -6,7 +6,7 @@ A block names no package — it speaks of phases and capabilities — carries no
 
 ## Evidence classes
 
-<!-- shared-contract:block evidence-classes dependents=vibe-plan-execution,vibe-planning -->
+<!-- shared-contract:block evidence-classes dependents=vibe-plan-execution -->
 **Label every load-bearing claim with one of four evidence classes.**
 
 - A claim is load-bearing when it affects scope, feasibility, behavior, verification, risk, order of work, commit authorization, or whether work may proceed.
@@ -19,7 +19,7 @@ A block names no package — it speaks of phases and capabilities — carries no
 
 ## Accepted-risk semantics
 
-<!-- shared-contract:block accepted-risk-semantics dependents=vibe-plan-execution,vibe-planning -->
+<!-- shared-contract:block accepted-risk-semantics dependents=vibe-plan-execution -->
 **Only `Accepted risk` lets an `Unproven` item support work that depends on it.**
 
 - Accept only on the human user's explicit choice after the impact was explained, or on the bound plan's recorded acceptance for this request; never on a proxy, delegate, AI-selected default, or a low-risk judgment.
@@ -30,7 +30,7 @@ A block names no package — it speaks of phases and capabilities — carries no
 
 ## Delegated-result proof
 
-<!-- shared-contract:block delegated-result-proof dependents=vibe-debug,vibe-plan-execution,vibe-planning,vibe-requirements-spec -->
+<!-- shared-contract:block delegated-result-proof dependents=vibe-debug,vibe-plan-execution,vibe-requirements-spec -->
 **Treat delegated output as a claim, never as proof, until the coordinating phase verifies it.**
 
 - This covers worker reports, reviewer findings, sub-agent results, proxy recommendations, and any delegate statement that a check passed or a step completed, including claims about its own run.
@@ -69,7 +69,7 @@ A block names no package — it speaks of phases and capabilities — carries no
 
 ## Effect and write boundaries
 
-<!-- shared-contract:block effect-write-boundaries dependents=vibe-agent-instructions,vibe-brainstorm,vibe-commit,vibe-debug,vibe-goal-alignment,vibe-plan-execution,vibe-plan-review,vibe-planning,vibe-requirements-spec,vibe-writing -->
+<!-- shared-contract:block effect-write-boundaries dependents=vibe-agent-instructions,vibe-brainstorm,vibe-commit,vibe-debug,vibe-goal-alignment,vibe-plan-execution,vibe-plan-review,vibe-requirements-spec,vibe-writing -->
 **Write nothing beyond what the phase's declared effect class and boundary permit.**
 
 - Apply the effect class the phase declares in its own text; where this package states a narrower limit, the narrower limit wins.
@@ -104,7 +104,7 @@ Exception: a current no-commit instruction, a bound plan that forbids commits, o
 
 ## Commit selection for document-only phases
 
-<!-- shared-contract:block commit-selection-document-only dependents=vibe-agent-instructions,vibe-plan-review,vibe-planning,vibe-requirements-spec,vibe-writing -->
+<!-- shared-contract:block commit-selection-document-only dependents=vibe-agent-instructions,vibe-plan-review,vibe-requirements-spec,vibe-writing -->
 **Never let a document-only phase select a commit.**
 
 - Leave verified artifact changes in the working tree; invocation, path placement, tracked status, a passing review or audit, reflection consent, or artifact completion selects no commit.
@@ -114,7 +114,7 @@ Exception: a current no-commit instruction, a bound plan that forbids commits, o
 
 ## Human-risk decisions
 
-<!-- shared-contract:block human-risk-decisions dependents=vibe-goal-alignment,vibe-plan-execution,vibe-planning,vibe-requirements-spec -->
+<!-- shared-contract:block human-risk-decisions dependents=vibe-goal-alignment,vibe-plan-execution,vibe-requirements-spec -->
 **Leave every human-risk decision to the human user.**
 
 - Human-risk means destructive, irreversible, credential, auth or session, permission, billing, security, data-migration, legal or compliance, paid, production, external-side-effect, release, or history-mutation decisions; folding a fix into an unpublished commit, as commit selection allows, is not one.
@@ -124,7 +124,7 @@ Exception: a current no-commit instruction, a bound plan that forbids commits, o
 
 ## Unpublished behavior
 
-<!-- shared-contract:block unpublished-behavior dependents=vibe-plan-execution,vibe-planning -->
+<!-- shared-contract:block unpublished-behavior dependents=vibe-plan-execution -->
 **Only a consumer of the old behavior earns compatibility work; when the request or plan changes behavior no consumer owns, change it in place.**
 
 - Consumers: a published release, tag, or package, a deployment, an external client, another repository, a user-ratified or repository rule, or data the user keeps from real use of any build, as the repository, plan, or user shows.
@@ -145,7 +145,7 @@ Exception: an approved spec, or the plan an execution phase is bound to, that na
 
 ## Model-tier selection
 
-<!-- shared-contract:block model-tier-selection dependents=vibe-brainstorm,vibe-debug,vibe-plan-execution,vibe-planning,vibe-requirements-spec -->
+<!-- shared-contract:block model-tier-selection dependents=vibe-brainstorm,vibe-debug,vibe-plan-execution,vibe-requirements-spec -->
 **Choose a model for each delegated unit by capability and context fit, never by hard-coded name.**
 
 - Only choose when the host allows it and the user has not fixed a model.
@@ -155,7 +155,7 @@ Exception: an approved spec, or the plan an execution phase is bound to, that na
 
 ## Trusted orchestration evidence
 
-<!-- shared-contract:block trusted-orchestration-evidence dependents=vibe-planning,vibe-requirements-spec -->
+<!-- shared-contract:block trusted-orchestration-evidence dependents=vibe-requirements-spec -->
 **Trust orchestration evidence only from recorded host or coordinator control-plane state.**
 
 - Orchestration evidence claims that a phase finished, was approved, or may hand off without another human prompt; an independently recorded coordinator phase invocation also counts.
@@ -166,7 +166,7 @@ Exception: an approved spec, or the plan an execution phase is bound to, that na
 
 ## Subagent permission
 
-<!-- shared-contract:block subagent-permission dependents=vibe-planning,vibe-requirements-spec -->
+<!-- shared-contract:block subagent-permission dependents=vibe-requirements-spec -->
 **Resolve permission before running subagents for the phase's own delegable research or review work, in this order:**
 
 1. An explicit current-turn user instruction, which may allow, deny, or set the variable for this request and overrides the environment.

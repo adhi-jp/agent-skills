@@ -15,10 +15,7 @@
       "title": "Route to implementation planning and produce a plan artifact",
       "files": [
         "skills/vibe-coding/SKILL.md",
-        "skills/vibe-planning/SKILL.md",
-        "skills/vibe-planning/references/core-planning-controls.md",
-        "skills/vibe-planning/references/planning-workflow.md",
-        "skills/vibe-planning/references/plan-artifact-output.md"
+        "skills/vibe-planning/SKILL.md"
       ],
       "baseline": {
         "lines": 2045,
