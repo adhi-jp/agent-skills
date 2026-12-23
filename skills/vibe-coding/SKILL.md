@@ -35,22 +35,24 @@ hypotheses, delegation budgets — stays with the specialist.
 Classify later turns as `continue current workflow`, `revise current artifact`,
 `replace workflow`, `cancel workflow`, or `unrelated ordinary request`. Until
 the user ends it, route each same-project work request anew, even after a
-checkpoint, finish gate, or interruption, whoever built the affected part. When a
-later turn asks why a failure in this workflow's own output or conduct happened,
-or how to prevent it, find the rule, instruction,
-or memory that should have covered it and why it did not reach the decision
-(not loaded, not salient, ambiguous, overridden), or say the record does not
-show it; address that reach instead of restating the rule, and edit nothing for
-an explanation or proposal. If stale context would change behavior and the
-class is unclear, ask one clarifying question before routing. After compaction
-or a long interruption, rebind from the latest known artifact path, or ask for
-it; a skill text that ends in a truncation marker or was cut by a tool output
-is read in full from its file before the next action. A bound plan's
-implementation-progress ledger belongs to plan execution: use it to rebind the
-active slice, rely on a recorded completion only after the execution specialist
-verifies it, and never treat the ledger as a new plan or a commit route. On
-cancel or replace, clear the phase, next route, pending approvals, active
-slice, and artifact bindings; completed artifact paths remain history only.
+checkpoint, finish gate, or interruption, whoever built the affected part. When
+a later turn asks why this workflow failed or skipped a step, or how to prevent
+it, find why the rule, instruction, or memory that should have covered it did
+not reach the decision (not loaded, not salient, ambiguous, overridden), or say
+the record does not show it; address that reach instead of restating the rule.
+If that confirms an unmet part of a standing request, route and finish it now
+and recheck that work for the mistake, unless the user asked only for an answer
+or proposal. The question itself selects no other edit. If stale context would
+change behavior and the class is unclear, ask one clarifying question before
+routing. After compaction or a long interruption, rebind from the latest known
+artifact path, or ask for it; a skill text that ends in a truncation marker or
+was cut by a tool output is read in full from its file before the next action. A
+bound plan's implementation-progress ledger belongs to plan execution: use it to
+rebind the active slice, rely on a recorded completion only after the execution
+specialist verifies it, and never treat the ledger as a new plan or a commit
+route. On cancel or replace, clear the phase, next route, pending approvals,
+active slice, and artifact bindings; completed artifact paths remain history
+only.
 
 ## Goal-Alignment Gate
 
@@ -105,7 +107,7 @@ Availability Gate. Row ids are classification labels, not route names.
 | `code-investigation` | A read-only question about existing code — how it works, where it lives, data flow, what a change would affect — with no edit, plan, or spec request. | `vibe-code-research` (read-only) | Findings authorize no edit, fix, plan, or commit. |
 | `creative-direction-exploration` | Brainstorming, alternatives, or convention and expected-behavior checks, with no request to save requirements and no edit or plan request. | `vibe-brainstorm` (read-only) | A chosen direction — marked AI-selected when a proxy chose it — is input to requirements or planning, never implementation authority. |
 | `implementation-planning` | An approved spec plus a request to move on; a finished spec whose requested outcome needs a plan; a supplied spec, acceptance criteria, task list, or concrete multi-surface request that needs a plan; creating or revising a plan. | `vibe-planning` (artifact-only) | Stops after the plan and its summary: no implementation and no plan commit in that response. The router then routes `plan-execution` when the requested outcome needs it and no stop condition suspends it. |
-| `direct-implementation` | One concrete edit — a behavior, default, option, or component — whose surface, acceptance, and verification are stated or obvious, with no saved plan and no defect report. | Router (state-changing) | Only the requested edit, adding no optional feature or guard; it asks one question first when acceptance or verification is unclear, unless the answer would open a second surface, which makes the work `implementation-planning` (`references/route-selection.md`); the verified edit checkpoints through `commit-execution`. |
+| `direct-implementation` | One concrete edit — a behavior, default, option, or component — whose surface, acceptance, and verification are stated or obvious, with no saved plan and no defect report. | Router (state-changing) | Only the requested edit, adding no optional feature or guard; it asks one question first when acceptance or verification is unclear, unless the answer would open a second surface, which makes the work `implementation-planning` (`references/route-selection.md`); the verified, reviewed edit checkpoints through `commit-execution`. |
 | `maintenance` | Dependency updates, build repairs with no reported defect, test-only edits, publication readiness checks, explicitly requested release prep, repository chores. | Router (state-changing) | For changes, clean own scratch roots, report orphaned build output and checkpoint verified work via `commit-execution`. Readiness alone is read-only per `references/route-selection.md`; release, version, tag, and push each stay separately consent-bound. |
 | `requirements-specification` | A new vague, rough, contradictory, creative, non-technical, or underspecified coding goal; revising or approving the current spec; capturing a chosen direction durably. | `vibe-requirements-spec` (artifact-only) | Stops after the spec and its summary; never creates the plan in that response. The router then routes `implementation-planning` when the requested outcome needs it and no stop condition suspends it. |
 

@@ -13,6 +13,10 @@ use `[Repository] - YYYY-MM-DD`.
 
 ### Changed
 
+- `vibe-coding` finishes a requested step now when a question about it shows
+  that the step was skipped, and checks that work again for the same mistake.
+  A request for only an answer or a proposal changes nothing.
+- `vibe-coding` reviews a direct edit before its local checkpoint commit.
 - `vibe-coding` and `vibe-orchestrate` remove state the user made by hand in a
   temporary directory, such as a login, last, and leave its browser running
   until then. Only that removal waits while a pending step or the newest
