@@ -23,6 +23,11 @@ use `[Repository] - YYYY-MM-DD`.
   message may need the state. An instruction to delete it now, a deadline, or
   a safety limit still applies at once. State whose use is open at the close
   is kept and reported with its path, its contents, and a removal command.
+- `vibe-orchestrate` keeps a copy outside the repository of each file that
+  already held uncommitted changes, made before the first edit and kept until
+  the commit, or only a hash when the file may hold a secret. A close that
+  leaves the work uncommitted reports where the copies are and how to remove
+  them.
 
 ## [vibe-coding 7.1.0] - 2026-12-22
 

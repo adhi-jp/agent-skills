@@ -166,6 +166,12 @@ removal command. Remove a worktree with `git worktree remove`, never forced, and
 keep its branch; retain a root with unreconciled or foreign contents and report
 why. Failed, cancelled, and abandoned attempts follow the same rule.
 
+Keep pre-edit copies outside the repository, never overwritten by a later round,
+with the staged version too where it differs; record a hash instead for a file
+that may hold a secret. An uncommitted unit is a consumer of its copies: a close
+that leaves it uncommitted reports their path and removal command; abandoned
+work releases them once its edits are undone.
+
 A change that moves where a build writes output (a new workspace root, a moved
 package, a changed output-directory setting) orphans the old root, and a
 worker report or inspection may reveal one. Verify that nothing writes to it,

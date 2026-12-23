@@ -135,12 +135,13 @@ safe and separable from unrelated working-tree changes.
 ## Delegation Workflow
 
 1. Capture a baseline before material delegation: tree state, relevant gate
-   results, protected tests/artifacts, and raw evidence locations. Also note
-   the prior state of the user's runtime environment the work will change for
-   its own checks (an installed build or plugin, a setting, a running server
-   or watcher), keeping what is needed to restore it. Refresh an attributable
-   tree snapshot before each write round, including relevant untracked and
-   non-text outputs.
+   results, protected tests/artifacts, and raw evidence locations. Also note the
+   prior state of the user's runtime environment the work will change for its
+   own checks (an installed build or plugin, a setting, a running server or
+   watcher), keeping what is needed to restore it. Refresh an attributable tree
+   snapshot before each write round, including relevant untracked and non-text
+   outputs. Before the first edit of an already dirty file, keep a copy outside
+   the repo (only a hash if it may hold secrets) until commit.
 2. For substantial work or a second build root, read
    `references/coordinator-practices.md` to choose
    the work graph, capability fit, effort envelope, writer isolation, and the
