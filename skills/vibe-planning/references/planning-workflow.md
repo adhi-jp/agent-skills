@@ -140,7 +140,11 @@ Read this reference before drafting or revising the implementation-plan body. It
      boundaries; a label may explain it but never be its only enforcement.
    - Operator or runbook steps name the shipped command or interface for each
      step, or record explicitly that only an internal harness performs it, as a
-     product-surface gap.
+     product-surface gap. For each required operator action, state with
+     evidence what the operator must already have, how they tell the intended
+     target from its neighbors, what visible result confirms completion, and,
+     where an attempt can fail or be corrected, what check shows that only the
+     intended result remains.
    - When later work will write comments, docstrings, test names, commit
      messages, or README/changelog entries, add a criterion that those durable
      texts use behavior or domain wording, not plan-only labels such as slice,
