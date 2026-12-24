@@ -65,6 +65,16 @@ use `[Repository] - YYYY-MM-DD`.
   a worker that it can neither see nor cancel to the user.
 - `vibe-orchestrate` tells the user about each fault that it found in a worker's
   result, also when it is already repaired.
+- `vibe-orchestrate` no longer asks the user to accept the risk before it asks
+  them to install a change that rests on something it could not check. It first
+  changes the work so that it no longer rests on that, or checks it in another
+  allowed way. For what is left, the message names what that is and what goes
+  wrong if it is false, and gives a check they can make, the result that means
+  go, the steps, and a way back. A check that was refused to the agent is
+  handed over only if it changes nothing and shows no secret. Where only
+  switching the change on can show it, a trial is proposed. No steps are given
+  if the way back would fail as well, stored data could be lost, or people
+  could be hurt. A gap that does no harm holds nothing up.
 - `vibe-orchestrate` no longer carries the shared blocks for effect and write
   boundaries, commit selection, delegated results, human-risk decisions, and
   model-tier selection. The text of every other skill that carries them is

@@ -210,6 +210,26 @@ sent, and use another way only if the user has already allowed it.
   If the user says pause, stop these checks at once, go on with other work, and
   take them up again, without asking, when the user allows it or what they were
   waiting for has happened.
+- A change that only the user can put into effect, such as an install, a hook,
+  or a setting, may rest on something you could not check where it will run. If
+  it would do harm when that is false, "unconfirmed" is not enough, and a good
+  run elsewhere does not prove it. What you can settle yourself is not left to
+  the user: in this turn, change the work within the request so that it no
+  longer rests on that, or check it in another way that is allowed. Only what
+  is left goes to them. A check refused to you stays refused to you and the
+  workers, but the user may make it if it changes nothing and shows no secret:
+  say that it was refused and why, and give them the exact command or the place
+  to look. Near the top and before any steps, the message says what the change
+  rests on and what goes wrong if that is false; then comes the check, with the
+  result that means go and the one that means leave it, so that they need no
+  reply from you; then the steps, and a way back that works in both cases. If
+  only switching it on can show it, do not hold it back for a proof nobody can
+  give: plan a trial, as short and as closely watched as it can be, say what
+  may go wrong meanwhile, what to look at, and how to undo it, and let it stay
+  on after a good result. If the way back would fail as well, or stored data
+  could be lost or people hurt, give no steps and say what must be known first.
+  Wait for no answer: commit as usual and finish the other work. A gap that
+  does no harm takes one sentence and holds nothing up.
 - A tool error is no failing test, and a filter must not hide an exit status. A
   new or sharpened test for a guard or for something that must not happen counts
   only after you broke the guarded code on purpose, saw in the difference that
