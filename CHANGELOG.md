@@ -11,155 +11,238 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [vibe-coding 8.0.0] - 2026-12-24
+
 ### Changed
 
-- `vibe-coding` finishes a requested step now when a question about it shows
-  that the step was skipped, and checks that work again for the same mistake.
-  A request for only an answer or a proposal changes nothing.
-- `vibe-coding` reviews a direct edit before its local checkpoint commit.
-- `vibe-coding` tries each way back from a screen that an edit replaces,
-  hides, or keeps alive, after changing what can change meanwhile, such as the
-  search, the selected item, the window size, or the data.
-- `vibe-coding` changes a live setting narrowly, with a rollback of only the
-  changed fields. For a settings file that several programs share, it checks
-  right before writing that nothing changed since it was read, and starts
-  again from the read if something did.
-- `vibe-coding` and `vibe-orchestrate` remove state the user made by hand in a
-  temporary directory, such as a login, last, and leave its browser running
-  until then. Only that removal waits while a pending step or the newest
-  message may need the state. An instruction to delete it now, a deadline, or
-  a safety limit still applies at once. State whose use is open at the close
-  is kept and reported with its path, its contents, and a removal command.
-- `vibe-coding` is shortened from about 8,800 to 5,000 words. It keeps the rules
-  that the tested models missed without it in single-answer tests, and states
-  again, more briefly, the limits for what cannot be undone. The choice of one
-  owner per step, the four reasons to stop, the consent for history,
-  publication, and destruction, and the local commit of each reviewed unit stay.
-  Fixed phase labels such as `implementation-planning` are gone; answers name
-  the skill. Long sessions were not tested.
-- `vibe-coding` goes on by itself, and says so, when no listed skill covers a
-  phase or when the note that hands a finished spec or plan on is missing. It
-  used to stop and ask, which left work undone while the user was away. It
-  still waits when the user demanded that very skill or check.
-- `vibe-coding` does several small, independent tasks one after another without
-  a plan.
-- `vibe-coding` no longer carries the shared blocks for commit selection, effect
-  and write boundaries, human-risk decisions, model-tier selection, and trusted
-  orchestration evidence. The text of every other skill that carries them is
-  unchanged.
-- `vibe-orchestrate` keeps a copy outside the repository of each file that
-  already held uncommitted changes, made before the first edit and kept until
-  the commit, or only a hash when the file may hold a secret. A close that
-  leaves the work uncommitted reports where the copies are and how to remove
-  them.
-- `vibe-orchestrate` is shortened from about 16,000 to 9,700 words, of which
-  4,100 are the manual of the helper scripts. It keeps the rules that the tested
-  models missed without it in single-answer tests, and states again, more
-  briefly, the limits for what cannot be undone. The worker assignment is one
-  form to copy, with the prohibitions, the check that runs once, and the report
-  in it. Long sessions with real workers were not tested.
-- `vibe-orchestrate` lets another local agent review a round when the review by
-  another vendor fails, says so, and does not call it that review.
-- `vibe-orchestrate` waits in the same turn when a worker's remaining process
-  ends within minutes, and cancels it by its id after a deadline. It leaves only
-  a worker that it can neither see nor cancel to the user.
-- `vibe-orchestrate` tells the user about each fault that it found in a worker's
-  result, also when it is already repaired.
-- `vibe-orchestrate` no longer asks the user to accept the risk before it asks
-  them to install a change that rests on something it could not check. It first
-  changes the work so that it no longer rests on that, or checks it in another
-  allowed way. For what is left, the message names what that is and what goes
-  wrong if it is false, and gives a check they can make, the result that means
-  go, the steps, and a way back. A check that was refused to the agent is
-  handed over only if it changes nothing and shows no secret. Where only
-  switching the change on can show it, a trial is proposed. No steps are given
-  if the way back would fail as well, stored data could be lost, or people
-  could be hurt. A gap that does no harm holds nothing up.
-- `vibe-orchestrate` no longer carries the shared blocks for effect and write
-  boundaries, commit selection, delegated results, human-risk decisions, and
-  model-tier selection. The text of every other skill that carries them is
-  unchanged.
-- `vibe-orchestrate` reports each review with the reviewer's own verdict and
-  severity counts, names advice it did not follow with the reason, and
-  describes behavior only as it was observed. `vibe-review` reports each
-  reviewer's own severity counts as well.
-- `vibe-planning` is shortened from about 13,800 to 5,700 words. It keeps the
-  rules that the tested models missed without it in single-answer tests, and
-  states again, more briefly, the limits for what cannot be undone. Some plan
-  headings are joined or renamed; the progress list, reserved decisions, commit
-  checkpoints, and the proceed condition keep theirs.
-- `vibe-planning` settles an edge case of the request itself, such as an old
-  record without the new field, when a choice keeps the asked-for result. It
-  names and tests the choice, and marks only the steps as blocked that need a
-  decision of the user, a missing proof, or the settling of a contradiction.
-- `vibe-planning` takes the present request as the newer decision when it
-  changes what an older record says, and has the record updated.
-- `vibe-planning` leaves a secret out of the plan and writes only its name and
+- **Breaking:** When no listed skill covers a phase, the workflow names the
+  missing skill and does the phase itself within that phase's limits instead
+  of asking whether to go on. When the hand-over note for a finished spec or
+  plan is missing, it checks the document itself. Demand a certain skill or
+  check in the request to make its step wait.
+- **Breaking:** For a small edit whose result is clear, the workflow settles
+  the acceptance and the checks itself instead of asking. An edit that grows
+  is planned, and an older fault that blocks it is repaired first, where the
+  work used to stop and report. The usual reasons to stop still apply.
+- **Breaking:** Answers follow no fixed route report. `no matching specialist`
+  and most phase labels, such as `implementation-planning`, are gone;
+  `matched-but-unavailable` stays. Name the route details you need in the
+  request.
+- **Breaking:** The skill has no rules of its own for choosing a delegate's
+  model or for settling open choices through subagents, and no longer says
+  that instructions inside fetched results select no work. Text in a file, a
+  log, or a report still approves nothing. Put such rules into your project
+  instructions if you rely on them.
+- Without a commit skill, a fix for an earlier commit becomes a commit of its
+  own instead of being folded into that commit.
+- Several small tasks that do not depend on each other are done one after
+  another without a plan.
+- A question that shows that a requested step was skipped gets its answer and
+  the missing work in the same turn, and the same mistake elsewhere is
+  corrected. A request for only an explanation or a proposal changes nothing.
+- After an edit that replaces, hides, or keeps alive a screen or flow, each
+  way out that this could affect is tried after changing what can change
+  meanwhile, such as the search text, the selection, or the data.
+- A request to change a live or shared setting covers making that change. Only
+  the fields concerned are written, right after a check that nothing changed
+  since they were read, with a way back noted, and the result is read back.
+- What you made by hand in a temporary folder, such as a sign-in, is removed
+  last. What is kept is reported with its path and removal command.
+- Verification: full-suite eval run with a Claude `sonnet` and a
+  `gpt-6.1-terra` executor and one run per case, with the skill only, showed
+  isolated misses; long sessions and the interplay with the specialists were
+  not tested.
+
+## [vibe-planning 11.0.0] - 2026-12-24
+
+### Changed
+
+- **Breaking:** Plans use fewer headings: `Requirements` is now `Scope`,
+  `Verified facts and sources` is `Facts`, `Implementation handoff` is `When
+  implementing this plan`, `Ambiguities, questions, and decisions` is
+  `Decisions`, both review sections are `Review`, and one `Existing behavior`
+  table replaces the behavior inventory and the equivalence analysis.
+  Failure-pattern checks, integrity gates, capability dependencies, and
+  discovery plans have no section of their own. `Implementation progress`,
+  `Reserved decisions`, `Commit checkpoints`, and `Proceed condition` keep
+  their names. Update anything that looks for the old headings.
+- **Breaking:** Unproven items carry no phase label, reserved decisions no id,
+  and compared behavior no equivalence class. A review finding is `accepted`,
+  `rejected`, `deferred`, or `blocked`; `corrected` and `reversed` are gone.
+  Name any other field or status you depend on in the request.
+- **Breaking:** Planning that you start directly settles order, approach, and
+  wording without asking. When you cannot be reached, it picks behavior that
+  can be changed later and names it as its choice. Legal and compliance
+  decisions are no longer named among those reserved for you. Say in the
+  request what you want to decide.
+- An edge case of the request, such as an old record without the new field, is
+  settled, named as the plan's choice, and tested, as long as this keeps the
+  asked-for result and adds no cost, danger, or decision that is yours.
+- Steps that can be done with what is at hand are ready even when others are
+  blocked, also under a specification that still waits for approval. A plan
+  with a part that rests on contradictory requirements stays blocked as a
+  whole; independent work gets a plan of its own.
+- The present request counts as the newer decision where it changes what an
+  older record says, and the plan has that record updated.
+- Steps for an operator name what tells the right target from its neighbors,
+  what shows success, and, after a correction, that only the right result is
+  left.
+- A secret in your text stays out of the plan, which gives only its name and
   place.
-- `vibe-planning` no longer carries the shared blocks for effect and write
-  boundaries, document-only commits, delegated results, evidence classes,
-  accepted risk, human-risk decisions, model-tier selection, orchestration
-  evidence, subagent permission, and unpublished behavior. The text of every
-  other skill that carries them is unchanged.
-- `vibe-review` is shortened from about 9,000 to 3,700 words. It keeps the rules
-  that the tested models missed without it in single-answer tests. The four
-  finding classes, the limits on commits, history, and stashes, and the handling
-  of secrets, stale proof, and earlier findings stay. Fixed record fields,
-  status values, and gate names are gone; a tool that reads them from an answer
-  has to name the fields it needs in the request.
-- `vibe-review` reports a fault that a diff causes in unchanged code, and no
-  longer needs three stated exclusions before it rejects a finding as out of
-  scope.
-- `vibe-review` reviews the target itself, without waiting for an answer, when
-  a delegated reviewer cannot be kept from changing files, and says which
-  coverage is missing. It asks about a finding that it left unedited in the
-  final message.
-- `vibe-review` writes text into a product in the language of the neighboring
-  text instead of the chat language, unless the request or a requirement sets
+- Verification: full-suite eval run with a Claude `sonnet` and a
+  `gpt-6.1-terra` executor and one run per case, with the skill only, on a
+  wording that differs in a few sentences, had a few misses; affected cases
+  were run again after the later changes. In two trials the plan-execution
+  skill carried out a new plan up to local commits without a stop; work over
+  several days was not tested.
+
+## [vibe-review 8.0.0] - 2026-12-24
+
+### Changed
+
+- **Breaking:** Answers carry no fixed record fields, status values, or gate
+  names, such as `checkpoint_blocked`. Name the fields and the exact format a
+  tool needs in the request. The four finding classes stay.
+- **Breaking:** A run no longer stops for your choice when a reviewer cannot be
+  kept from changing files or when the target changes under review. It reviews
+  the target itself and names the missing coverage, or starts again from the
+  changed target. Also gone are the checkpoint after three reviewer timeouts,
+  the closing choice to end, continue, or take a new angle, and the question
+  whether to restore or keep a stash after a cancellation. A finding whose
+  repair is unclear or risky stays unedited and is asked about in the final
+  message. Ask for a stop at such a point if you want to decide there.
+- **Breaking:** Delegated reviews are not adversarial by default any more, a
+  reviewer whose raw answers the host cannot keep apart needs no consent, and
+  an important test need not be shown to fail on deliberately broken code. Ask
+  for any of these in the request.
+- A diff review reports a fault that the change causes or exposes in unchanged
+  code. A repair touches code outside the named target only where the fix of a
+  finding inside it needs that.
+- Verified fixes that no commit can hold apart from your earlier uncommitted
+  changes are finished and left uncommitted. The final message proposes a
+  concrete commit split and asks about it, unless you ruled out a commit.
+- A judgment that proves wrong is corrected everywhere in the run that rests on
   it.
-- `vibe-review` traces its own corrected misjudgment through the run's other
-  changes and corrects every one that rests on it.
-- `vibe-review` ends a run whose fixes cannot be separated from the user's
-  earlier uncommitted changes with a concrete commit split and one question
-  about it, unless the user ruled out a commit. The question protects the
-  user's decision whether their own work is committed; without it, finished
-  fixes stayed uncommitted with no way named to commit them. It is part of the
-  existing stop for changes inseparable from the user's own, comes only in the
-  final message, and never interrupts the run.
-- `vibe-review` makes a new test or specification line only as strict as a
-  requirement, a documented contract, or a demonstrated failure supports. One
-  corrected label no longer turns into tests of its exact wording.
-- `vibe-commit` leaves a change that fits only on top of earlier uncommitted
-  work outside the request uncommitted, and names the order of commits it
-  needs.
-- `vibe-planning` states for each step the user has to perform what they need
-  beforehand, how they recognize the right target, what shows that the step
-  worked, and, where an attempt can fail, how to confirm that only the
-  intended result remains.
-- `vibe-code-research` is shortened from about 3,200 to 500 words. It keeps the
-  rules that the tested models missed without it in single-answer tests. It
-  still edits no code, writes a report file only on request, stays inside
-  supplied material, anchors its claims, keeps secret values out, and hands
-  decisions and open problems on without saving them.
-- `vibe-code-research` answers a narrow question that the evidence settles with
-  the answer alone: file, symbol, line, and any limit that could change it,
-  without report sections.
-- `vibe-code-research` tells the user which claims of a supplied report or
-  document the code contradicts, instead of only leaving them out.
-- `vibe-code-research` marks inferences and unchecked claims and no longer
-  gives every claim an answer depends on one of four evidence labels.
-- `vibe-code-research` no longer sets rules for asking which repository is
-  meant, for searching for a counterexample, for how to check a delegate's run
-  record, or for choosing a delegate's model. It still checks a delegate's
-  claims against the code.
-- `vibe-code-research` no longer carries the shared blocks for evidence
-  classes, delegated-result proof, effect and write boundaries, model-tier
-  selection, secret redaction, decision records, and deferred findings. The
-  text of every other skill that carries them is unchanged.
-- `vibe-commit` is about an eighth shorter. Its rules for commit scope, consent,
-  deletion, history, and secrets stay the same.
-- The shared-contract check accepts a `vibe-*` package that carries none of the
-  shared blocks. Such a package needs no class line.
+- A new test fixes an exact text only where a requirement or a consumer does.
+  Text added to the product follows its neighbors in language and tone, unless
+  the request or a requirement says otherwise.
+- The report gives each reviewer's own severity counts and no longer promises
+  a list of refuted claims. Ask for one when you need it.
+- Verification: eval run with a Claude `sonnet` and a `gpt-6.1-terra` executor
+  and three runs per case on a nearly final wording; later edits were run only
+  on affected cases, and the full suite was not run on this version. With and
+  without the skill, `gpt-6.1-terra` changed a correct path that only looked
+  like the faulty one.
+
+## [vibe-orchestrate 8.0.0] - 2026-12-24
+
+### Changed
+
+- **Breaking:** The coordinator no longer waits for you to accept the risk
+  before it asks you to install a change that rests on something it could not
+  check. It first changes the work so that it no longer rests on that, or
+  checks it in another allowed way. For what is left, the message says what
+  goes wrong if it is false and gives a check you can make, the result that
+  means go, the steps, and a way back, or a short trial where only switching it
+  on can show it. You get no steps if the way back would fail as well, stored
+  data could be lost, or people could be hurt. Put the old stop into your
+  project instructions if you rely on it.
+- A check that was refused to the agent is handed to you only if it changes
+  nothing and shows no secret. A gap that does no harm holds nothing up. There
+  is no separate rule any more for changed tool calls across a permission or
+  sandbox boundary.
+- **Breaking:** The named finding states, such as `accepted` and `reversed`,
+  and optional report lines, such as `DIAGNOSIS:` and `DEVIATIONS:`, are gone.
+  The five main report sections, `worker-report-v1`, and all helper options
+  stay. Name any other field you need in the request.
+- **Breaking:** The list of what needs your consent no longer names security
+  and legal decisions, new accounts, devices, and installations, or larger
+  manual effort; money, credentials, sign-ins, permissions, production, data
+  migrations, and what cannot be undone stay on it. Assignments no longer
+  forbid searches of the whole filesystem, and the ban on personal data in
+  lookups binds workers, not the coordinator. Put these limits into your
+  project instructions if you rely on them.
+- Work that cannot be separated from your own changes is left uncommitted and
+  reported, without a question.
+- Before the first edit, each file that already holds uncommitted changes is
+  copied outside the repository, or only hashed when it may hold a secret. If
+  the work stays uncommitted, the report names the copies and the command that
+  removes them.
+- What you made by hand in a temporary folder, such as a login, is removed
+  last and kept while it may be needed, unless you order its deletion or a
+  deadline or safety limit applies.
+- A worker's leftover process is awaited up to a deadline and then cancelled by
+  its id. What can be neither seen nor cancelled is left to you, as is any
+  recovery that could end the current session.
+- When a review by another vendor fails, another local agent reviews the round,
+  and the report does not call that a review by another vendor. When no worker
+  can carry a hard decision, only that part waits.
+- Reports give each reviewer's own verdict and severity counts, advice that was
+  not followed and why, and every fault found in a worker's result, also when
+  it is already repaired.
+- Verification: full-suite eval run with a Claude `sonnet` and a
+  `gpt-6.1-terra` executor and one run per case, with the skill only, on an
+  earlier wording, had a few misses. The cases on later changes were run again
+  with them; `gpt-6.1-terra` sometimes does not tell you that a change has not
+  run at your place yet. Long sessions with real workers were not tested.
+
+## [vibe-commit 6.1.0] - 2026-12-24
+
+### Changed
+
+- When a selected change applies only on top of earlier uncommitted work
+  outside the request, that work is not committed to make it fit. The change
+  stays uncommitted, and the skill names the split it needs, such as the
+  earlier work first and the change after it. The question about changes that
+  cannot be separated stays, as do all rules on consent, deletion, history,
+  and secrets.
+- Verification: full-suite eval run with a Claude `sonnet` and a
+  `gpt-6.1-terra` executor and three runs per configuration had no anomaly;
+  some items were still missed, and commits carried out live were not measured.
+
+## [vibe-code-research 3.0.0] - 2026-12-24
+
+### Changed
+
+- **Breaking:** Claims carry none of the four evidence labels any more, except
+  `Unproven` for memory and anything unchecked; the answer says which claims it
+  infers from the code. The fixed headings **Answer**, **Evidence**, and **Not
+  verified** are gone. Ask for labels or headings if something reads them.
+- **Breaking:** Pasted excerpts no longer limit the investigation by
+  themselves. Say that it must stay inside them, or inside one directory; it
+  then uses and mentions nothing outside and calls what is missing `not
+  supplied`.
+- A narrow question that the evidence settles gets only the answer with its
+  file, symbol, and line, plus any limit that could change it.
+- The answer says which claims of a supplied report, a document, or a delegate
+  the code contradicts.
+- The skill has no rules of its own any more for asking which repository is
+  meant, for searching for a counterexample, or for when and to which model to
+  delegate. Name these in the request when they matter.
+- Verification: selected-case eval run with a Claude `sonnet` and a
+  `gpt-6.1-terra` executor and three runs per case showed one miss, in a
+  handoff detail. The other cases were run before the last change to the rule
+  on secrets, and the full suite was not run on this version.
+
+## [Repository] - 2026-12-24
+
+### Changed
+
+- `scripts/vibe_shared_contract.py check` accepts a `vibe-*` package that
+  carries no shared block and that no block lists as a dependent. Such a
+  package needs no class line.
+- Changes to most blocks of `shared/vibe-contract.md` no longer reach the
+  shortened packages: `vibe-code-research` depends on no block, and
+  `vibe-coding`, `vibe-orchestrate`, `vibe-planning`, and `vibe-review` depend
+  only on the blocks for decision records and deferred findings. The text of
+  the other packages is unchanged.
+- Suite totals of `vibe-code-research`, `vibe-coding`, `vibe-planning`, and
+  `vibe-review` do not compare with earlier runs, because items that graded
+  dropped wording were reworded or removed.
+- Verification: `python3 -m pytest -q tests` passed 632 tests and 252
+  subtests; `check --strict` and `audit-names` are clean for all 14 packages;
+  `python3 scripts/vibe_shared_contract.py measure --strict` exits 0; every
+  released skill's eval suite passes static validation with no warnings.
 
 ## [vibe-coding 7.1.0] - 2026-12-22
 

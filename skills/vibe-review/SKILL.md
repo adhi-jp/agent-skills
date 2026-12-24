@@ -1,5 +1,5 @@
 ---
-version: 7.0.0
+version: 8.0.0
 name: vibe-review
 description: Use when the user asks for agent-assisted review of the current Git-backed implementation or a named part of it, a git diff, working tree, branch, base ref, git-backed plan or document change, or review/fix loop where scope triage, delegated reviewers, specification gaps, or cascade-safe fixes may matter.
 ---

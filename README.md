@@ -24,7 +24,8 @@ Independently verified evidence for the exact inputs can satisfy a check.
 Independent work continues while a dependent route waits. Later same-project
 work in the session is routed without another invocation, even
 after completion or an unrelated interruption, until you end the workflow.
-Route reports reuse shared details and keep the decisions for each turn clear.
+Every message that ends a turn repeats the decisions still open, with their
+options.
 
 For a focused task, invoke the corresponding skill directly. For example, use
 `$vibe-code-research` in Codex or `/vibe-code-research` in Claude Code to trace
@@ -44,7 +45,7 @@ how an existing feature works.
 | [`vibe-plan-review`](skills/vibe-plan-review/SKILL.md) | Walk through a saved implementation plan one item at a time before coding. |
 | [`vibe-plan-execution`](skills/vibe-plan-execution/SKILL.md) | Implement an existing plan, specification, acceptance criteria, or task list, and verify it with prepared, compatible runtime checks when needed. |
 | [`vibe-debug`](skills/vibe-debug/SKILL.md) | Diagnose and repair bugs or runtime mismatches, test recurrence against specific observations, and disclose unverified permission risks and rollback before asking for installation. Run and cite applicable existing checks on the fixed code and reuse ledger rows when tracking complex diagnoses. |
-| [`vibe-review`](skills/vibe-review/SKILL.md) | Review the current Git-backed implementation or a named part, as well as working-tree, branch, base-ref, and document diffs. Bind findings to the reviewed inputs and original report entries, preserving reused identifiers. Verify consumed artifacts and measured repair benefits when relevant. Report the limits of reviewed scope, including publication-related reviews, and refer to existing findings and decisions without repeating their full records. Commit verified fixes locally, and end with a proposed commit split when they cannot be separated from earlier uncommitted changes. Keep new tests only as strict as a requirement supports. |
+| [`vibe-review`](skills/vibe-review/SKILL.md) | Review the current Git-backed implementation or a named part, as well as working-tree, branch, base-ref, and document diffs. Bind findings to the reviewed inputs and original report entries, preserving reused identifiers. Verify consumed artifacts and measured repair benefits when relevant. Report the limits of reviewed scope, including publication-related reviews, and refer to existing findings and decisions without repeating their full records. Commit verified fixes locally, and end with a proposed commit split when they cannot be separated from earlier uncommitted changes. Test an exact text only where a requirement or a consumer fixes it. |
 | [`vibe-writing`](skills/vibe-writing/SKILL.md) | Draft or revise development documentation, changelogs, PR descriptions, or UI copy. Return the requested artifact directly. Preserve verified portable commands, documented platform paths, and measurement conditions while omitting private machine paths throughout the response. |
 | [`vibe-agent-instructions`](skills/vibe-agent-instructions/SKILL.md) | Create, update, or localize agent instruction files such as `AGENTS.md` and `CLAUDE.md`. Invoke this skill explicitly. |
 | [`vibe-commit`](skills/vibe-commit/SKILL.md) | Select and stage changes, verify the final staged set, and create or repair scoped commits with durable message wording. Reuse matching preflight evidence, verify stored messages and patches, and check rewrite eligibility across refs and all worktree HEADs. Name the commit order when a change depends on earlier uncommitted work. |
