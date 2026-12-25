@@ -36,8 +36,10 @@ use `[Repository] - YYYY-MM-DD`.
   It checks each independent commit before starting the next edit and
   keeps changes that need a joint check together.
 - `vibe-plan-execution` follows the intended checkout from preflight through
-  delivery, rechecks work on a moved base and verifies each checkpoint
-  before recording completion or removing its workspace.
+  delivery. It returns isolated work, verifies the result on the current
+  base and confirms delivery before recording completion or cleanup.
+  A criterion that defeats the request goes back for revision along with
+  the tests that rely on it.
 - `vibe-debug` identifies the local destination before repair, explains an
   applicable unpublished fix fold and checks for a checkout takeover before
   staging. It returns the verified repair to the original repository,

@@ -5,6 +5,13 @@ defect in existing behavior, crossing a consent boundary, or delegating work.
 
 ## Plan Deviation Gate
 
+Derive observable success from the request and applicable constraints.
+Test a proposed exception against both a compliant result and the concrete
+harm it protects against. Check whether the restriction governs this action.
+A reviewer, plan or test repeating an exception cannot establish its need.
+Reject unsupported suggestions, retain genuine protections and settle
+harmless choices of means yourself.
+
 Adding, skipping, narrowing, reordering, or replacing planned scope,
 verification, or a correctness-affecting step is a deviation, including when
 the user calls the planned work redundant. Before editing, re-read the affected
@@ -25,8 +32,12 @@ other planned test and assertion stays under this gate.
 ## Plan Validity Gate
 
 Run this gate when current evidence conflicts with the plan, a planned step
-would fail the plan's own acceptance criteria, or a review or user report shows
-a likely defect.
+would fail its acceptance criteria, a review or user report shows a likely
+defect, or a bound criterion would reward an omission or reject safe
+fulfillment of the request. A conflicting criterion requires a plan-changing
+correction covering that criterion and its dependent proof. Follow the existing
+revision and rebinding path. Where the request settles the correction,
+continue without a new approval step.
 
 1. Re-read the affected goal, requirements, acceptance criteria, non-goals,
    test plan, risks, and implementation step.
@@ -68,8 +79,8 @@ separate request. Slices the plan defines as independent of it may continue.
 
 After binding and before the first edit, find the consent-bound items in the
 plan and the current instruction: human-risk decisions, history operations
-beyond the unit's own local checkpoint commit or its fold into an unpublished
-commit, delegation that shares work
+beyond the unit's local checkpoint, eligible unpublished fold, fast-forward
+or permitted local merge under Return From Isolation, delegation that shares work
 outside this session or runs unattended, and approvals the plan requires before
 the slice. Ask for the smallest exact missing decision, naming the operation,
 before the operation it gates, never as an early batch of later,

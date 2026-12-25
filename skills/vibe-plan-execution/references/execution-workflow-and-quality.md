@@ -96,15 +96,43 @@ plan's acceptance criteria and non-goals; the review running is not a pass.
 
 ## Return From Isolation
 
-Prefer bringing the scoped edit back before committing. For final commits
-already made in isolation, verify the entire outgoing range belongs to this
-task. Even changes later undone count. Fast-forward locally to the exact
-checked tip only if allowed, the destination remains at the recorded base,
-that base is an ancestor, and the index, checkout and other worktrees are safe.
-Keep both tips on divergence. Use only a separately authorized integration
-after checking ownership and conflicts, then verify and review the new result.
-Never merge automatically, force a switch or rewrite without consent. For an
-unsafe return, preserve the work and report both tips, reason and next step.
+Honor the destination, method, project policy, isolation instructions and
+commit limits. Before acting, verify the task, target, base, both tips,
+worktrees, writer, index and files. Inspect interrupted operations and prior
+delivery. Before any switch or integration, protect untracked and ignored
+files from incoming paths. Reconcile reversals with the user's latest intent.
+Leave another writer's checkout untouched and seek a safe alternative.
+Bring pending edits back to the actual destination before committing. A
+same-named branch in a clone cannot substitute for it. Refresh pending edits
+on a moved base and repeat affected checks and review. Keep any backup until
+return is verified.
+
+Before switching or integrating commits, check ancestry both ways and match
+every incoming commit to the task and exact tested tip. Even reverted
+foreign work excludes that range. Verify prior delivery against refs and
+contents without duplicating it. From any ancestor fast-forward the
+remaining verified range. For compatible divergence, unless restricted, make a
+local merge preserving both histories and dates, destination tip first and
+tested tip second. This needs no separate approval. A linear-history rule bars
+it. No return grants cherry-pick, replay or rewrite authority.
+
+For a merge, review the combined tree against both parents and run affected
+checks before advancing the destination. Prefer a clean detached worktree.
+If needed, use the clean original checkout detached under exclusive control
+when safe or find equivalent proof. Recover missing prerequisites. On conflict
+or failure keep the destination unchanged. If the task allows a fix, make
+and verify it on the task side, then rebuild and recheck the candidate.
+
+Restore the intended branch where this task switched away, including after
+a failed detached check. Respect any later user choice. Recheck both tips,
+ownership, index and files immediately before applying any return. Recompute
+and reverify on drift. Fast-forward to a checked merge in the destination
+checkout.
+
+Verify refs, parents, reachability, exact contents and preserved user edits.
+Keep source branches intact. Never force a switch or move a ref behind its
+checkout. When blocked, preserve both tips, pending work and a usable checkout.
+Report what landed, both tips, the obstacle and the smallest remaining step.
 
 ## Progress Ledger
 
@@ -121,7 +149,7 @@ otherwise record `In progress` or `Blocked` with the missing proof or
 undelivered work and its next step. Never change contract sections through
 the ledger, and never create a ledger the plan lacks; carry progress in the
 summary instead. Leave status edits out of implementation commits unless the
-user or project explicitly requires them there.
+user or project explicitly requires them there. Report pending status edits.
 
 ## Checkpoint Report
 

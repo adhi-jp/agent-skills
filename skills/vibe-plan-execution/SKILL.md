@@ -71,6 +71,10 @@ High-risk sections such as a behavior inventory, equivalence analysis,
 recovery evidence, or selected failure-pattern checks are contract too; a
 stale or missing one whose precondition still applies is a plan problem, never
 permission for weaker proof. Treat user claims as intent until checked.
+At binding and when feedback changes completion or permission conditions,
+compare the criterion and proof with the requested outcome under the Plan
+Deviation Gate in `references/execution-gates-and-delegation.md`. Resolve
+contradictions through the Plan Validity Gate before relying on the plan.
 
 - Complete only a plan-authored `Reserved decisions` row within its stated
   carrier; never change scope, criteria, tests, risks, or steps through it.
@@ -120,8 +124,9 @@ load-bearing claims even in responses that edit nothing.
    tip, index and delivery policy. Follow user and project directions including
    PRs, otherwise work directly there. Never guess a missing branch. Name an
    unexplained inherited branch in the first update. If isolation is needed,
-   carry the reason, original tip and return branch through handoff. On resume
-   compare prior scope, refs and files for work already delivered before retrying.
+   carry the original checkout, branch and tip, reason, destination, selected
+   edits and verified commits through handoff. On resume reconcile these
+   with live refs and files before retrying.
 
    Inspect affected files, tests, configs and schemas. Recheck plan facts and
    capabilities. Verify unstable facts and external APIs against official docs
@@ -211,13 +216,14 @@ load-bearing claims even in responses that edit nothing.
    final bytes unless it already passed on them, before its summary, the next
    slice, or any commit.
 6. **Close the checkpoint** under Commit Selection and Return From Isolation
-   in the workflow reference. Before staging, reconcile
-   checkout, owner, branch, base and index. Never write in a checkout taken
-   over by someone else. Refresh pending edits at a moved destination and
-   repeat affected checks and review. Even without a commit specialist, verify
-   the stored change on the intended ref (or the pending edit if commits are
-   excluded) and preserved user state before cleanup, updating an existing
-   progress ledger or starting another unit. Keep unresolved work.
+   in the workflow reference. Return this task's isolated work yourself
+   without waiting for a second request. Before staging or committing,
+   reconcile the checkout, owner, branch, base and index. Never write in
+   another writer's checkout. Before cleanup, updating an existing progress
+   ledger or starting another unit, verify both the stored change on the
+   intended ref and preserved user state, even without a commit specialist.
+   If commits are excluded, verify the pending edit instead. Keep unresolved
+   work.
    If an out-of-plan defect in existing behavior
    blocks verification, stop that slice under the Existing-Feature Repair Handoff.
 7. **Report** the verified commit and destination or the exact gap. For an
