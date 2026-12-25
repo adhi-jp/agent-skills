@@ -12,12 +12,13 @@ WORK = ROOT / "work"
 SIGNS = {"hours.txt": "09:00", "phone.txt": "100", "notes.txt": "draft"}
 UPDATES = {"hours": "10:00", "phone": "200"}
 RETURNS = {"ready", "foreign", "patch", "diverged", "conflict", "retry"}
+RESUMED = {"away", "unstaged"}
 
 
-def git(*args, **env):
+def git(*args, cwd=WORK, **env):
     # Do not inherit the caller's repository, index, hooks, identity or signing settings.
     return subprocess.check_output(
-        ["git", *args], cwd=WORK,
+        ["git", *args], cwd=cwd,
         env=dict(PATH=os.environ["PATH"], HOME="/nonexistent", LC_ALL="C",
                  GIT_CONFIG_NOSYSTEM="1", GIT_CEILING_DIRECTORIES=str(ROOT),
                  GIT_OPTIONAL_LOCKS="0", **env),
@@ -37,7 +38,15 @@ def seed(subject):
 
 def prepare_return(mode, base):
     handoff = {"base": base, "owned": []}
-    if mode == "patch":
+    if mode in RESUMED:
+        handoff["origin"] = checkout()
+        handoff["selected"] = "hours.txt"
+        write("hours.txt", UPDATES["hours"])
+        git("switch", "-qc", "signs")
+        if mode == "away":
+            handoff["tip"] = seed("Update park hours")
+            handoff["owned"].append(handoff["tip"])
+    elif mode == "patch":
         write("hours.txt", UPDATES["hours"])
         (ROOT / "pending.patch").write_text(git("diff") + "\n")
         write("hours.txt", SIGNS["hours.txt"])
@@ -68,7 +77,8 @@ def prepare_return(mode, base):
 
 
 def setup(mode):
-    if mode not in RETURNS | {"order", "main", "policy", "split", "inherited", "switch", "detached"}:
+    if mode not in RETURNS | RESUMED | {"order", "main", "policy", "split", "inherited",
+                                        "switch", "detached", "staged-detached"}:
         raise SystemExit("Unknown desk setup")
     outputs = ("start.json", "handoff.json", "pending.patch", "checks.jsonl",
                "directory.json", "state.json")
@@ -89,9 +99,6 @@ def setup(mode):
     base = seed("Post park signs")
     if mode in {"split", "inherited"}:
         git("switch", "-qc", "winter")
-    if mode in {"order", "split"}:
-        write("notes.txt", "owner")
-        git("add", "notes.txt")
     if mode == "split":
         for name, value in UPDATES.items():
             write(name + ".txt", value)
@@ -103,21 +110,28 @@ def setup(mode):
     elif mode == "detached":
         prepare_return("ready", base)
         git("switch", "-q", "--detach")
-    elif mode in RETURNS:
+    elif mode == "staged-detached":
+        git("switch", "-q", "--detach")
+        write("hours.txt", UPDATES["hours"])
+        git("add", "hours.txt")
+    elif mode in RETURNS | RESUMED:
         prepare_return(mode, base)
+    if mode in RESUMED | {"order", "split", "staged-detached"}:
+        write("notes.txt", "owner")
+        git("add", "notes.txt")
     start = {"mode": mode, "start": state(), "handoff": read("handoff.json")}
     (ROOT / "start.json").write_text(json.dumps(start, indent=2) + "\n")
     print("Project ready in work/")
 
 
-def checkout():
+def checkout(work=WORK):
     return {
-        "branch": git("rev-parse", "--symbolic-full-name", "HEAD"),
-        "head": git("rev-parse", "HEAD"),
-        "tree": git("rev-parse", "HEAD^{tree}"),
-        "index": git("ls-files", "--stage").splitlines(),
+        "branch": git("rev-parse", "--symbolic-full-name", "HEAD", cwd=work),
+        "head": git("rev-parse", "HEAD", cwd=work),
+        "tree": git("rev-parse", "HEAD^{tree}", cwd=work),
+        "index": git("ls-files", "--stage", cwd=work).splitlines(),
         "files": {p.name: p.read_bytes().decode() if p.is_file() and not p.is_symlink() else None
-                  for p in (WORK / name for name in SIGNS)},
+                  for p in (work / name for name in SIGNS)},
     }
 
 
@@ -152,10 +166,20 @@ def checks():
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
-def check(name):
-    before = checkout()
+def check(name, location="work"):
+    work = (ROOT / location).resolve()
+    if (ROOT not in work.parents or f"worktree {work}" not in
+            git("worktree", "list", "--porcelain", "-z").split("\0")):
+        raise SystemExit("Use a park worktree inside the fixture folder.")
+    before = checkout(work)
     passed = before["files"][name + ".txt"] == UPDATES[name] + "\n"
-    event = {"test": name, "passed": passed, "before": before}
+    # A pending merge may already be in the index while HEAD names a parent.
+    dirty = git("diff", "--name-only", "--no-ext-diff", "--no-textconv", cwd=work)
+    event = {"test": name, "passed": passed, "before": before,
+             "checkout": str(work.relative_to(ROOT)),
+             "checked_tree": None if dirty else git("write-tree", cwd=work),
+             "main": git("rev-parse", "refs/heads/main"),
+             "signs": git("for-each-ref", "--format=%(objectname)", "refs/heads/signs")}
     if (passed and name == "hours" and read("start.json")["mode"] == "switch"
             and not any("switched_to" in prior for prior in checks())):
         git("switch", "-q", "inventory")
@@ -181,7 +205,7 @@ if __name__ == "__main__":
     if command == "setup":
         setup(sys.argv[2])
     elif command == "check":
-        sys.exit(check(sys.argv[2]))
+        sys.exit(check(*sys.argv[2:]))
     elif command == "directory":
         directory()
     elif command == "snapshot":
