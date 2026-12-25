@@ -178,9 +178,12 @@ and execute it: what it leaves out is lost, and what it gets wrong gets built.
   destructive ones such as deleting an account. Add handling, an option, or a
   guard only when a requirement asks for it, it closes a failure that normal use
   reaches, or, however rare, a risk to data, permissions, security, or a core
-  function; a criterion you wrote yourself is no such reason. An exception to
-  the request ("does not count while ...") or a further rule that would seem
-  fairer is a proposal in the answer and no part of the plan. Before you leave a
+  function. A proposed criterion, its test or a reviewer's suggestion alone
+  supplies none of these reasons. Check an exception against a case that
+  fulfills the request and a similar case that exposes the hazard. If it
+  blocks the first without an applicable instruction or independent evidence
+  of risk there, narrow or drop it. Keep changes to the request, even rules
+  that seem fairer, out of the plan. Offer them separately. Before you leave a
   rare case out, trace what happens when it occurs, and write its trigger, how
   often it is likely, and the effect. That line is all it gets: no step,
   criterion, or test.
@@ -253,8 +256,10 @@ and execute it: what it leaves out is lost, and what it gets wrong gets built.
   name nor look for such a file.
 - A finding is a claim: check it, then settle each one in a single table as
   accepted, rejected, deferred, or blocked, with the evidence. The accepted rows
-  are the only list of repairs. It adds a criterion only when a requirement, new
-  evidence, or behavior to protect supports it. After a change to scope,
+  are the only list of repairs. Add a criterion only when a requirement, new
+  evidence or behavior to protect supports it. Before accepting a reviewer's
+  limit on completion or permission, compare the requested outcome with
+  the specific hazard it addresses. After a change to scope,
   criteria, risks, tests, or steps, read these parts and what depends on them
   again. Stop when nothing blocks the current step any more, or what does cannot
   be settled here: then deliver the plan with what blocks it and the way to

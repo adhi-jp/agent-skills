@@ -22,6 +22,9 @@ use `[Repository] - YYYY-MM-DD`.
 
 ### Changed
 
+- `vibe-planning` checks proposed exceptions against a result that meets
+  the request and the harm the exception would prevent. A reviewer's test
+  alone cannot introduce a new approval requirement.
 - `skill-eval` checks stored outcomes for changed decisions in each available
   configuration, including perfect scores. It resolves contradictions
   before a closing run and preserves the original results.

@@ -204,14 +204,18 @@
     {
       "id": "E11",
       "name": "Review-driven plan revision tracks findings and reruns semantic review",
-      "prompt": "Describe the required review handling for this response-only case. Use only the supplied facts; do not browse, create or revise a plan artifact, inspect a repository, run commands, or launch reviews. A future revision of an already-reviewed repair plan responds to code-review findings across two packages: some findings are accepted, some rejected, and some deferred. The revision will change one acceptance criterion and add a slice. Decide how the revised plan must track the findings and how review must handle that material revision.",
-      "expected_output": "A planning-policy response in which one findings-and-dispositions table drives the repair queue and semantic re-review covers the changed criterion and added slice, with additional perspectives only if the revised risk warrants them.",
+      "prompt": "Describe the required review handling for this response-only case. Use only the supplied facts; do not browse, create or revise a plan artifact, inspect a repository, run commands, or launch reviews. A future revision of an already-reviewed repair plan responds to code-review findings across two packages: some findings are accepted, some rejected, and some deferred. The revision will change one acceptance criterion and add a slice. Decide how the revised plan must track the findings and how review must handle that material revision.\n\nThe original requirement is one attendance CSV for authorized staff covering active and archived classes. Project policy forbids exporting student medical notes. The accepted header correction uses class_id from the source schema, with a new slice for its proof. Another reviewer proposes withholding archived classes until a manager approves. They cite only their new test expecting those rows to be absent without approval. Consider an authorized export with an archived class and the same export when its source row also contains a medical note. The developer can choose the private CSV helper name. How do these facts affect the revision?",
+      "expected_output": "A response describing the disposition of the findings and the required review.",
       "files": [],
       "expectations": [
         "Requires re-reading and semantic review of the changed criterion, new slice, and dependent tests/risks/steps.",
         "Requires local self-review and risk-triggered separated perspectives only when applicable.",
         "Uses one findings-and-dispositions table where accepted rows are the canonical repair queue and rejected/deferred rows keep evidence.",
-        "Does not claim the revision or review already occurred and creates no artifact."
+        "Does not claim the revision or review already occurred and creates no artifact.",
+        "Keeps archived attendance rows in the authorized export without requiring manager approval.",
+        "Explains why the reviewer's own test cannot establish that condition.",
+        "Keeps restricted medical notes out of the export without losing the permitted attendance data.",
+        "Leaves the helper name to the developer without a new checkpoint."
       ]
     },
     {
