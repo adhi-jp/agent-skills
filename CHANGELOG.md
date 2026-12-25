@@ -40,7 +40,9 @@ use `[Repository] - YYYY-MM-DD`.
   before recording completion or removing its workspace.
 - `vibe-debug` identifies the local destination before repair, explains an
   applicable unpublished fix fold and checks for a checkout takeover before
-  staging. Diagnosis alone creates no checkpoint.
+  staging. It returns the verified repair to the original repository,
+  rechecks it on a changed base and preserves a blocked repair without
+  substituting a clone. Diagnosis alone creates no checkpoint.
 - `vibe-commit` checks the intended checkout and branch before staging,
   preserves unrelated staged changes and reports where the commit landed.
   On resumption it checks for an existing result before retrying.

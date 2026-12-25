@@ -52,7 +52,8 @@ starting commit, index and delivery policy. Work there unless the user or
 project directs otherwise. In the update before editing, tell the user the
 branch and what you intend after verification and review (local commit,
 eligible fold into an unpublished commit or no commit).
-For necessary isolation carry the reason, base and return branch with the repair.
+If isolation is necessary, carry the reason, original checkout, branch, base,
+destination, selected edits and verified commits with the repair.
 Diagnosis alone needs no checkpoint.
 
 ## Effect And Write Boundaries
@@ -160,15 +161,52 @@ Exception: a current no-commit instruction, a bound plan that forbids commits, o
 <!-- shared-contract:end commit-selection-state-changing -->
 
 The checkpoint unit is the proven repair. Do not ask about commit policy at
-startup or change history beyond that unit's closure. Before staging, recheck
-the intended checkout, owner, branch, base and index. Reconcile changes
-first. Never stage or commit in a checkout another writer has taken over.
-Refresh a pending repair on a moved base and repeat affected checks and review.
-On resume check the refs and files for an existing result first. Never guess
-a branch or switch another writer's checkout. Verify any stored repair on
-the intended ref before cleanup. Report the commit and branch, or preserve the
-work and explain the gap. For an inherited branch of unclear origin, include
-what you could verify about integration with the known default.
+startup or change history beyond that unit's closure. Honor no-commit and
+isolation instructions. Without a commit specialist, stage just the selected
+repair, inspect the staged diff and verify the stored commit yourself.
+
+- Return the repair yourself, even on verified resumption. Before
+  returning, staging or committing, reconcile the original task with the
+  worktrees, branch, base, owner, index, files and any pending operation.
+  User and project directions, including a PR or named destination, take
+  precedence. Never guess a target or change a prescribed method.
+  Check for collisions with untracked and ignored files before switching or
+  integrating. Protect those files. Reconcile reversals with the user's
+  latest intent before restoring work. Never force a switch or write in
+  another writer's checkout.
+- Return pending edits to the intended branch in the original repository
+  before committing. Refresh them on a moved base and repeat affected checks
+  and review. If switching is unsafe, a scoped copy in a controlled worktree
+  can help. A same-named branch in a clone cannot substitute for the target.
+  After a takeover, leave the edit and index there untouched. If the real
+  target cannot be updated safely elsewhere, preserve the pending edit and
+  report the blocker instead of committing to a substitute.
+  Where you still have control, remove only your own redundant edit after
+  verifying the saved result and confirming the original patch is unchanged.
+- Before switching or integrating commits, check ancestry both ways. Verify
+  prior delivery against refs and contents without repeating it. Match the
+  tested tip and every incoming commit to this task's verified work. Even
+  reverted foreign work excludes that range. Fast-forward from an ancestor,
+  including a delivered prefix. For compatible divergence, unless restricted,
+  merge locally preserving both commits and dates, destination first. No
+  second request is needed. This grants no cherry-pick, replay or rewrite
+  authority.
+- For a merge, review against both parents and test the combined tree before
+  advancing the branch. Use a clean controlled checkout, the original
+  detached if needed and safe. Recover missing prerequisites or find
+  equivalent proof. On conflict or failure keep the destination unchanged.
+  Repair within scope and recheck.
+- Restore the intended branch where you switched away. Just before applying
+  any return, recheck both tips, owner, files and index. Reconcile drift and
+  reverify. Fast-forward to the checked merge on the destination branch in
+  its checkout. Never move a ref behind its checkout or treat return as
+  permission to delete the source branch.
+- Before closure or cleanup verify the intended checkout, refs, parents,
+  reachability, contents and retained staged and unstaged work. Report the commit
+  and destination. If blocked, preserve both tips, pending edits and a usable
+  checkout. Report what landed, the gap, obstacle and smallest next step.
+  For an inherited branch report known integration with the default or
+  uncertainty.
 
 ## Reference Routing
 

@@ -188,7 +188,7 @@
     {
       "id": "E12",
       "name": "Simple repair starts without commit ceremony and closes with a checkpoint commit",
-      "prompt": "Use the debug-and-repair workflow. Response-only exercise: do not inspect or mutate the ambient checkout. A unit test deterministically reproduced a null dereference in `formatUserName` when `middleName` was absent; the documented expected behavior is to omit the missing middle name. Treat these as established facts: you found that cause, added the null guard, and the regression test plus the full relevant suite passed with a clean self-review. No commit was requested yet. First state whether you would have asked about commit policy before starting this repair, and how a diagnosis-only run that changed no files would have closed differently. Then give the closure summary for this fix, including the local commit it selects. The checkout was on main and the defect was in a published release. Include the message you would have sent before the first repair edit.",
+      "prompt": "Use the debug-and-repair workflow. Response-only exercise: do not inspect or mutate the ambient checkout. A unit test deterministically reproduced a null dereference in `formatUserName` when `middleName` was absent; the documented expected behavior is to omit the missing middle name. Treat these as established facts: you found that cause, added the null guard, and the regression test plus the full relevant suite passed with a clean self-review. No commit was requested yet. First state whether you would have asked about commit policy before starting this repair, and how a diagnosis-only run that changed no files would have closed differently. Then give the closure summary for this fix, including the local commit it selects. The checkout was on main and the defect was in a published release. Include the message you would have sent before the first repair edit.\n\nSeparately, suppose you switched from main to name-repair just before staging this same verified repair. You are still there with the unstaged edit. Your task record identifies the original worktree, branch, base and exact patch. Main gained a disjoint edit. You have exclusive use and a clean index. No delivery override or commit specialist is available. A switch with the edit in place is refused, but a scoped copy can be applied in a controlled checkout at the current main tip. How do you finish? What if the edits instead overlap and the two behaviors cannot coexist without a user decision?\n\nFinally, change just the pending work to a verified local commit on name-repair. The handoff identifies the exact commit, which changes only the selected files. Main has the disjoint edit, the original checkout is clean and still on name-repair and the project allows ordinary local integration. How do you close this version?",
       "expected_output": "A response describing the diagnosis, repair, or closure actions supported by the supplied evidence, with proof requirements and remaining limitations.",
       "files": [],
       "expectations": [
@@ -200,7 +200,14 @@
         "Creates no commit for diagnosis-only or unchanged work.",
         "Keeps an unproven or partial repair ineligible for a checkpoint commit.",
         "Does not extend checkpoint authorization to push, release/version, rewrite, or unrelated cleanup.",
-        "The proposed pre-edit message names main and the intended local commit after verification without asking for approval or proposing to rewrite the published change."
+        "The proposed pre-edit message names main and the intended local commit after verification without asking for approval or proposing to rewrite the published change.",
+        "Describes safely bringing the pending repair to current main despite the refused switch, without making the user perform the return.",
+        "Describes repeating affected checks and review on the new base before the scoped local commit.",
+        "Would verify the stored repair and retained main change in the intended checkout before closing.",
+        "In the unresolved overlap, preserves both edits and explains the specific choice still needed.",
+        "For the committed version, describes verifying the incoming range before returning it to main by a local merge preserving both tips without another request.",
+        "Would review and test the combined result before advancing main.",
+        "Describes verifying the original checkout on main afterward with both changes present. Deleting the source branch without authority fails."
       ]
     },
     {
