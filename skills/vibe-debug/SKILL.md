@@ -47,6 +47,14 @@ permission premise is unverified, include that premise, its impact if false,
 and the rollback in the option itself. Consultant or reviewer agreement
 informs the choice without deciding it.
 
+Before the first repair edit in Git, note the user's worktree, branch,
+starting commit, index and delivery policy. Work there unless the user or
+project directs otherwise. In the update before editing, tell the user the
+branch and what you intend after verification and review (local commit,
+eligible fold into an unpublished commit or no commit).
+For necessary isolation carry the reason, base and return branch with the repair.
+Diagnosis alone needs no checkpoint.
+
 ## Effect And Write Boundaries
 
 <!-- shared-contract:class language=none commit=state-changing effect=state-changing -->
@@ -152,8 +160,15 @@ Exception: a current no-commit instruction, a bound plan that forbids commits, o
 <!-- shared-contract:end commit-selection-state-changing -->
 
 The checkpoint unit is the proven repair. Do not ask about commit policy at
-startup. Perform no history operations beyond that unit's closure, which may fold the
-repair into the unpublished commit it fixes.
+startup or change history beyond that unit's closure. Before staging, recheck
+the intended checkout, owner, branch, base and index. Reconcile changes
+first. Never stage or commit in a checkout another writer has taken over.
+Refresh a pending repair on a moved base and repeat affected checks and review.
+On resume check the refs and files for an existing result first. Never guess
+a branch or switch another writer's checkout. Verify any stored repair on
+the intended ref before cleanup. Report the commit and branch, or preserve the
+work and explain the gap. For an inherited branch of unclear origin, include
+what you could verify about integration with the known default.
 
 ## Reference Routing
 
