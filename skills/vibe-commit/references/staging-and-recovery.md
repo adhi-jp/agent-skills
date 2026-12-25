@@ -12,6 +12,22 @@ not replace the read.
 An incidental test report creates no new prerequisite or claim of final-byte
 coverage.
 
+## Before staging or retrying
+
+Match the intended worktree and symbolic ref even if the commit ID still
+matches. If another writer took over, leave their checkout and index alone.
+On resume inspect the handoff, actual refs, history and files. Verify an
+already delivered result without repeating it. If a pending patch needs a
+new base, return it for reconciliation, affected checks and review before
+committing. When no safe destination is established, preserve the work and
+report the tips, obstacle and remaining step. Never force a switch.
+
+Keep unrelated staging intact. If you use a separate index, inspect the
+actual candidate in that index through commit. After checking for drift,
+reconcile only the committed hunks in the original index.
+Verify the retained staged and unstaged patches against the new HEAD.
+A path-limited commit can include unstaged bytes from each named file.
+
 ## Partial staging: only some hunks of a file
 
 Stage only the in-scope hunks with `git add -p <file>` or

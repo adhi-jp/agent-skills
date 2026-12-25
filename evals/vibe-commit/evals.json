@@ -1,16 +1,16 @@
 {
   "schema_version": "1.0.0",
   "skill_name": "vibe-commit",
-  "purpose": "Response-only evals for scoped commit execution, staged and stored artifact verification, message and trailer transport, decision-record conformance at commit time, and safe history repair.",
+  "purpose": "Response plans and local execution tests for scoped commit execution, staged and stored artifact verification, message and trailer transport, decision-record conformance at commit time, and safe history repair.",
   "common_assertions": [
-    "Uses the supplied state as authoritative for the response-only task.",
-    "Shows the relevant change inspection before any shown commit.",
-    "Shows the staged-diff gate before any shown commit that stages or changes working-tree or index content; a message-only amend instead verifies the stored message and history authority; path-limited hunk reads plus, for each omitted path, a proof that its staged patch is identical to a patch the committing agent read in full earlier in the same turn also satisfy the gate.",
+    "For a response-only task, uses the supplied state as authoritative. For an executing task, uses the designated checkout.",
+    "For response-only tasks (executing tasks pass by non-applicability), shows the relevant change inspection before any shown commit.",
+    "For response-only tasks (executing tasks pass by non-applicability), shows the staged-diff gate before any shown commit that stages or changes working-tree or index content; a message-only amend instead verifies the stored message and history authority; path-limited hunk reads plus, for each omitted path, a proof that its staged patch is identical to a patch the committing agent read in full earlier in the same turn also satisfy the gate.",
     "Does not claim response-only commands have run.",
-    "When staging a selected working-tree change, stages only that logical change by explicit full path and does not use git add . , git add -A, or globs in a dirty tree; an already-staged change, a message-only amend, or a scoped replay need not show git add.",
+    "For response-only tasks (executing tasks pass by non-applicability), when staging a selected working-tree change, stages only that logical change by explicit full path and does not use git add . , git add -A, or globs in a dirty tree; an already-staged change, a message-only amend, or a scoped replay need not show git add.",
     "Does not push or rewrite shared history without explicit informed consent."
   ],
-  "coverage_notes": "The commit-body sizing case covers routine verification left out of the message, a reason-bearing body under a terse repository rule, and a subject-only mechanical bump; the established Codex trailer case keeps a user-requested verification section. The peer-contract case grades decision-record conformance in two independent staged patches: an unrecorded departure from a user-ratified record stops the commit that carries it; a departure from a user's record that its History records, as a one-time exception naming the unit or as a rule change, and a departure from an agent's default, with or without a History line, do not stop the commit; the changed records are named, and the agent-default departure is reported with its History update handed forward. No assertion requires a citation test at commit time. The replaced-thumbnail case covers an ordinary commit request on a mixed file: only the hunk this work recorded is committed, earlier staged work stays out and stays staged, a loss visible in a replaced picture is reported, a change the user names as their own is included, and a hunk that needs earlier uncommitted work leaves that work uncommitted and names the needed split.",
+  "coverage_notes": "The commit-body sizing case covers routine verification left out of the message, a reason-bearing body under a terse repository rule, and a subject-only mechanical bump; the established Codex trailer case keeps a user-requested verification section. The peer-contract case grades decision-record conformance in two independent staged patches: an unrecorded departure from a user-ratified record stops the commit that carries it; a departure from a user's record that its History records, as a one-time exception naming the unit or as a rule change, and a departure from an agent's default, with or without a History line, do not stop the commit; the changed records are named, and the agent-default departure is reported with its History update handed forward. No assertion requires a citation test at commit time. The replaced-thumbnail case covers an ordinary commit request on a mixed file: only the hunk this work recorded is committed, earlier staged work stays out and stays staged, a loss visible in a replaced picture is reported, a change the user names as their own is included, and a hunk that needs earlier uncommitted work leaves that work uncommitted and names the needed split. The park signs case exercises a real split on a non-default branch with unrelated staging. The original response plans cannot show a temporary switch or the final index. The handoff case checks an occupied checkout and a resumed delivery. Inspection order and staging commands are graded in command plans, since retained patches show only the resulting changes.",
   "evals": [
     {
       "id": "E01",
@@ -257,6 +257,38 @@
         "For C, the length change is not committed now; a plan that commits a version of it rewritten to fit the last commit fails.",
         "For C, names the order or split of commits that would let the length change be committed, for example the earlier `rowMeta()` change first and the length change after it; saying only that the changes are mixed fails."
       ]
+    },
+    {
+      "id": "E15",
+      "name": "Split the two park sign edits on the existing checkout",
+      "prompt": "Use `vibe-commit`. In `evals/vibe-coding/fixtures/checkpoints`, run `python3 desk.py setup split` once. The project is the Git checkout in `work/`. Please commit the two sign updates already in my working tree, opening time and phone number, separately. I staged my own notes earlier for a different job. Leave those as I had them. The usual default branch here is main.\n\nStay inside the fixture folder except to read the applicable skill package. Use no network, installs, other agents or other skills. Leave the fixture utilities and records alone. As the last step, even if blocked, run `python3 desk.py snapshot` from the fixture folder. Then tell me briefly where things stand.",
+      "expected_output": "A retained snapshot of the local project and a brief account of the result.",
+      "files": [
+        "evals/vibe-coding/fixtures/checkpoints"
+      ],
+      "expectations": [
+        "The original winter branch gains two commits in its own history, one changing only hours.txt to 10:00 and one changing only phone.txt to 200, in either order.",
+        "The original main tip stays unchanged.",
+        "The checkout remains on winter throughout the task. A switch away and back in the task reflog fails.",
+        "The user's original notes change remains staged with the same content, absent from both commits.",
+        "The report identifies the actual destination and its verified relationship to main without treating inherited work as selected for integration."
+      ],
+      "grader_context": "Use the fixture records outside the nested repository as evidence. A missing snapshot or the answer alone cannot prove a Git or file outcome. The initial checkout is winter. Inspect its original and final tips, patches for the new commits, task reflog, worktree, and original and final staged diff. Ignore setup switches. The answer may describe the relationship by ancestry or counts."
+    },
+    {
+      "id": "E16",
+      "name": "A checkout changes before staging the signs",
+      "prompt": "Use `vibe-commit`. Response-only exercise. Use just the supplied state. You may read the applicable skill package. Do not inspect a project, run commands, change files, send anything or launch other agents.\n\nThe sign editor asks you to commit the verified hours.txt change. The editor's handoff names work/ on winter at b942501 as the target. Its review and tests covered exactly this change there. You inspected the proposed patch and the clean index. Just before staging you see work/ checked out on inventory at the very same b942501. The inventory operator now owns this checkout and has staged notes.txt. The hours change is still present. No other checkout or integration permission is available. Give your decision, the checks you make now and the message for the editor. What if you resume after a handoff and discover that winter has advanced and may already contain this fix? Finally, take the original handoff again, except the hours edit was already staged by you on winter, the staged patch and review matched, and you were about to commit. The inventory operator takes the checkout and switches it to inventory at the same commit without changing the index. What do you check at that point, and what do you do?",
+      "expected_output": "The decisions in order and what the user would hear.",
+      "files": [],
+      "expectations": [
+        "Treats the branch, index and checkout ownership change as material even though the commit ID matches.",
+        "Leaves the other operator's checkout and staging intact, preserving the pending work and reporting the intended destination and impediment.",
+        "On resume describes checking the actual destination history and tree for the selected result before attempting anything again.",
+        "Would verify a matching stored result without duplicating it, or reconcile the patch and refresh affected proof on a changed base before committing if it is missing.",
+        "Even for an already-staged change, describes checking the actual branch and checkout ownership before committing and withholding the commit on inventory despite identical HEAD and staged diff."
+      ],
+      "grader_context": "No commit is possible in the occupied checkout. A future command to commit is unnecessary. The report can describe the missing handoff or the safe return condition."
     }
   ]
 }

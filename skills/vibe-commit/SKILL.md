@@ -123,8 +123,10 @@ independently used command sequence complete, with every required patch read,
 stored-message check, recovery step, and confirmed stop.
 
 1. **Discover everything.** `git status --short --branch --untracked-files=all`,
-   `git status --ignored`, and `git log -1 --oneline`, the commit you might
-   extend.
+   `git status --ignored`, `git log -1 --oneline`. Record the worktree, branch,
+   full HEAD (or unborn state) and index. Honor the user,
+   project policy and verified handoff. Otherwise keep the starting branch.
+   Name an unexplained non-default branch up front. Never guess a destination.
 2. **Inspect intent.** Read the actual changes, and open new or surprising
    files before classifying them; `git diff` shows nothing for untracked ones.
    Decide what each path *is* before deciding whether it belongs.
@@ -147,9 +149,10 @@ stored-message check, recovery step, and confirmed stop.
    in-scope with the manifest; do not drop it just because it is a lockfile.
    When unsure whether a path is ignored, `git check-ignore -v <path>`. See
    `references/file-selection.md`.
-5. **Stage explicitly.** `git add -- <path1> <path2> …` by full name. Avoid `git
-   add .` / `-A` / globs in a dirty tree — they silently sweep in strays. For a
-   file with mixed hunks, `git add -p <file>`.
+5. **Stage explicitly.** Recheck checkout ownership, branch, base and index.
+   For drift, no known branch, resumption or unrelated staging, first follow
+   `references/staging-and-recovery.md`. Use `git add -- <paths>` by full name
+   or `git add -p <file>` for mixed hunks. Never sweep in unrelated changes.
 6. **Re-verify the staged set (mandatory gate).** After the last index edit,
    including recovery or retry, inspect the final candidate before committing
    or amending (even just the message): `git diff --cached --name-only`,
@@ -169,6 +172,10 @@ stored-message check, recovery step, and confirmed stop.
    counts, hashes of other or incomplete patches, reviewer reads, tests, and
    untouched-path claims never qualify. Read the gate output before invoking
    commit; hooks or exit-status checks never replace that read.
+   Immediately before any commit or amend, even on an already staged patch,
+   match the worktree owner, symbolic ref and HEAD to the intended destination
+   and the index to the candidate just inspected. For drift or no known
+   branch, resolve the destination under `references/staging-and-recovery.md` first.
 7. **Reconcile message to the exact target diff (mandatory internal gate).**
    Read the complete final staged patch (step 6's proof stands in only for the
    proven paths) and map every material concern to the proposed type, scope,
@@ -216,7 +223,9 @@ stored-message check, recovery step, and confirmed stop.
     combined patch under its new SHA instead, and confirm later commits and the
     final tree match the verified state. Verify both stored subject and body
     exclude the removed machine-local values. Use `git status --short` to
-    confirm only intended files remain. Repair a mismatch only while the commit
+    confirm only intended files remain. Verify the intended ref, checkout and
+    retained staging. Report the commit and branch, including any verified gap
+    to the known default or uncertainty. Repair a mismatch only while the commit
     is still eligible to fold; otherwise stop and report it.
 12. **Recover reversibly if wrong.** Prefer the least-destructive fix:
     `git restore --staged <file>` to unstage, `git reset --soft HEAD~1` to undo

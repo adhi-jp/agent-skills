@@ -11,6 +11,12 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Changed
+
+- `vibe-commit` checks the intended checkout and branch before staging,
+  preserves unrelated staged changes and reports where the commit landed.
+  On resumption it checks for an existing result before retrying.
+
 ## [vibe-coding 8.0.0] - 2026-12-24
 
 ### Changed
