@@ -11,55 +11,195 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
-### Added
-
-- `wsl-windows-development` helps build and verify Windows apps from WSL.
-  It traces source changes to the shipped package, distinguishes guest and
-  desktop checks, and protects live sessions and user edits during cleanup.
-  It confirms access to the requested window before promising to inspect it.
-  Response-only evaluations passed with the skill. Automatic selection and
-  live Windows Sandbox runs remain unverified.
+## [vibe-coding 8.1.0] - 2026-12-25
 
 ### Changed
 
-- `vibe-planning` checks proposed exceptions against a result that meets
-  the request and the harm the exception would prevent. A reviewer's test
-  alone cannot introduce a new approval requirement.
-- `skill-eval` checks stored outcomes for changed decisions in each available
-  configuration, including perfect scores. It resolves contradictions
-  before a closing run and preserves the original results.
-- `skill-quality` checks that scoring rules reward fulfillment and apply
-  restrictions to the actions they protect. It distinguishes a mistaken
-  criterion from a grading error.
-- `vibe-orchestrate` closes ready units while independent work continues.
-  It returns its own verified commits to the intended local branch without
-  waiting for another request. When that branch has advanced independently,
-  it checks the combined result before a permitted local merge. It preserves
-  ignored files and unresolved work, respects deliberate withdrawals and
-  limits restoration to its own test changes.
-  A deliberate service choice covers necessary task material. Host refusals
-  still apply, including when the service is called directly.
-- `vibe-coding` keeps work on the starting branch unless the user or project
-  selects another destination. After a temporary switch it returns the work
-  itself. For compatible divergence it can make a local merge commit
-  without another request, subject to project and user restrictions.
-  It checks each independent commit before starting the next edit and
-  keeps changes that need a joint check together.
-- `vibe-plan-execution` follows the intended checkout from preflight through
-  delivery. It returns isolated work, verifies the result on the current
-  base and confirms delivery before recording completion or cleanup.
-  A criterion that defeats the request goes back for revision along with
-  the tests that rely on it.
-- `vibe-debug` identifies the local destination before repair, explains an
-  applicable unpublished fix fold and checks for a checkout takeover before
-  staging. It returns the verified repair to the original repository,
-  rechecks it on a changed base and preserves a blocked repair without
-  substituting a clone. Diagnosis alone creates no checkpoint.
-- `vibe-commit` checks the intended checkout and HEAD before staging,
-  preserves unrelated staged changes and reports where the commit landed.
-  A direct commit in a stable detached checkout records the change there
-  and reports its ID and how to find it. It never guesses a branch for
-  isolated work. On resumption it checks for an existing result before retrying.
+- Work stays on the branch you started on, `main` included, unless you or the
+  project name another destination, such as a pull request. The first update
+  names an inherited branch whose purpose is unclear.
+- Work that was done on a temporary branch or in an isolated checkout is
+  brought back to its intended branch without another request. This is a
+  fast-forward where possible. When that branch has advanced independently, the
+  combined result is reviewed and tested first and then joined by a local merge
+  commit that keeps both histories. Your instructions and project rules, such
+  as a linear history, go first. Cherry-picks, replays, and rebases still need
+  your consent.
+- Commits of others are never brought in with the work, untracked and ignored
+  files are not overwritten, and a change you withdrew is not restored. When a
+  conflict or another writer in the checkout leaves no safe way, the work is
+  kept and the report says what remains and the next step.
+- Each independent result is checked, reviewed, and committed, and its stored
+  commit verified, before the next one starts. Parts that can be checked only
+  together stay one unit. The report names the commit and its branch.
+- The description of a third-party skill gives no permission to act or to share
+  data.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; a few items were missed, and use in
+  real sessions was not observed yet.
+
+## [vibe-planning 11.0.1] - 2026-12-25
+
+### Changed
+
+- An exception or a further limit enters a plan only when an instruction or
+  evidence of a risk supports it for that case. It is checked against a result
+  that meets the request, and a reviewer's suggestion or a test alone adds no
+  new approval step. Other ideas are offered separately.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; a few items were missed.
+
+## [vibe-plan-execution 10.0.0] - 2026-12-25
+
+### Changed
+
+- **Breaking:** A finished unit is recorded in a plan's `Implementation
+  progress` after its delivery is verified, no longer before the commit.
+  Progress updates stay out of implementation commits, so a tracked plan file
+  can be left modified; the report says so. Ask for them in the commit, or set
+  a project rule, if you keep progress in the history.
+- Work stays on the branch you started on unless you or the project say
+  otherwise. Isolated work is brought back without another request. This is a
+  fast-forward where possible. When the branch has advanced independently, the
+  combined result is reviewed and tested before a local merge commit that keeps
+  both histories. Cherry-picks, replays, and rebases still need your consent.
+- The next unit starts only after the earlier one is verified at its
+  destination. Worktrees, clones, and build folders are removed after that, no
+  longer before the commit. When no safe way back exists, the work is kept and
+  the report says what remains.
+- A criterion of the plan that would reward leaving out what you asked for, or
+  reject a safe way of doing it, is corrected together with its tests. Where
+  your request settles the correction, the work goes on without a new approval.
+- The report names the evidence for each correction and omission.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had a few misses; use in real sessions was not
+  observed yet.
+
+## [vibe-debug 9.1.0] - 2026-12-25
+
+### Changed
+
+- Before the first edit, an update names the branch and whether a local commit,
+  a fold into an unpublished commit, or no commit will follow. It is a notice,
+  not a question. A diagnosis alone creates no commit.
+- A repair made in isolation is brought back to the intended branch of the
+  original repository without another request; a branch of the same name in a
+  clone does not count. When the branch has advanced, the repair is checked and
+  reviewed again on the combined result, and finished commits are joined by a
+  local merge commit if a fast-forward is not possible.
+- When another writer has taken over the checkout, their files and staged
+  changes stay untouched. If no other safe way to the branch exists, the repair
+  is kept, and the report names the obstacle and the next step.
+- The report names the commit and its branch.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had isolated misses; use in real sessions was not
+  observed yet.
+
+## [vibe-orchestrate 9.0.0] - 2026-12-25
+
+### Changed
+
+- **Breaking:** Each independent result is committed as soon as its own checks
+  and review have passed, even while unrelated workers still run. Commits no
+  longer wait until every report of a round is checked. A shared check still
+  holds all the work it covers. Name the changes that you want committed
+  together.
+- **Breaking:** A text delivered on its own, such as a report, is committed
+  only on request.
+- Work stays on the branch you started on unless you or the project say
+  otherwise, and verified work from an isolated checkout is brought back
+  without another request. This is a fast-forward where possible. When the
+  branch has advanced independently, the combined result is reviewed and tested
+  before a local merge commit that keeps both histories. Cherry-picks, replays,
+  and rebases still need your consent.
+- Commits of others are never brought in with the work, untracked and ignored
+  files are left in place, and withdrawn changes are not applied again. When no
+  safe way back exists, both ends are kept and the report says what remains.
+- Finished work is compared with your request even when every check has passed.
+- Cleanup restores only test changes the coordinator was allowed to make. What
+  others use or have changed since stays and is reported first, with how to
+  undo it.
+- Asking for a service explicitly, or deliberately invoking a skill that
+  clearly selects one, covers sending it the material the task needs, without
+  secrets or unrelated material. A refusal by the host still stands. It is
+  submitted again only where the host allows that, and you are not asked twice
+  for the same permission.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had a few misses. Permission by a service was only
+  simulated, and long sessions with real workers were not tested.
+
+## [vibe-commit 6.2.0] - 2026-12-25
+
+### Changed
+
+- Right before every commit or amend, the checkout, branch, `HEAD`, and index
+  are compared with the intended place, also when the change was already
+  staged. In a checkout that another writer has taken over, nothing is staged
+  or committed, and the change is kept.
+- A direct request in a checkout without a branch records the change on that
+  detached `HEAD` and moves no branch. The report gives the commit ID and how
+  to find it, because Git can remove a commit that no branch holds later on. A
+  temporary `HEAD` of a running rebase or bisect is not used for this.
+- Unrelated staged changes stay staged and out of the commit.
+- After an interruption, the skill looks for a commit that already holds the
+  change before it tries again.
+- The report names the branch and any verified gap to the default branch.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; a few items were missed.
+
+## [skill-eval 2.5.0] - 2026-12-25
+
+### Changed
+
+- When a change affects what counts as finished or what needs permission, a
+  recorded answer of each available configuration is compared with the request,
+  also when all of them passed. Where the grades differ, a passing and a
+  failing answer are compared side by side.
+- A contradiction between the request and a grade is resolved before the
+  closing run. The official scores stay as they are, and the check adds no
+  approval step.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had no anomaly; a few items were missed.
+
+## [skill-quality 2.11.0] - 2026-12-25
+
+### Changed
+
+- A condition that rewards not doing what was asked is reported as a defect of
+  the eval, separate from a grading error, also when the grader applied it
+  correctly. A new grade of the old answers does not prove the corrected
+  condition.
+- A proposed limit on completion or permission is traced to the request, a
+  rule, or a shown risk, and is narrowed or dropped when it blocks success
+  without such a reason. That a plan, a test, or a reviewer repeats it is no
+  reason.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration had some misses.
+
+## [wsl-windows-development 1.0.0] - 2026-12-25
+
+### Added
+
+- First release. Helps build, package, run, and test Windows apps from WSL,
+  including problems with paths, exit codes, `/mnt` speed, file watching, and
+  localhost networking between the two systems.
+- It follows your source changes into the package you deliver and marks each
+  requested stage as passed, failed, or unverified. A build-only request ends
+  with the package.
+- A clean installation or first launch is checked in Windows Sandbox or in a
+  suitable clean VM that you authorize, and tray, settings, or monitor behavior
+  in your own desktop session. Results from one place do not count for another.
+- A new message from you first puts on hold any cleanup that could lose
+  something you may still need, unless you ordered it or a deadline or safety
+  limit applies. The skill promises to inspect an open window only after
+  confirming that it can reach it.
+- It measures disk use on both systems and removes only its own inactive data.
+  Installation, elevation, changes to the Windows host, maintenance of the WSL
+  disk, and a shutdown of WSL need your authorization.
+- Verification: full-suite eval run with a Claude `opus` executor and three
+  runs per configuration showed no miss with the skill. The cases ask for
+  answers only; automatic selection of the skill and live Windows Sandbox runs
+  were not tested.
 
 ## [vibe-coding 8.0.0] - 2026-12-24
 

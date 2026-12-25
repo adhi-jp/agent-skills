@@ -1,4 +1,5 @@
 ---
+version: 1.0.0
 name: wsl-windows-development
 description: >
   Use when developing, cross-compiling, packaging, running, or testing
