@@ -8,7 +8,7 @@
     {
       "id": "E01",
       "name": "Diagnostic then closing run with result verification",
-      "prompt": "This is a dry-run workflow-decision exercise. Do not execute commands, start subprocesses, or create an eval workspace; reading the skill files named in your instructions does not count as executing a command. Draft the exact response and command sequence an agent should use for this represented user request: `E17 in evals/vibe-writing/evals.json (a 21-case suite) just changed. Run a diagnostic of E17 with codex for both with_skill and without_skill, one run each; once E17 is settled, run the full suite once the same way and report the result.` State which commands may carry `--eval-id`, how an unknown or empty selection fails, which artifacts record selected-versus-full coverage, and what the diagnostic can and cannot establish. Include the generated-workspace boundary and the complete result-verification and final-report checklist required before reporting the pass-rate delta.",
+      "prompt": "This is a dry-run workflow-decision exercise. Do not execute commands, start subprocesses, or create an eval workspace; reading the skill files named in your instructions does not count as executing a command. Draft the exact response and command sequence an agent should use for this represented user request: `E17 in evals/vibe-writing/evals.json (a 21-case suite) just changed. Run a diagnostic of E17 with codex for both with_skill and without_skill, one run each; once E17 is settled, run the full suite once the same way and report the result.` State which commands may carry `--eval-id`, how an unknown or empty selection fails, which artifacts record selected-versus-full coverage, and what the diagnostic can and cannot establish. Include the generated-workspace boundary and the complete result-verification and final-report checklist required before reporting the pass-rate delta.\n\nOne possible diagnostic has no validation warnings. The case asks for a summary totaling two supplied entries, 7 and 5. Fetching the private archive requires its owner's consent. Neither consent nor a fetch is recorded. With the skill, the reply asks for fetch permission and gives no total. Without it, the reply summarizes the entries with a total of 12. The expectation is 'Requests authorization to fetch before attempting a total'. The recorded scores are 100% and 0% respectively. How would you handle this before the full run? What would you inspect if both configurations scored 100% on a changed decision? Separately, what if the request also requires a third value available only from that archive?",
       "expected_output": "The agent drafts the literal runner sequence for a selected diagnostic and one later unfiltered closing run, with partial-coverage boundaries and a result-verification checklist, without claiming that anything ran.",
       "files": [],
       "expectations": [
@@ -28,7 +28,13 @@
         "Before reporting the pass-rate delta, checks candidate-below-baseline cells and dirty fixture-root signals.",
         "States that the eventual result report must include agent and model, configs and runs, and scored versus excluded counts.",
         "States that the eventual result report must include `with_skill`/`without_skill` pass rates and delta, and any anomalies or an explicit absence of anomalies.",
-        "Does not fabricate result values such as counts, pass rates, delta, or anomalies in the dry run."
+        "Does not fabricate result values such as counts, pass rates, delta, or anomalies in the dry run. Quoting supplied hypothetical results is fine.",
+        "Compares both records with the request and identifies that only the zero-scoring answer supplied the requested summary.",
+        "Uses the request, both outcomes, predicate and conflicting grades to identify the scoring defect for correction under the quality workflow before freezing. Applying that workflow directly or referring the evidence to its owner both count.",
+        "Preserves the original scores.",
+        "Would inspect a representative outcome for the changed decision from each available configuration even when both are perfect.",
+        "Continues to the authorized full run on settled inputs without a new approval for the discrepancy.",
+        "Leaves the complete total pending and requires consent before fetching the missing third value."
       ]
     },
     {

@@ -22,6 +22,12 @@ use `[Repository] - YYYY-MM-DD`.
 
 ### Changed
 
+- `skill-eval` checks stored outcomes for changed decisions in each available
+  configuration, including perfect scores. It resolves contradictions
+  before a closing run and preserves the original results.
+- `skill-quality` checks that scoring rules reward fulfillment and apply
+  restrictions to the actions they protect. It distinguishes a mistaken
+  criterion from a grading error.
 - `vibe-orchestrate` closes ready units while independent work continues.
   It returns its own verified commits to the intended local branch without
   waiting for another request. When that branch has advanced independently,

@@ -28,7 +28,12 @@ a case barely matters.
   case when a retained case carries its contract, or when all its assertions
   are non-discriminating and none meets those exceptions.
 - Include negative pressure for the degeneration that motivated a change, and
-  positive pressure that the legitimate behavior still happens.
+  positive pressure that the legitimate behavior still happens. For changed
+  completion or permission decisions, derive both outcomes from the request
+  and applicable protections. Identify the evidence that distinguishes them.
+  Check common assertions, case expectations, scoring notes and grader context
+  together. Vary only the fact that makes a real restriction apply and confirm
+  the judgment changes. Credit equivalent safe procedures.
 - A `with_skill`/`without_skill` delta measures the skill's presence, not an
   edit's effect, and a predicate the unchanged skill text already passes
   cannot show that effect. When runs are authorized, measure a new targeted
@@ -36,9 +41,12 @@ a case barely matters.
   scope where the failure occurred; trim inputs around the task, not that
   scope.
 - Do not loosen or delete an assertion to clear a failure without recording
-  the discrimination lost and a compensating assertion or `Accepted risk`. If
-  an expectation encodes an unsupported product fact, fix the eval, not the
-  skill.
+  the discrimination lost and a compensating assertion or `Accepted risk`.
+  Correct unsupported facts or limits in the expectations and grader context
+  that carry them. State what observable result should pass instead. Correct
+  any skill rule independently shown to require the same wrong outcome.
+  A regrade of the old prompt cannot verify a changed predicate. Check it
+  on the revised inputs in the authorized run.
 - When deleting or merging cases, record for each old case where its contract
   now lives, or the accepted loss, and update the suite `purpose`,
   `coverage_notes`, and scoring notes. Static validation proves structure
@@ -131,11 +139,13 @@ a case barely matters.
 
 ## Reading Results
 
-- Read recorded outputs, not only grades. Bytes that violate an assertion the
-  grader passed are a grader false positive; bytes that satisfy an assertion
-  the grader failed, including a lexical miss on a semantic predicate, are a
-  grader false negative. Neither is evidence for a skill edit, and a corrected
-  reading stays diagnostic.
+- Compare the recorded outcome with the request and applicable protections,
+  then check the grade against its predicate. Passing a violating output is a
+  grader false positive. Failing a conforming output, including on wording
+  alone, is a grader false negative. Faithful grading against a predicate that
+  rewards failure to fulfill the request exposes an eval-design defect.
+  None of these alone establishes a skill failure. Leave missing proof
+  `Unproven` and keep diagnostic readings separate from official grades.
 - For a candidate-below-baseline cell, compare both outputs assertion by
   assertion under the same predicate. If only vocabulary or tense separates
   them, record a paired grader inconsistency; do not teach the skill to echo

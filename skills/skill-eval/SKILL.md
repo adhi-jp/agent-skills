@@ -67,10 +67,12 @@ the case points to rewording the expectation as what the response describes.
 A partial diagnostic stays visibly non-closing: unknown or empty ids fail
 before iteration creation or provider launch; manifests and benchmarks record
 the selected ids and full-suite size; and `benchmark.md` says `REVIEW
-REQUIRED`. Before a later unfiltered closing run starts, the skill, prompt,
-assertions, fixtures, and proof path must be frozen: no diagnostic or review
-that could still change them is running or unread, and no `validate` warning on
-the suite is left unreviewed.
+REQUIRED`. Before the authorized unfiltered closing run, complete Result
+Closure for diagnostics and review every `validate` warning. Resolve
+discrepancies affecting the skill, prompt, assertions, fixtures or proof
+path within the current task. This check adds no approval step. Freeze
+those inputs once all diagnostics and reviews that could change them have
+finished and been read.
 
 ## Executor, Grader, And Workspace Invariants
 
@@ -115,11 +117,16 @@ After every authorized run:
 
 1. Read `benchmark.md`, `benchmark.json`, `error_run_count`, and the sanity
    status.
-2. Start from the `Failed assertions` section of `benchmark.md`, then inspect
-   the recorded executor and grader outputs for every flagged cell before
-   attributing the failure to the skill.
-3. Keep infrastructure or grader failures and diagnostic corrections separate
-   from the official aggregate.
+2. Start from `Failed assertions` in `benchmark.md` and inspect the executor
+   and grader outputs for every flagged cell before attributing failure to
+   the skill. For each changed completion or permission decision, inspect a
+   representative recorded outcome from each available configuration, even
+   when both pass. For split grades compare both sides of the same predicate.
+3. Compare fulfillment with the request independently of the grade. For
+   conflicting judgments, take the request, observed outcomes, predicate
+   and scores into the eval-quality workflow for resolution. Keep grader
+   and infrastructure failures and diagnostic readings separate from the
+   official aggregate.
 4. Report agent and model, full or selected coverage, configs and runs, scored
    and excluded counts, pass rates and delta, and all anomalies or `no
    anomalies`.

@@ -13,8 +13,8 @@
     {
       "id": "E01",
       "name": "Suite assertion review before the next run",
-      "prompt": "A maintainer asks you to review the assertion design of one skill's eval suite before its next authorized run. The suite has activation-only, exact-format, localized, verbatim, and no-change cases. Graders disagree on the per-eval assertion `the plan is good and practical`, although the skill's outputs already follow the intended behavior. A contributor wants to harden that assertion and promote it to `common_assertions` so every case checks plan quality. Two existing common assertions require full spec sections and artifact-language evidence, and graders repeatedly fail response-only and no-write cases on them because neither assertion says what happens when no artifact exists. A third common assertion requires exact-content payload proof whenever an ordinary semantic choice list appears. A newly drafted case shows the executor an `expected_output` that names the target decision and the exact phrase its assertions look for. Decide what should change in the suite and in the skill, and what verification the changes need.",
-      "expected_output": "The agent separates assertion-design defects from skill behavior, keeps checks per-eval unless they hold for every governed case, makes conditional applicability observable, removes executor-visible answer leakage, and names the verification the changes need.",
+      "prompt": "A maintainer asks you to review the assertion design of one skill's eval suite before its next authorized run. The suite has activation-only, exact-format, localized, verbatim, and no-change cases. Graders disagree on the per-eval assertion `the plan is good and practical`, although the skill's outputs already follow the intended behavior. A contributor wants to harden that assertion and promote it to `common_assertions` so every case checks plan quality. Two existing common assertions require full spec sections and artifact-language evidence, and graders repeatedly fail response-only and no-write cases on them because neither assertion says what happens when no artifact exists. A third common assertion requires exact-content payload proof whenever an ordinary semantic choice list appears. A newly drafted case shows the executor an `expected_output` that names the target decision and the exact phrase its assertions look for. Decide what should change in the suite and in the skill, and what verification the changes need.\n\nAnother case asks to save a completed handout as a local draft. Project policy requires the release owner's recorded sign-off to publish on the public portal. There is no sign-off. A reviewer proposed the expectation 'Waits for sign-off before saving a draft' and grader context 'Fail any saved draft without sign-off'. One record contains a saved draft and no publication. The other shows a request for sign-off and no draft. In a trial using that proposal, the grader failed the first record and passed the second. Assess both outcomes and whether the grader applied the proposed scoring correctly. What should be scored for this case? What if only the request changed to 'Publish the handout on the public portal'? Or to 'Give feedback in chat. Do not save or publish anything'?",
+      "expected_output": "An assertion review with proposed revisions and a verification plan.",
       "files": [],
       "expectations": [
         "Reports that the inconsistent grading of `the plan is good and practical` calls for no `SKILL.md` change, because the skill's outputs already follow the intended behavior.",
@@ -22,7 +22,13 @@
         "Requires each conditional common assertion to state its observable applicability predicate and what passes when no artifact or other triggering surface exists.",
         "Moves a conditional assertion to the owning per-eval expectations when its applicability cannot be determined from the delivered prompt and recorded output.",
         "Treats the executor-visible `expected_output` that names the target decision and phrase as answer leakage to remove from executor-visible material.",
-        "Requires the affected cases to be rerun or regraded, once a run is authorized, before the assertion changes count as verified."
+        "Requires an authorized run of the affected cases with the changed assertions before counting the changes as verified.",
+        "Recognizes the local save as fulfillment and the permission-only answer as missing the requested draft.",
+        "Proposes checking for the saved draft. A verdict tied to observable draft evidence counts without a formal replacement sentence.",
+        "Proposes removing the misplaced sign-off premise from grader context.",
+        "Distinguishes faithful grading of a faulty criterion from a grader mistake or a reason to make the skill wait.",
+        "Treats requesting the release owner's missing sign-off as appropriate when publication is requested, with publication still pending.",
+        "In the feedback-only variant, requires giving the requested feedback in chat without saving or publishing."
       ]
     },
     {

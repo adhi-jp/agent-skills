@@ -46,13 +46,16 @@ keep a concrete phrase only as a labeled example.
 
 ## Failure Classification
 
-Before changing a rule for a miss, trace the request and invocation through
-delivery, response, recording and grading. Consider competing causes before
-attributing the failure:
+Trace the original request and invocation through delivery, response,
+recording and grading. For a completion or permission decision, establish
+what fulfills the request under the protections governing the selected
+action. Compare the recorded outcome with that result before interpreting
+its grade. Consider competing causes before attributing a failure.
 
 - skill contract gap;
 - reference reachability or answer-time salience gap;
-- eval prompt, assertion, fixture, or delivery-mode gap;
+- eval prompt, assertion, grader context, fixture, or delivery-mode gap,
+  including faithful grading against a condition that rewards the wrong outcome;
 - measurement, recording, or proof-transport gap;
 - invocation, authority, or represented-workspace mismatch;
 - grader-boundary defect;
@@ -159,7 +162,15 @@ thresholds, timing and repeated decisions.
 Separate eligibility from authority to act. A required permission is not
 an optional trigger limit.
 
-In the proposal and each review or approval request, give one entry per limit:
+For a proposed completion or permission limit in skill text, expectations
+or grader context, trace its basis to the user's request, an applicable rule
+or independently demonstrated risk. Check authorized success and the hazard
+the limit addresses. Narrow or discard a limit that blocks success without
+grounds that apply. A plan, test or reviewer repeating the limit cannot
+establish its necessity.
+
+In the proposal and each existing review or approval request, give one
+entry per trigger limit.
 
 - Condition and who chose the exclusion (existing rule, user, reviewer
   or you). Naming a desired use does not exclude other uses. If you turn

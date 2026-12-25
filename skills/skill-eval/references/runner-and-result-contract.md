@@ -84,9 +84,10 @@ python3 skills/skill-eval/scripts/eval_runner.py report evals/vibe-planning/work
 - `--eval-id E01,E03` runs only the named ids with the requested config
   matrix. Use it only for an authorized, pre-registered diagnostic while a
   case's prompt, assertion, fixture, or proof path is still changing, and never
-  report its result as the suite's. `SKILL.md` defines its non-closing labels
-  and the freeze before the closing run, which is the same matrix run once
-  without `--eval-id`.
+  report its result as the suite's. `SKILL.md` defines the non-closing labels
+  and freeze. Apply Result Verification And Reporting during diagnostic review.
+  Once inputs are settled, run the authorized closing matrix once without
+  `--eval-id`.
 - The runner takes the repository root from the nearest ancestor of the suite
   path that holds both `evals/` and `AGENTS.md` (else the current directory)
   and reads the skill source and fixtures from there; the default workspace
@@ -467,6 +468,15 @@ These rules detail the `SKILL.md` Result Closure steps.
   report a grader- or runner-side failure as a skill score: fix the cause and
   rerun, or report the cell as an excluded infrastructure failure with the
   reason.
+- For each changed completion or permission decision, check a representative
+  recorded outcome from each available configuration against the request and
+  applicable protections, even with zero warnings or perfect grades. When a
+  predicate splits configurations, compare a passing and failing record side
+  by side, including splits where only the baseline fails. Reuse observations
+  without another run and state what missing evidence leaves unproven.
+  Resolve contradictions through the quality workflow before freezing.
+  Apply the same comparison to new discrepancies at closure. Preserve
+  official scores.
 - If a semantically compliant answer failed for lacking a preferred phrase,
   or a candidate failed where the baseline passed only on vocabulary or tense,
   record a lexical false negative or a paired grader inconsistency, keep the
