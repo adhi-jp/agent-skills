@@ -35,7 +35,7 @@ how an existing feature works.
 
 | Skill | Use it to |
 | --- | --- |
-| [`vibe-coding`](skills/vibe-coding/SKILL.md) | Take a coding task through investigation, planning, implementation and requested reviews of current Git-backed work. Verify each independent result on the intended branch before starting the next edit. Continue and say so when a specialist is missing. Finish skipped steps and check for concurrent edits before changing shared live settings. |
+| [`vibe-coding`](skills/vibe-coding/SKILL.md) | Take a coding task through investigation, planning, implementation and requested reviews of current Git-backed work. Return work from temporary branches and verify each independent result on its intended branch before starting the next edit. Continue and say so when a specialist is missing. Finish skipped steps and check for concurrent edits before changing shared live settings. |
 | [`vibe-goal-alignment`](skills/vibe-goal-alignment/SKILL.md) | Confirm or correct the agent's understanding before ambiguous or risky work begins. |
 | [`vibe-orchestrate`](skills/vibe-orchestrate/SKILL.md) | Coordinate bounded assignments, keep writers apart and recover from stalled workers. Verify results in the product and deliver each reviewed unit on its original or designated branch while independent work continues. Check the combined result before integrating compatible local changes. Distinguish explicit service selection from host approval and respect refusals. For a change that only the user can switch on and that could do harm because it rests on something unproven, remove that doubt or explain it and give a check or a short trial, the steps, and a way back, or no steps where that is unsafe. A bundled helper runs Codex or Claude as an outside worker or reviewer; on Windows its Codex side supports checkout tasks, with `--review-source` unavailable. |
 | [`vibe-brainstorm`](skills/vibe-brainstorm/SKILL.md) | Explore implementation ideas, alternatives, or project conventions. |
@@ -64,7 +64,13 @@ covers the runner commands and how to interpret results.
 - State-changing coding workflows create a scoped local commit for each
   verified and reviewed unit. Ask for no commits to keep the changes in the
   working tree. The workflow also leaves changes in the working tree when
-  the plan or project policy forbids commits.
+  the plan or project policy forbids commits. Work stays on the starting
+  branch unless the user or project selects another destination. After
+  isolation the agent brings its own work back. If the branch has advanced
+  independently, it can make a local merge commit after testing the combined
+  result, subject to user and project rules. It preserves unrelated edits.
+  If it cannot establish a safe destination or resolve an overlap, it keeps
+  the work and reports what remains.
 - Publication-readiness checks bind the candidate tree and outgoing range,
   covering unchanged tracked text and outgoing messages for machine-local
   dependencies. Limited reviews retain their assigned scope.

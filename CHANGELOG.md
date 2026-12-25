@@ -30,8 +30,11 @@ use `[Repository] - YYYY-MM-DD`.
   A deliberate service choice covers necessary task material. Host refusals
   still apply, including when the service is called directly.
 - `vibe-coding` keeps work on the starting branch unless the user or project
-  selects another destination. It checks each independent commit before
-  starting the next edit and keeps changes that need a joint check together.
+  selects another destination. After a temporary switch it returns the work
+  itself. For compatible divergence it can make a local merge commit
+  without another request, subject to project and user restrictions.
+  It checks each independent commit before starting the next edit and
+  keeps changes that need a joint check together.
 - `vibe-plan-execution` follows the intended checkout from preflight through
   delivery, rechecks work on a moved base and verifies each checkpoint
   before recording completion or removing its workspace.

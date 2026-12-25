@@ -32,8 +32,9 @@ index and delivery policy. Follow the user's destination and project rules,
 including PRs. Otherwise work directly on the starting branch, even on main.
 Name an unexplained inherited branch in the first update. Never switch
 just to reach the default. Do not guess a missing branch.
-For necessary isolation carry the reason, original tip and return branch
-through handoff. Pending checks alone never call for a branch.
+Pending checks alone never call for a branch. If isolation is needed, pass on
+the reason, original checkout, branch and tip, destination, selected edits
+and verified commits.
 
 Judge what is needed now, not the final goal, and give it exactly one owner:
 
@@ -116,7 +117,9 @@ Judge what is needed now, not the final goal, and give it exactly one owner:
   1. a risk that only the user can take: anything that cannot be undone, except
      removing throwaway files of your own; destroying data or uncommitted
      changes that you did not create, also when a copy is kept; changing history
-     other than the commit skill's fold of a fix into an unpublished commit,
+     outside the local checkpoint commits, fast-forwards and permitted
+     local merges under Commits or the commit skill's fold of a fix into
+     an unpublished commit,
      push, release, version, tag, production or migrated data, security,
      credentials, permissions, sign-ins, legal matters, money, other effects
      outside this machine, or a new account, device, installation, or real
@@ -236,17 +239,40 @@ Judge what is needed now, not the final goal, and give it exactly one owner:
   Do not commit failing or unverified work. A spec, a plan, or a text
   delivered on its own is committed only on request. If the user, the plan, or
   the project forbids commits, leave the change and say so.
-- Before staging, reconcile the checkout, owner, branch, base and index.
-  Leave another writer's checkout alone. On resume check prior scope, refs
-  and files for work already delivered. Refresh pending edits at a moved
-  destination and repeat affected checks and review. Bring isolated edits
-  back before committing. For existing isolated commits, fast-forward
-  safely from the recorded base to the exact verified tip when allowed and
-  every outgoing commit belongs to this task. Keep both tips on divergence
-  unless an integration is separately authorized and safe. Verify the intended
-  ref, change and retained user state before reporting or cleanup. Report the commit
-  and branch or preserve the work and explain the gap. For an inherited
-  branch report what you could verify about integration with the default.
+- Return this task's work yourself, even if you switched away just before
+  staging or resumed on your temporary branch. Honor any chosen method or
+  instruction to leave work isolated. Before returning, staging or committing,
+  reconcile the task, destination, base, worktrees, refs, owner, index, files
+  and interrupted operations. Check for collisions with untracked and ignored
+  files before any switch or integration. Never overwrite them. Reconcile
+  rewinds and reversals against the user's latest intent before proceeding.
+  Restore the intended branch where you switched away. Leave another writer's
+  checkout or branch choice alone and seek a safe checkout. Bring pending
+  edits back before committing. On a moved base refresh the edits and repeat
+  affected checks and review.
+- Before switching or integrating isolated commits, check ancestry both
+  ways. Verify prior delivery without repeating it. Match the tested tip and
+  every incoming commit to the task. Even reverted foreign work rules out
+  that range. Fast-forward from any ancestor to the exact verified tip.
+  Preserve independent changes on the destination. For compatible divergence,
+  unless restricted, make a local merge keeping both original commits and
+  their dates, destination first, without asking again. No return grants
+  replay or rewrite authority.
+- For a merge, review against both parents and test the combined tree before
+  advancing the branch. Use a clean controlled checkout, the original
+  detached if needed and safe. Recover missing prerequisites or find
+  equivalent proof. On conflict or failure leave the destination unchanged,
+  repair within scope and recheck.
+  Just before applying any return, recheck both tips, ownership, files and
+  index. On drift recompute and reverify. Fast-forward to the checked merge
+  in the destination checkout. Never force a switch, move a ref behind its
+  checkout or treat return as permission to delete the source branch.
+- Verify the checkout, refs, parents, reachability, contents and retained
+  staged and unstaged work before closure or cleanup. Report the commit and
+  destination. If blocked, keep both tips, pending edits and a usable checkout.
+  Say what landed, what remains, why and the smallest next step. For an
+  inherited branch report what you could verify about integration with the
+  default.
 - Leave out secrets, unneeded generated files, and changes that neither you made
   nor the user selected. If your change cannot be separated from others in the
   same file, say so and ask instead of committing.
