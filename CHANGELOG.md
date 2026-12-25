@@ -32,7 +32,8 @@ use `[Repository] - YYYY-MM-DD`.
   It returns its own verified commits to the intended local branch without
   waiting for another request. When that branch has advanced independently,
   it checks the combined result before a permitted local merge. It preserves
-  unresolved work and limits restoration to its own test changes.
+  ignored files and unresolved work, respects deliberate withdrawals and
+  limits restoration to its own test changes.
   A deliberate service choice covers necessary task material. Host refusals
   still apply, including when the service is called directly.
 - `vibe-coding` keeps work on the starting branch unless the user or project

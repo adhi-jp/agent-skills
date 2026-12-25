@@ -231,11 +231,16 @@ sent, and use another way only if the user has already allowed it.
   your temporary branch. No second request is needed. Honor a selected method,
   an instruction to leave work isolated, no-commit orders and project rules.
   Before returning, staging or committing, reconcile the task with the actual
-  destination, base, refs, worktrees, writer, index and files. Inspect pending
-  or failed operations before retrying. Never write in another writer's
-  checkout or force a switch. Bring pending edits to the intended checkout
-  before committing. Refresh them on a moved base and repeat the affected
-  checks and review.
+  destination, base, refs, worktrees, writer, index and files. Check whether
+  work landed and was later removed. Reconcile rewinds and reversals with
+  the user's latest intent. Do not reapply withdrawn work. Before switching
+  or integrating, check incoming paths for collisions with untracked and
+  ignored files. Leave them in place unless authorized to move them or
+  verified as your own disposable output.
+  Inspect pending or failed operations before retrying. Never write in
+  another writer's checkout or force a switch. Bring pending edits to the
+  intended checkout before committing. Refresh them on a moved base and
+  repeat the affected checks and review.
 - Before any switch or integration of isolated commits, compare ancestry
   both ways and inspect every commit entering the target
   against the selected work and exact tested tip. Even a reverted foreign
