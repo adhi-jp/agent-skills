@@ -13,6 +13,9 @@ use `[Repository] - YYYY-MM-DD`.
 
 ### Changed
 
+- `vibe-plan-execution` follows the intended checkout from preflight through
+  delivery, rechecks work on a moved base and verifies each checkpoint
+  before recording completion or removing its workspace.
 - `vibe-debug` identifies the local destination before repair, explains an
   applicable unpublished fix fold and checks for a checkout takeover before
   staging. Diagnosis alone creates no checkpoint.

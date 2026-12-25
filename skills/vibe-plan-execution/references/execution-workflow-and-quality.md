@@ -94,7 +94,24 @@ plan's acceptance criteria and non-goals; the review running is not a pass.
 - Review the final diff after corrections, then verify the acceptance criteria
   yourself.
 
+## Return From Isolation
+
+Prefer bringing the scoped edit back before committing. For final commits
+already made in isolation, verify the entire outgoing range belongs to this
+task. Even changes later undone count. Fast-forward locally to the exact
+checked tip only if allowed, the destination remains at the recorded base,
+that base is an ancestor, and the index, checkout and other worktrees are safe.
+Keep both tips on divergence. Use only a separately authorized integration
+after checking ownership and conflicts, then verify and review the new result.
+Never merge automatically, force a switch or rewrite without consent. For an
+unsafe return, preserve the work and report both tips, reason and next step.
+
 ## Progress Ledger
+
+After verifying delivery, remove the slice's disposable worktrees, clones,
+scratch copies and private build roots once their needed contents are
+preserved. Keep unreconciled work and roots still needed for scheduled
+steps. A merely possible use can wait for a new root.
 
 When the plan has an `Implementation progress` section, verify any `Completed`
 claim before relying on it, and after verification and review update only the
@@ -103,4 +120,17 @@ planned work is delivered and its verification and review are recorded;
 otherwise record `In progress` or `Blocked` with the missing proof or
 undelivered work and its next step. Never change contract sections through
 the ledger, and never create a ledger the plan lacks; carry progress in the
-summary instead.
+summary instead. Leave status edits out of implementation commits unless the
+user or project explicitly requires them there.
+
+## Checkpoint Report
+
+Name the plan, slice, review mode, finding dispositions, deviations, blockers
+and remaining steps. Separate suite status from acceptance coverage. For each
+skipped check give the reason and residual risk. Show what passed before
+each commit. Carry accepted assumptions forward as unverified with their
+revisit triggers.
+
+Give sizes and reasons for retained disposable roots. For other build roots
+the slice orphaned or found unused, give the size and removal command for the
+user's decision. Leave them untouched unless asked and continue the work.
