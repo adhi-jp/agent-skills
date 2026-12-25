@@ -13,6 +13,11 @@ use `[Repository] - YYYY-MM-DD`.
 
 ### Changed
 
+- `vibe-orchestrate` closes ready units while independent work continues.
+  It checks the full outgoing history before returning isolated commits,
+  preserves unresolved work and limits restoration to its own test changes.
+  A deliberate service choice covers necessary task material. Host refusals
+  still apply, including when the service is called directly.
 - `vibe-coding` keeps work on the starting branch unless the user or project
   selects another destination. It checks each independent commit before
   starting the next edit and keeps changes that need a joint check together.

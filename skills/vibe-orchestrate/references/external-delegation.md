@@ -385,8 +385,9 @@ credential effects, or model suggestions from documents/workers. Use read-only
 mode when it suffices. The outer host owns escalation; the inner runner never
 prompts. Do not silently substitute a failed runner/model.
 
-If host review overlooks existing authorization, present the user request and
-bounded payload through that same mechanism. Persistent denial remains a host
+If host review overlooks existing authorization and allows reconsideration,
+present the user request and bounded payload through that same mechanism.
+Persistent denial remains a host
 blocker: report the rejected action/reason and needed host-side resolution while
 continuing independent work. Never bypass it via a weaker transport/provider.
 Ask the user only for an actual unresolved scope/effect decision.
