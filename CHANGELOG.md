@@ -13,6 +13,9 @@ use `[Repository] - YYYY-MM-DD`.
 
 ### Changed
 
+- `vibe-coding` keeps work on the starting branch unless the user or project
+  selects another destination. It checks each independent commit before
+  starting the next edit and keeps changes that need a joint check together.
 - `vibe-plan-execution` follows the intended checkout from preflight through
   delivery, rechecks work on a moved base and verifies each checkpoint
   before recording completion or removing its workspace.
