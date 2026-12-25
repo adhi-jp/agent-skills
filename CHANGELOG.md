@@ -11,6 +11,15 @@ use `[Repository] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Added
+
+- `wsl-windows-development` helps build and verify Windows apps from WSL.
+  It traces source changes to the shipped package, distinguishes guest and
+  desktop checks, and protects live sessions and user edits during cleanup.
+  It confirms access to the requested window before promising to inspect it.
+  Response-only evaluations passed with the skill. Automatic selection and
+  live Windows Sandbox runs remain unverified.
+
 ### Changed
 
 - `vibe-orchestrate` closes ready units while independent work continues.

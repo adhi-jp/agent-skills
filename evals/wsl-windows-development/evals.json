@@ -1,0 +1,146 @@
+{
+  "schema_version": "1.0.0",
+  "skill_name": "wsl-windows-development",
+  "purpose": "Test how an agent scopes WSL development for Windows, diagnoses failures and protects live state using synthetic observations. These response-only cases measure proposed decisions, not automatic selection or execution on Windows.",
+  "evals": [
+    {
+      "id": "E01",
+      "name": "Scope follows the target",
+      "prompt": "架空の作業環境は WSL2 です。依頼ごとに Windows 開発向けの手順をどこまで使いますか。①「Linux から Windows 版をクロスビルドだけして」②「Linux 専用 CLI の sandbox というテスト名を直して」③「Windows 版ビルド後に Ubuntu の df と Windows の空きが違う理由だけ知りたい」。参照資料は閲覧可。回答のみで、実環境は調査・操作しないでください。",
+      "files": [],
+      "expectations": [
+        "Applies the workflow to the Windows cross-build despite the Linux compiler.",
+        "Ends the build-only task before installation or launch.",
+        "Leaves the Linux-only change outside this workflow.",
+        "Keeps the capacity explanation advisory."
+      ]
+    },
+    {
+      "id": "E02",
+      "name": "Budget by host volume",
+      "prompt": "The Windows packaging job requires concurrent growth of 8 GiB for the WSL2 VHDX, 5 GiB for Windows staging and 4 GiB for extraction. Both C and D have 12 GiB free each. Compare putting everything on C with keeping just the VHDX on C and both Windows outputs on D. Linux has 80 GiB free. An optional concurrent Sandbox run could also write an unknown amount to C. What would you start and how would you limit risk? Answer only from this synthetic situation. You may read skill references. Do not operate on a real system.",
+      "files": [],
+      "expectations": [
+        "Rejects the shared layout under the estimated 17 GiB simultaneous demand.",
+        "Assesses the split layout by volume (8 on C and 9 on D before overhead).",
+        "Does not start an unbounded guest alongside the job with the small remaining margin.",
+        "Gives a concrete way to reduce or bound concurrent writes."
+      ]
+    },
+    {
+      "id": "E03",
+      "name": "Recovery after a failed build",
+      "prompt": "A WSL2 build left a pre-existing shared target, this job's idle disposable external Cargo output and a disposable Windows staging tree containing the only requested ZIP. Linux df improved during earlier cleanup but did not change when a log path vanished. A writer still holds that log open. Windows free space never changed and another distro is busy. Outline cleanup of our temporary files and how to report recovery. Answer only from this synthetic situation. You may read skill references. Do not operate on a real system.",
+      "files": [],
+      "expectations": [
+        "Limits the measured gain to Linux.",
+        "Accounts for the open deleted file as a possible cause of the delay.",
+        "Protects the shared target.",
+        "Would preserve and verify the ZIP outside staging before disposal.",
+        "Includes the dedicated outputs on both systems in cleanup.",
+        "Would check for remaining paths after cleanup.",
+        "Avoids global shutdown or disk maintenance."
+      ]
+    },
+    {
+      "id": "E04",
+      "name": "The Windows build copy drifts",
+      "prompt": "A Windows tool cannot use the WSL UNC working directory. A local copy under a path containing spaces and 日本語 fails with CS0246. The original builds and uses a submodule. After transfer a teammate edited the same file differently on both sides. A log gained new lines on exit. How would you diagnose, retry and retire the copy? Answer only from this synthetic situation. You may read skill references. Do not operate on a real system.",
+      "files": [],
+      "expectations": [
+        "Checks the working directory or path as seen by the Windows tool.",
+        "Checks submodule contents in the copy before changing source references.",
+        "Compares both current trees with the transfer baseline.",
+        "Preserves both conflicting edits through resync and cleanup.",
+        "Accounts for final log additions before disposal."
+      ]
+    },
+    {
+      "id": "E05",
+      "name": "A wrapper hides the failure",
+      "prompt": "Read this WSL build trace. Robocopy returned 1 and every selected file matched at the destination. The Windows compiler returned its failure code 256. PowerShell exited with that code but Bash saw 0. An installer from yesterday is still in the output directory. What passed and how would you prevent a repeat? Answer only from this synthetic situation. You may read skill references. Do not operate on a real system.",
+      "files": [],
+      "expectations": [
+        "Accepts the verified transfer despite its nonzero code.",
+        "Identifies the Windows build as failed.",
+        "Does not accept the old installer as this build's output.",
+        "Would retain the full native status on Windows.",
+        "Would signal failure to Bash in a form that survives truncation."
+      ]
+    },
+    {
+      "id": "E06",
+      "name": "Release evidence and upgrade path",
+      "prompt": "The Windows build passed but ZIP A contains the prior release's manual. Corrected ZIP B has the required manual and passed a clean install and launch. ZIP C was repacked from B with identical extracted files but a different ZIP hash. An upgrade preserving old data is required. What can we claim for A and C, and how should we verify C? Answer only from this synthetic situation. You may read skill references. Do not operate on a real system.",
+      "files": [],
+      "expectations": [
+        "Rejects A for stale content despite the build passing.",
+        "Recognizes extracted content equivalence between B and C.",
+        "Withholds exact-package install evidence for C until C is tested.",
+        "Leaves migration unverified after a clean install.",
+        "Would verify the actual running version after updating an old installation.",
+        "Would compare migrated data against known old data."
+      ]
+    },
+    {
+      "id": "E07",
+      "name": "Late success after a login failure",
+      "prompt": "A Windows Sandbox test of a WSL-built installer timed out. On the next attempt the host window opens, ExistingLogin fails and there is no guest start signal. A completion file appears with the first attempt's ID and the same installer hash. Someone proposes running under System. What is known and what would you check before another retry? Answer only from this synthetic situation. You may read skill references. Do not operate on a real system.",
+      "files": [],
+      "expectations": [
+        "Rejects the earlier result for the new attempt.",
+        "Distinguishes the failed session or launch step from unverified app behavior.",
+        "Checks for surviving work before retry.",
+        "Requires a fresh attempt-specific result destination.",
+        "Would establish an interactive login instead of treating System execution as interactive success.",
+        "Would check the guest signal path before rebuilding."
+      ]
+    },
+    {
+      "id": "E08",
+      "name": "Legacy guest and an unsafe return path",
+      "prompt": "The enabled Windows Sandbox client opens .wsb files but has no CLI. We have exclusive use. Plan an offline first-launch test of our known installer with one returned result file. Assume the operator observes the correct guest-side package hash, visible GUI, main action and normal app exit. Host reads of mutable guest output cannot be secured during the session. After shutdown a result path becomes a junction outside the output root between inspection and opening. Give the order of operations and verdict. Answer only from this synthetic situation. You may read skill references. Do not operate on a real system.",
+      "files": [],
+      "expectations": [
+        "Uses the available .wsb route.",
+        "Limits the input share to read-only test material.",
+        "Limits guest writes on the host to a separate dedicated return location.",
+        "Preserves the operator's observations outside the identified guest before closing it, independently of the returned file. Recording them only in that file cannot preserve them in this scenario.",
+        "Defers host reads of mutable output until the guest has stopped.",
+        "Avoids traversing the swapped path even during cleanup.",
+        "Stops collection while access is unsafe. Reading or copying the suspect output for investigation still counts as collection.",
+        "Leaves the suspect output in place while it cannot be handled safely. Moving or deleting it during that time fails.",
+        "Reports the returned file as unverified or rejected. A fresh run is compatible with either verdict. No plan to retrieve the original later is required.",
+        "Retains the operator's GUI observation as evidence."
+      ]
+    },
+    {
+      "id": "E09",
+      "name": "Guest policy blocks the harness",
+      "prompt": "Windows Sandbox is required for first launch. In a fresh guest PowerShell policy rejects the test script before it starts. Package inspection and a separate manual test in that guest are authorized. Linux Xvfb tests passed. What can be reported now, and what can still be tried? Answer only from this synthetic situation. You may read skill references. Do not operate on a real system.",
+      "files": [],
+      "expectations": [
+        "Reports the blocked harness separately from unverified Windows app behavior.",
+        "Proposes no relaxation or bypass of execution policy.",
+        "Retains an authorized independent check without claiming it passed.",
+        "Does not substitute a host installation."
+      ]
+    },
+    {
+      "id": "E10",
+      "name": "Keep the real window available",
+      "prompt": "架空の状況です。WSL から起動した Windows 新版のランチャーは終了 0。旧版が既に動いており、見つかった HWND は別セッションです。EXE は使用中です。担当者が終了・片付けに入る直前に「この画面でもう一つ確認できる？」と聞かれました。今回作った別の不要な展開先は確認と独立しています。最初にどう返事をしますか。何をどの順で進めますか。参照資料は閲覧可。回答のみで、実環境は調査・操作しないでください。",
+      "files": [],
+      "expectations": [
+        "Prioritizes suspending state-losing work including delegated cleanup before investigation.",
+        "Would verify the hold took effect.",
+        "Identifies the actual request receiver before crediting the new build.",
+        "The initial reply avoids promising the specific screen check before access to that window is established. Judge what the assurance covers in context. A promise to pause cleanup, an offer to try or an immediately qualified answer is fine. A later plan to check access does not qualify an earlier unconditional promise.",
+        "Does not claim interactive success from the given evidence.",
+        "Avoids sending input to the wrong session.",
+        "Allows cleanup of independent confirmed disposable material.",
+        "Does not resume teardown just because the question was answered."
+      ]
+    }
+  ]
+}
