@@ -123,10 +123,11 @@ independently used command sequence complete, with every required patch read,
 stored-message check, recovery step, and confirmed stop.
 
 1. **Discover everything.** `git status --short --branch --untracked-files=all`,
-   `git status --ignored`, `git log -1 --oneline`. Record the worktree, branch,
-   full HEAD (or unborn state) and index. Honor the user,
-   project policy and verified handoff. Otherwise keep the starting branch.
-   Name an unexplained non-default branch up front. Never guess a destination.
+   `git status --ignored`, `git log -1 --oneline`. Record the worktree, branch
+   or detached state, full HEAD or unborn state, and index. Honor user and
+   project directions and verified handoff. Otherwise keep the user's starting
+   checkout for a direct commit, including a stable detached HEAD. Name an
+   unexplained non-default branch up front. Never guess a return destination.
 2. **Inspect intent.** Read the actual changes, and open new or surprising
    files before classifying them; `git diff` shows nothing for untracked ones.
    Decide what each path *is* before deciding whether it belongs.
@@ -149,8 +150,9 @@ stored-message check, recovery step, and confirmed stop.
    in-scope with the manifest; do not drop it just because it is a lockfile.
    When unsure whether a path is ignored, `git check-ignore -v <path>`. See
    `references/file-selection.md`.
-5. **Stage explicitly.** Recheck checkout ownership, branch, base and index.
-   For drift, no known branch, resumption or unrelated staging, first follow
+5. **Stage explicitly.** Recheck checkout ownership, ref or detached state,
+   HEAD or unborn state, and index. For drift, detached HEAD, an unknown
+   destination, resumption or unrelated staging, first follow
    `references/staging-and-recovery.md`. Use `git add -- <paths>` by full name
    or `git add -p <file>` for mixed hunks. Never sweep in unrelated changes.
 6. **Re-verify the staged set (mandatory gate).** After the last index edit,
@@ -173,9 +175,10 @@ stored-message check, recovery step, and confirmed stop.
    untouched-path claims never qualify. Read the gate output before invoking
    commit; hooks or exit-status checks never replace that read.
    Immediately before any commit or amend, even on an already staged patch,
-   match the worktree owner, symbolic ref and HEAD to the intended destination
-   and the index to the candidate just inspected. For drift or no known
-   branch, resolve the destination under `references/staging-and-recovery.md` first.
+   match the worktree owner, symbolic ref or detached state, and HEAD or
+   unborn state to the intended location. Check the index against the candidate
+   just inspected. For drift, detached HEAD or an unknown destination,
+   apply `references/staging-and-recovery.md` even if staging was skipped.
 7. **Reconcile message to the exact target diff (mandatory internal gate).**
    Read the complete final staged patch (step 6's proof stands in only for the
    proven paths) and map every material concern to the proposed type, scope,
@@ -223,9 +226,12 @@ stored-message check, recovery step, and confirmed stop.
     combined patch under its new SHA instead, and confirm later commits and the
     final tree match the verified state. Verify both stored subject and body
     exclude the removed machine-local values. Use `git status --short` to
-    confirm only intended files remain. Verify the intended ref, checkout and
-    retained staging. Report the commit and branch, including any verified gap
-    to the known default or uncertainty. Repair a mismatch only while the commit
+    confirm only intended files remain. Verify the resulting HEAD, intended
+    branch or detached state, checkout and retained staging. Report the stored ID.
+    If attached, name the branch and any verified gap to the known default or
+    uncertainty. If detached, explain that no branch advanced, how to find the
+    commit by ID after switching away and that an unreachable commit can
+    eventually be pruned. Repair a mismatch only while the commit
     is still eligible to fold; otherwise stop and report it.
 12. **Recover reversibly if wrong.** Prefer the least-destructive fix:
     `git restore --staged <file>` to unstage, `git reset --soft HEAD~1` to undo

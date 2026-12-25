@@ -14,8 +14,18 @@ coverage.
 
 ## Before staging or retrying
 
-Match the intended worktree and symbolic ref even if the commit ID still
-matches. If another writer took over, leave their checkout and index alone.
+Check the worktree, owner, symbolic ref or detached state, HEAD or unborn
+state and index. A matching commit ID alone cannot establish the destination.
+If another writer took over, leave their checkout and index alone.
+
+If the user's checkout started detached and remains under your control,
+a direct request like "commit this" selects that HEAD unless a different
+destination applies. Check for an operation in progress, such as a rebase
+or bisect. A temporary HEAD it controls is no default commit target.
+Record only the selected changes on a stable detached HEAD without creating
+or switching branches. A matching tip or reflog does not select a branch.
+Never infer a return destination for isolated work.
+
 On resume inspect the handoff, actual refs, history and files. Verify an
 already delivered result without repeating it. If a pending patch needs a
 new base, return it for reconciliation, affected checks and review before

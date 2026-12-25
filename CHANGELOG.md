@@ -55,9 +55,11 @@ use `[Repository] - YYYY-MM-DD`.
   staging. It returns the verified repair to the original repository,
   rechecks it on a changed base and preserves a blocked repair without
   substituting a clone. Diagnosis alone creates no checkpoint.
-- `vibe-commit` checks the intended checkout and branch before staging,
+- `vibe-commit` checks the intended checkout and HEAD before staging,
   preserves unrelated staged changes and reports where the commit landed.
-  On resumption it checks for an existing result before retrying.
+  A direct commit in a stable detached checkout records the change there
+  and reports its ID and how to find it. It never guesses a branch for
+  isolated work. On resumption it checks for an existing result before retrying.
 
 ## [vibe-coding 8.0.0] - 2026-12-24
 
